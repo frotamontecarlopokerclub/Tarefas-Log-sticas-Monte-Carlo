@@ -706,3 +706,11 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 ## Atualização 75 · Abertura mais resistente
 - Se o banco de dados demorar para responder na abertura, o sistema tenta de novo até 3 vezes antes de mostrar "Não foi possível abrir".
 - Quando o problema é o banco (Supabase) sem resposta, a tela de erro diz isso, para a coordenação conferir o projeto no Supabase.
+
+## Atualização 76 · Relatório em PDF montado por você
+- Nova tela "Relatório em PDF" (menu e botão "Montar relatório em PDF" no Relatório mensal).
+- Você escolhe: título, período (este mês, mês passado, 7/30/90 dias, este ano ou datas), áreas (Logística, Traslado, Manutenção, Frota e Segurança) e cada bloco que entra, em 5 grupos: Ordens, Prazos e tempos, Custos e eficiência, Equipe e Veículos. Tem modelos prontos (completo, só ordens, custos, equipe, veículos, resumo para a gerência) e campo de observações.
+- Gráficos estilo dashboard: rosca, barras, colunas por período e por mês, quadros de números e tabelas. A prévia ao lado é o próprio PDF.
+- Gerar PDF abre a impressão: escolha "Salvar como PDF" e deixe marcado "Gráficos de plano de fundo".
+- Custos e mão de obra só aparecem para a coordenação geral. Segurança só para quem vê a segurança.
+- As escolhas ficam guardadas no navegador para o próximo relatório.

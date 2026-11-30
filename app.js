@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=75;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=76;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -496,11 +496,11 @@ function isFrota(){return S.role==="log"&&["ambas","logistica","frota"].includes
 function areasPermitidas(){if(S.role==="campo")return [];if(S.role==="tv"||S.role==="oficina")return ["man"];if(S.role==="sol")return ["log","man"];if(S.role!=="log")return ["log","tra","man","frota"];return {logistica:["log","tra","frota"],manutencao:["man"],frota:["frota"]}[S.areaAcesso]||["log","tra","man","frota","seg"]}
 function isAdmin(){return S.role==="log"&&S.areaAcesso==="ambas"}
 function areaFixa(){if(S.role!=="log")return null;const a=areasPermitidas();return a.length===1?a[0]:null}
-const LABELS={painel:"Painel",ordens:"Ordens",pedidos:"Pedidos",agenda:"Agenda",relatorio:"Relatório",cadastros:"Cadastros",nova:"Nova OS",solicitar:"Novo pedido",meus:"Meus pedidos",
+const LABELS={painel:"Painel",ordens:"Ordens",pedidos:"Pedidos",agenda:"Agenda",relatorio:"Relatório","rel-pdf":"Relatório em PDF",cadastros:"Cadastros",nova:"Nova OS",solicitar:"Novo pedido",meus:"Meus pedidos",
   gestao:"Gestão",eficiencia:"Controle de Eficiência",funcionario:"Por funcionário","rotas-dia":"Rotas","m-tv":"Painel TV","m-fila":"Ordens da manutenção","f-comb":"Combustível",missoes:"Minhas missões",missao:"Missão","campo-os":"Nova OS no caminho","seg-usos":"Segurança",seg:"Segurança","m-painel":"Painel","m-ordens":"Chamados e OS","m-prev":"Preventivas","m-equip":"Equipamentos","m-nova":"Nova OS","m-chamado":"Abrir chamado","m-meus":"Meus chamados","m-eq":"Equipamento",frota:"Veículos",veiculo:"Veículo","veiculo-editar":"Veículo",conferir:"Conferir veículo",lavar:"Lavagem",veiculos:"Veículos",emergencia:"Emergência","f-painel":"Painel","f-os":"OS da frota","f-conf":"Conferências","f-lav":"Lavagens","f-serv":"Serviços e custos"};
 const ICO={painel:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',ordens:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',pedidos:'<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
-  relatorio:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 17v-4M12 17V8M16 17v-6"/>',cadastros:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  relatorio:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 17v-4M12 17V8M16 17v-6"/>',"rel-pdf":'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 17v-3M12 17v-6M16 17v-2"/>',cadastros:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   meus:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',sair:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>',mais:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',plus:'<path d="M12 5v14M5 12h14"/>',
   wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
   prev:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>',
@@ -522,13 +522,13 @@ function navCfg(){
   if(S.area==="man"){
     if(S.role==="log")return {top:["m-painel","m-ordens","m-tv","m-prev","m-equip"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),cta:"m-nova",mob:["m-painel","m-ordens","m-nova","m-tv"],more:["m-prev","m-equip"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),home:"m-ordens"};
     if(S.role==="sol")return {top:["m-meus","m-equip"],cta:"m-chamado",mob:["m-meus","m-chamado","m-equip"],more:[],home:"m-meus"};
-    return {top:["gestao","m-painel","m-ordens","m-prev","m-equip","eficiencia","funcionario"],cta:null,mob:["gestao","m-painel","m-ordens","m-equip"],more:["m-prev","eficiencia","funcionario"],home:"gestao"};
+    return {top:["gestao","m-painel","m-ordens","m-prev","m-equip","eficiencia","funcionario","rel-pdf"],cta:null,mob:["gestao","m-painel","m-ordens","m-equip"],more:["m-prev","eficiencia","funcionario","rel-pdf"],home:"gestao"};
   }
-  if(S.area==="seg")return {top:["seg-usos"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),cta:null,mob:["seg-usos"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario"]),more:isAdmin()?["cadastros"]:[],home:"seg-usos"};
-  if(S.area==="tra"&&S.role==="log")return {top:["painel","ordens","rotas-dia","agenda","relatorio","eficiencia","funcionario","cadastros"],cta:"nova",mob:["painel","ordens","nova","rotas-dia"],more:["agenda","relatorio","eficiencia","funcionario","cadastros"],home:"painel"};
-  if(S.role==="log")return {top:["painel","ordens","rotas-dia","pedidos","agenda","relatorio"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),cta:"nova",mob:["painel","ordens","nova","agenda"],more:["rotas-dia","pedidos","relatorio"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),home:"painel"};
+  if(S.area==="seg")return {top:["seg-usos"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","rel-pdf","cadastros"]),cta:null,mob:["seg-usos"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario"]),more:(isAdmin()?["cadastros"]:[]).concat(["rel-pdf"]),home:"seg-usos"};
+  if(S.area==="tra"&&S.role==="log")return {top:["painel","ordens","rotas-dia","agenda","relatorio","eficiencia","funcionario","cadastros"],cta:"nova",mob:["painel","ordens","nova","rotas-dia"],more:["agenda","relatorio","rel-pdf","eficiencia","funcionario","cadastros"],home:"painel"};
+  if(S.role==="log")return {top:["painel","ordens","rotas-dia","pedidos","agenda","relatorio"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),cta:"nova",mob:["painel","ordens","nova","agenda"],more:["rotas-dia","pedidos","relatorio","rel-pdf"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),home:"painel"};
   if(S.role==="sol")return {top:["meus","ordens","agenda","painel","relatorio"],cta:"solicitar",mob:["meus","ordens","solicitar","painel"],more:["agenda","relatorio"],home:"meus"};
-  return {top:["gestao","painel","ordens","rotas-dia","agenda","relatorio","eficiencia","funcionario"],cta:null,mob:["gestao","painel","ordens","agenda"],more:["rotas-dia","relatorio","eficiencia","funcionario"],home:"gestao"};
+  return {top:["gestao","painel","ordens","rotas-dia","agenda","relatorio","eficiencia","funcionario"],cta:null,mob:["gestao","painel","ordens","agenda"],more:["rotas-dia","relatorio","rel-pdf","eficiencia","funcionario"],home:"gestao"};
 }
 const pendentes=()=>S.pedidos.filter(x=>x.status==="aguardando").length;
 const chamadosNovos=()=>isMan()?manInfra().filter(m=>m.status==="aberto").length:0;
@@ -591,7 +591,7 @@ function render(force){
   else if(S.route==="missao"){ if(force||!formMounted){ renderMissao(); formMounted=true; } }
   else if(S.route==="conferir"||S.route==="veiculo-editar"||S.route==="lavar"||S.route==="emergencia"){ if(force||!formMounted){ ({conferir:renderConferir,lavar:renderLavar,emergencia:renderEmergencia}[S.route]||renderVeiculoEditar)(); formMounted=true; } }
   else { formMounted=false;
-    const fn={painel:renderPainel,ordens:renderOrdens,agenda:renderAgenda,cadastros:renderCadastros,pedidos:renderPedidos,meus:renderMeus,relatorio:renderRelatorio,
+    const fn={painel:renderPainel,ordens:renderOrdens,agenda:renderAgenda,cadastros:renderCadastros,pedidos:renderPedidos,meus:renderMeus,relatorio:renderRelatorio,"rel-pdf":renderRelPdf,
       gestao:renderGestao,missoes:renderMissoes,veiculos:renderVeicCampo,seg:renderSeg,"seg-usos":renderSegUsos,"m-painel":renderMPainel,"m-ordens":renderMOrdens,"m-prev":renderMPrev,"m-equip":renderMEquip,"m-eq":renderMEq,"m-meus":renderMMeus,frota:renderFrota,veiculo:renderVeiculo,"f-painel":renderFPainel,"f-os":renderFOs,rota:renderRota,"campo-os":renderNovaCampo,"rotas-dia":renderRotasDia,"m-tv":renderMTv,"m-fila":renderMFila,"m-exec":renderMExec,"f-comb":renderFComb,eficiencia:renderEficiencia,funcionario:renderFuncionario,"f-conf":renderFConf,"f-lav":renderFLav,"f-serv":renderFServ}[S.route]||renderPainel;
     // preserva foco em campos de busca
     const ae=document.activeElement, aid=ae&&ae.id, pos=ae&&ae.selectionStart;
@@ -2091,6 +2091,225 @@ function dlt(a,b,fmt,lowerBetter){
   const up=d>0;const word=lowerBetter?(up?"pior":"melhor"):"";
   return (up?"▲ ":"▼ ")+fmt(Math.abs(d))+" vs mês anterior"+(word?" ("+word+")":"");
 }
+/* ===================== v76: Relatório em PDF montado pelo usuário =====================
+   A pessoa escolhe período, áreas (perfis) e cada bloco que entra. A prévia é o próprio documento
+   (iframe), e o PDF sai pela impressão do navegador ("Salvar como PDF"). Gráficos em SVG, estilo dashboard. */
+const RP_AREAS={log:{k:"logistica",n:"Logística",c:"#A8322A"},tra:{k:"traslado",n:"Traslado",c:"#0090A8"},man:{k:"manutencao",n:"Manutenção",c:"#B8801A"},frota:{k:"frota",n:"Frota",c:"#6A5BC8"},seg:{k:"seguranca",n:"Segurança",c:"#5F9937"}};
+const RP_ST={c:{n:"Concluída",c:"#2E7D4F"},a:{n:"Em aberto",c:"#C98A12"},x:{n:"Cancelada",c:"#8C8C8C"}};
+const RP_COMP={eq:{n:"Mão de obra",c:"#A8322A"},veic:{n:"Uso do veículo",c:"#0090A8"},pecas:{n:"Peças e material",c:"#B8801A"},terc:{n:"Terceiros",c:"#6A5BC8"},ex:{n:"Extras e outros",c:"#5F9937"}};
+const RP_PER=[["mes","Este mês"],["mesant","Mês passado"],["d7","Últimos 7 dias"],["d30","Últimos 30 dias"],["d90","Últimos 90 dias"],["ano","Este ano"],["outro","Escolher as datas"]];
+// [chave, grupo, nome, só coordenação geral]
+const RP_SEC=[
+  ["resumo","Ordens","Resumo geral (números principais)"],["quadro","Ordens","Quadro por área"],["porArea","Ordens","Ordens por área (gráfico de rosca)"],
+  ["evolucao","Ordens","Ordens ao longo do período"],["status","Ordens","Situação das ordens"],["tipos","Ordens","Tipos de serviço"],
+  ["setores","Ordens","Setores que mais pediram"],["unidades","Ordens","Unidades atendidas"],["trajetos","Ordens","Trajetos mais feitos"],
+  ["pontual","Prazos e tempos","Pontualidade por área"],["tempos","Prazos e tempos","Tempo médio de resposta e de execução"],["atrasos","Prazos e tempos","Ordens com atraso"],
+  ["custoKpi","Custos e eficiência","Resumo de custos",1],["custoArea","Custos e eficiência","Custo por área",1],["custoComp","Custos e eficiência","Onde está o custo (composição)",1],
+  ["custoMes","Custos e eficiência","Custo nos últimos 6 meses",1],["custoUnid","Custos e eficiência","Custo por unidade",1],["custoOS","Custos e eficiência","Ordens mais caras",1],
+  ["prod","Equipe","Ordens por funcionário"],["horas","Equipe","Horas trabalhadas por funcionário"],["maoObra","Equipe","Custo de mão de obra por funcionário",1],
+  ["kmVeic","Veículos","Km rodados por veículo"],["usoVeic","Veículos","Uso de cada veículo"],["comb","Veículos","Combustível por veículo"],["kmFora","Veículos","Km fora das OS (não justificado)"],
+  ["lista","Ordens","Lista das ordens (no fim do relatório)"],
+];
+const RP_GRUPOS=["Ordens","Prazos e tempos","Custos e eficiência","Equipe","Veículos"];
+const RP_MODELOS={completo:["Relatório completo",null],ordens:["Só ordens",["resumo","quadro","porArea","evolucao","status","tipos","setores","unidades"]],
+  custos:["Custos e eficiência",["custoKpi","custoArea","custoComp","custoMes","custoUnid","custoOS","maoObra"]],equipe:["Equipe",["prod","horas","maoObra"]],
+  veic:["Veículos e frota",["kmVeic","usoVeic","comb","kmFora"]],gerencia:["Resumo para a gerência",["resumo","quadro","porArea","evolucao","pontual","custoKpi","custoArea","custoComp"]]};
+const rpAreasOk=()=>{let L=areasPermitidas();if(!L.length)L=["log","tra","man","frota"];return L.filter(a=>RP_AREAS[a]&&(a!=="seg"||isAdmin()))};
+const rpSecOk=()=>RP_SEC.filter(s=>!s[3]||isAdmin());
+function rpCfg(){if(!S.rp){let sv=null;try{sv=JSON.parse(localStorage.getItem("mc-rp")||"null")}catch(e){}
+  S.rp=Object.assign({per:"mesant",de:"",ate:"",areas:null,secs:null,tit:"",obs:""},sv||{})}
+  const ok=rpAreasOk();if(!Array.isArray(S.rp.areas)||!S.rp.areas.length)S.rp.areas=ok.filter(a=>a!=="seg");S.rp.areas=S.rp.areas.filter(a=>ok.includes(a));if(!S.rp.areas.length)S.rp.areas=ok.slice(0,1);
+  const sk=rpSecOk().map(s=>s[0]);if(!Array.isArray(S.rp.secs))S.rp.secs=RP_MODELOS.gerencia[1].slice();S.rp.secs=S.rp.secs.filter(k=>sk.includes(k));return S.rp}
+function rpGuardar(){try{const c=Object.assign({},S.rp);localStorage.setItem("mc-rp",JSON.stringify(c))}catch(e){}}
+function rpPeriodo(c){const n=new Date(),d0=(y,m,d)=>new Date(y,m,d).getTime();let a,b;
+  if(c.per==="mes"){a=d0(n.getFullYear(),n.getMonth(),1);b=d0(n.getFullYear(),n.getMonth()+1,1)}
+  else if(c.per==="mesant"){a=d0(n.getFullYear(),n.getMonth()-1,1);b=d0(n.getFullYear(),n.getMonth(),1)}
+  else if(c.per==="ano"){a=d0(n.getFullYear(),0,1);b=d0(n.getFullYear()+1,0,1)}
+  else if(c.per==="outro"&&c.de&&c.ate){const [y1,m1,dd1]=c.de.split("-").map(Number),[y2,m2,dd2]=c.ate.split("-").map(Number);a=d0(y1,m1-1,dd1);b=d0(y2,m2-1,dd2+1)}
+  else{const dias=c.per==="d7"?7:c.per==="d90"?90:30;b=d0(n.getFullYear(),n.getMonth(),n.getDate()+1);a=b-dias*DIA_MS}
+  if(!(b>a))b=a+DIA_MS;
+  const fd=t=>new Date(t).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"});
+  const mesInteiro=new Date(a).getDate()===1&&new Date(b).getDate()===1&&Math.round((b-a)/DIA_MS)<=31;
+  return {a,b,txt:mesInteiro?mesNome(mesKey(new Date(a))):fd(a)+" a "+fd(b-1)}}
+// todas as ordens das áreas escolhidas, num formato único
+function rpItens(ars){const L=[];const fimOk=t=>isFinite(t)?t:NaN;
+  const osA=o=>o.area==="traslado"?"tra":"log";
+  if(ars.includes("log")||ars.includes("tra"))(S.osAll||S.os).forEach(o=>{const ar=osA(o);if(!ars.includes(ar))return;const conc=o.status==="concluida";
+    L.push({ar,o,cod:codigo(o),cri:T(o.solicitadoEm||o.criadoEm),fim:conc?fimOk(T(o.concluidoEm)):NaN,st:conc?"c":o.status==="cancelada"?"x":"a",stTxt:ST[o.status]||o.status,
+      tipo:o.tipo||"Sem tipo",setor:o.setorId||"",unid:unidadeOS(o)||"",trj:(o.origemId||o.origemDetalhe)?origemTxt(o)+" → "+destinoTxt(o):"",
+      atraso:isFinite(prazo(o))&&o.iniciadoEm?concluidaComAtraso(o):null,atrasoMs:isFinite(prazo(o))&&o.iniciadoEm?T(o.iniciadoEm)-prazo(o):NaN,
+      resp:o.agendadaEm?tResposta(o):NaN,exec:conc&&o.iniciadoEm?Math.max(0,tExec(o)):NaN,eq:o.equipeIds||[],veic:o.veiculoId||"",km:conc?(kmRodados(o)||0):0,
+      desc:ar==="tra"&&o.clienteNome?o.clienteNome:rotaTxt(o),custo:()=>{const c=custoMissao(o);return {eq:c.eq||0,veic:c.veic||0,pecas:0,terc:0,ex:c.ex||0,total:c.total||0}}})});
+  const mAdd=(m,ar)=>{const conc=m.status==="concluida";const pm=prazoM(m);
+    L.push({ar,o:m,cod:codM(m),cri:T(m.criadoEm),fim:conc?fimOk(T(m.concluidoEm)):NaN,st:conc?"c":m.status==="cancelada"?"x":"a",stTxt:MST[m.status]||m.status,
+      tipo:m.categoria||(m.tipo==="preventiva"?"Preventiva":"Sem categoria"),setor:m.setorId||"",unid:unidadeM(m)||"",trj:"",
+      atraso:conc&&isFinite(pm)?mConclAtraso(m):null,atrasoMs:conc&&isFinite(pm)?T(m.concluidoEm)-pm:NaN,
+      resp:m.iniciadoEm?T(m.iniciadoEm)-T(m.criadoEm):NaN,exec:conc?Math.max(0,tSolucao(m)):NaN,eq:m.equipeIds||[],veic:m.veiculoId||"",km:0,
+      h:Number(m.horasTrabalho)>0?Number(m.horasTrabalho):NaN,desc:[m.titulo,ondeM(m)].filter(Boolean).join(" · "),
+      custo:()=>{const c=custoManDet(m);return {eq:c.mo||0,veic:0,pecas:c.pecas||0,terc:c.terc||0,ex:c.outros||0,total:c.total||0}}})};
+  if(ars.includes("man"))manInfra().forEach(m=>mAdd(m,"man"));
+  if(ars.includes("frota"))osFrota().forEach(m=>mAdd(m,"frota"));
+  if(ars.includes("seg"))(S.rotas||[]).filter(r=>areaRota(r)==="seguranca").forEach(r=>{const conc=r.status==="devolvida";
+    L.push({ar:"seg",o:r,cod:codR(r),cri:T(r.saidaEm),fim:conc?fimOk(T(segFim(r))):NaN,st:conc?"c":r.status==="cancelada"?"x":"a",stTxt:conc?"Concluída":r.status==="cancelada"?"Cancelada":"Em serviço",
+      tipo:r.tipoUso||"Segurança",setor:"",unid:"",trj:"",atraso:null,atrasoMs:NaN,resp:NaN,exec:conc?(rotaHoras(r)||0)*3600000:NaN,eq:r.equipeIds||[],veic:r.veiculoId||"",
+      km:conc?(rotaKm(r)||0):0,desc:segTit(r),custo:()=>{const c=custoRota(r);return {eq:c.eq||0,veic:c.veic||0,pecas:0,terc:0,ex:0,total:c.total||0}}})});
+  L.forEach(x=>{if(x.h==null)x.h=isFinite(x.exec)?x.exec/3600000:NaN});return L}
+
+/* ---------- gráficos (SVG) ---------- */
+const rpE=s=>esc(String(s==null?"":s));
+const rpCorte=(s,n)=>{s=String(s||"");return s.length>n?s.slice(0,n-1)+"…":s};
+function rpNice(m){if(!(m>0))return 1;const p=Math.pow(10,Math.floor(Math.log10(m)));const f=m/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
+// barras horizontais: rows [{n,v,lab,c}]
+function rpHBar(rows,o){o=o||{};rows=rows.filter(r=>r.v>0).slice(0,o.max||10);if(!rows.length)return `<p class="vz">Sem dados no período.</p>`;
+  const W=o.W||640,meio=W<500,lw=o.lw||(meio?118:190),vw=o.vw?(meio?Math.min(o.vw,96):o.vw):(meio?64:96),rh=28,bh=16,H=rows.length*rh+6,mx=Math.max(...rows.map(r=>r.v)),bw=W-lw-vw-12,cor=o.c||"#A8322A";
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${rpE(o.t||"Gráfico de barras")}">${rows.map((r,i)=>{const y=i*rh+4,w=Math.max(3,r.v/mx*bw);
+    return `<g><title>${rpE(r.n)}: ${rpE(r.lab||r.v)}</title><text x="${lw-10}" y="${y+bh-3}" text-anchor="end" class="tl">${rpE(rpCorte(r.n,meio?17:30))}</text>
+    <rect x="${lw}" y="${y}" width="${bw}" height="${bh}" rx="4" fill="#F3EFEA"/><rect x="${lw}" y="${y}" width="${w}" height="${bh}" rx="4" fill="${r.c||cor}"/>
+    <text x="${lw+w+8}" y="${y+bh-3}" class="tv">${rpE(r.lab!=null?r.lab:fNum(r.v))}</text></g>`}).join("")}</svg>`}
+// rosca: parts [{n,v,c}]
+function rpDonut(parts,o){o=o||{};parts=parts.filter(p=>p.v>0);const tot=parts.reduce((s,p)=>s+p.v,0);if(!tot)return `<p class="vz">Sem dados no período.</p>`;
+  const R=74,r=48,cx=90,cy=90;let ang=-Math.PI/2;const gap=parts.length>1?0.025:0;
+  const arcs=parts.map(p=>{const a0=ang,da=p.v/tot*Math.PI*2;ang+=da;if(parts.length===1)return `<g><title>${rpE(p.n)}: 100%</title><circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${p.c}" stroke-width="${R-r}"/></g>`;
+    const s=a0+gap/2,e=a0+da-gap/2;if(e<=s)return "";const big=e-s>Math.PI?1:0,P=(rr,t)=>`${(cx+rr*Math.cos(t)).toFixed(2)} ${(cy+rr*Math.sin(t)).toFixed(2)}`;
+    return `<path d="M${P(R,s)}A${R} ${R} 0 ${big} 1 ${P(R,e)}L${P(r,e)}A${r} ${r} 0 ${big} 0 ${P(r,s)}Z" fill="${p.c}"><title>${rpE(p.n)}: ${Math.round(p.v/tot*100)}%</title></path>`}).join("");
+  return `<div class="dn"><svg viewBox="0 0 180 180" width="170" height="170" role="img" aria-label="${rpE(o.t||"Gráfico de rosca")}">${arcs}<text x="${cx}" y="${cy-2}" text-anchor="middle" class="dv">${rpE(o.centro!=null?o.centro:fNum(tot))}</text><text x="${cx}" y="${cy+16}" text-anchor="middle" class="dl">${rpE(o.sub||"total")}</text></svg>
+    <ul class="lg">${parts.map(p=>`<li><i style="background:${p.c}"></i><span>${rpE(p.n)}</span><b>${rpE(o.fmt?o.fmt(p.v):fNum(p.v))}</b><small>${Math.round(p.v/tot*100)}%</small></li>`).join("")}</ul></div>`}
+// colunas (empilhadas por série): cats [rótulos], series [{n,c,v:[]}]
+function rpCols(cats,series,o){o=o||{};const tot=cats.map((_,i)=>series.reduce((s,x)=>s+(x.v[i]||0),0));const mx=Math.max(0,...tot);if(!mx)return `<p class="vz">Sem dados no período.</p>`;
+  const W=640,H=200,l=46,rt=8,tp=10,bt=28,pw=W-l-rt,ph=H-tp-bt,top=rpNice(mx),n=cats.length,bw=Math.max(3,Math.min(34,pw/n*0.62)),step=pw/n,fmt=o.fmt||(v=>fNum(v));
+  const ticks=[0,top/2,top];const lstep=Math.ceil(n/(o.maxLab||12));
+  let g=ticks.map(t=>{const y=tp+ph-t/top*ph;return `<line x1="${l}" x2="${W-rt}" y1="${y}" y2="${y}" stroke="#E6E0DA" stroke-width="1"/><text x="${l-6}" y="${y+4}" text-anchor="end" class="ta">${rpE(o.eixo?o.eixo(t):fNum(t))}</text>`}).join("");
+  g+=cats.map((c,i)=>{const x=l+i*step+(step-bw)/2;let y=tp+ph;const segs=series.map(s=>{const v=s.v[i]||0;if(!v)return "";const h=v/top*ph;y-=h;return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,h-(series.length>1?1.5:0)).toFixed(1)}" rx="${series.length>1?1.5:4}" fill="${s.c}"/>`}).join("");
+    return `<g><title>${rpE(c)}: ${series.map(s=>(series.length>1?s.n+" ":"")+fmt(s.v[i]||0)).join(" · ")}</title>${segs}${i%lstep===0?`<text x="${(x+bw/2).toFixed(1)}" y="${H-10}" text-anchor="middle" class="ta">${rpE(c)}</text>`:""}</g>`}).join("");
+  const lg=series.length>1?`<ul class="lg in">${series.filter(s=>s.v.some(Boolean)).map(s=>`<li><i style="background:${s.c}"></i><span>${rpE(s.n)}</span></li>`).join("")}</ul>`:"";
+  return lg+`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${rpE(o.t||"Gráfico de colunas")}">${g}<line x1="${l}" x2="${W-rt}" y1="${tp+ph}" y2="${tp+ph}" stroke="#B7B7B7"/></svg>`}
+function rpKpis(L){return `<div class="kp">${L.map(([n,v,s])=>`<div><small>${rpE(n)}</small><b>${v}</b>${s?`<span>${rpE(s)}</span>`:""}</div>`).join("")}</div>`}
+const rpCard=(t,sub,body,larg,quebra)=>`<section class="cd${larg?" lg2":""}${quebra?" qb":""}"><h2>${rpE(t)}</h2>${sub?`<p class="sb">${rpE(sub)}</p>`:""}${body}</section>`;
+const rpTab=(cab,linhas,dir)=>`<table><thead><tr>${cab.map((c,i)=>`<th${(dir||[]).includes(i)?' class="r"':""}>${rpE(c)}</th>`).join("")}</tr></thead><tbody>${linhas.map(l=>`<tr>${l.map((c,i)=>`<td${(dir||[]).includes(i)?' class="r"':""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+function rpBaldes(a,b){const dias=Math.round((b-a)/DIA_MS);const B=[];
+  if(dias<=35){for(let t=a;t<b;t+=DIA_MS){const d=new Date(t);B.push({a:t,b:t+DIA_MS,n:pad(d.getDate())+"/"+pad(d.getMonth()+1)})}return {B,un:"dia"}}
+  if(dias<=120){for(let t=a;t<b;t+=7*DIA_MS){const d=new Date(t);B.push({a:t,b:Math.min(b,t+7*DIA_MS),n:pad(d.getDate())+"/"+pad(d.getMonth()+1)})}return {B,un:"semana"}}
+  const d=new Date(a);let y=d.getFullYear(),m=d.getMonth();while(new Date(y,m,1).getTime()<b){const t0=new Date(y,m,1).getTime(),t1=new Date(y,m+1,1).getTime();B.push({a:Math.max(a,t0),b:Math.min(b,t1),n:new Date(t0).toLocaleDateString("pt-BR",{month:"short"}).replace(".","")+"/"+String(y).slice(2)});m++;if(m>11){m=0;y++}}return {B,un:"mês"}}
+const rpMil=v=>v>=1e6?"R$ "+fNum(v/1e6,1)+" mi":v>=1e4?"R$ "+fNum(Math.round(v/1000))+" mil":v>=1000?"R$ "+fNum(v/1000,1)+" mil":fBRL(v);
+const rpPct=(n,d)=>d?Math.round(n/d*100):null;
+const rpNome=id=>(byId(S.equipe,id)||{}).nome||"—";
+
+/* ---------- blocos ---------- */
+function rpBlocos(c,P){const ars=c.areas,A=ars.map(k=>Object.assign({id:k},RP_AREAS[k]));const T0=rpItens(ars);
+  const I=T0.filter(x=>x.cri>=P.a&&x.cri<P.b),C=T0.filter(x=>x.st==="c"&&x.fim>=P.a&&x.fim<P.b);const adm=isAdmin();
+  const cus=new Map();const cu=x=>{if(!cus.has(x))cus.set(x,x.custo());return cus.get(x)};
+  const porAr=f=>A.map(a=>Object.assign({},a,{L:f.filter(x=>x.ar===a.id)}));
+  const conta=(L,key,nome)=>{const m={};L.forEach(x=>{const k=key(x);if(!k)return;m[k]=(m[k]||0)+1});return Object.entries(m).map(([k,v])=>({n:nome?nome(k):k,v})).sort((p,q)=>q.v-p.v)};
+  const soma=(L,key,val,nome)=>{const m={};L.forEach(x=>{const k=key(x);if(!k)return;m[k]=(m[k]||0)+val(x)});return Object.entries(m).map(([k,v])=>({n:nome?nome(k):k,v})).sort((p,q)=>q.v-p.v)};
+  const pontual=L=>{const p=L.filter(x=>x.atraso!=null);return {n:p.length,ok:p.filter(x=>!x.atraso).length}};
+  const B={};
+  B.resumo=()=>{const pt=pontual(C);const ab=I.filter(x=>x.st==="a").length;
+    return rpCard("Resumo geral",`Ordens abertas de ${P.txt}`,rpKpis([["Ordens no período",fNum(I.length),A.map(a=>a.n+" "+I.filter(x=>x.ar===a.id).length).join(" · ")],["Concluídas",fNum(I.filter(x=>x.st==="c").length),rpPct(I.filter(x=>x.st==="c").length,I.length)!=null?rpPct(I.filter(x=>x.st==="c").length,I.length)+"% das abertas no período":""],
+      ["Em aberto",fNum(ab),"ainda não terminaram"],["Canceladas",fNum(I.filter(x=>x.st==="x").length),""],["No horário / no prazo",pt.n?rpPct(pt.ok,pt.n)+"%":"—",pt.n?`${pt.ok} de ${pt.n} com horário marcado`:"sem horário marcado"],
+      ["Tempo médio de execução",fDur(avg(C.map(x=>x.exec).filter(isFinite))),"das concluídas no período"]].concat(adm?[["Custo das concluídas",fBRL(C.reduce((s,x)=>s+cu(x).total,0)),C.length+" concluídas"]]:[])),true)};
+  B.quadro=()=>rpCard("Quadro por área","Ordens abertas no período e o que foi concluído nele",rpTab(["Área","Abertas","Concluídas","Em aberto","Canceladas","No prazo","Tempo médio"].concat(adm?["Custo"]:[]),
+    porAr(I).map(a=>{const Cc=C.filter(x=>x.ar===a.id),pt=pontual(Cc);return [`<i class="sw" style="background:${a.c}"></i>${rpE(a.n)}`,fNum(a.L.length),fNum(Cc.length),fNum(a.L.filter(x=>x.st==="a").length),fNum(a.L.filter(x=>x.st==="x").length),pt.n?rpPct(pt.ok,pt.n)+"%":"—",rpE(fDur(avg(Cc.map(x=>x.exec).filter(isFinite))))].concat(adm?[`<b>${fBRL(Cc.reduce((s,x)=>s+cu(x).total,0))}</b>`]:[])}),adm?[1,2,3,4,5,6,7]:[1,2,3,4,5,6]),true);
+  B.porArea=()=>rpCard("Ordens por área",P.txt,rpDonut(porAr(I).map(a=>({n:a.n,v:a.L.length,c:a.c})),{sub:"ordens",t:"Ordens por área"}));
+  B.status=()=>rpCard("Situação das ordens","Das ordens abertas no período",rpDonut(["c","a","x"].map(k=>({n:RP_ST[k].n,v:I.filter(x=>x.st===k).length,c:RP_ST[k].c})),{sub:"ordens",t:"Situação"}));
+  B.evolucao=()=>{const {B:bk,un}=rpBaldes(P.a,P.b);return rpCard("Ordens ao longo do período",`Quantidade de ordens abertas por ${un}`,rpCols(bk.map(x=>x.n),A.map(a=>({n:a.n,c:a.c,v:bk.map(k=>I.filter(x=>x.ar===a.id&&x.cri>=k.a&&x.cri<k.b).length)})),{t:"Ordens por "+un}),true)};
+  B.tipos=()=>rpCard("Tipos de serviço","Os 10 mais pedidos",rpHBar(conta(I,x=>x.tipo),{t:"Tipos de serviço",W:340}));
+  B.setores=()=>rpCard("Setores que mais pediram","Os 10 primeiros",rpHBar(conta(I,x=>x.setor,nomeSetor),{t:"Setores",W:340}));
+  B.unidades=()=>rpCard("Unidades atendidas","Ordens por unidade",rpHBar(conta(I,x=>x.unid,nomeLocal),{t:"Unidades",W:340}));
+  B.trajetos=()=>{const L=conta(I.filter(x=>x.trj),x=>x.trj).slice(0,10);return rpCard("Trajetos mais feitos","Logística e traslado",L.length?rpTab(["Trajeto","Ordens"],L.map(r=>[rpE(r.n),fNum(r.v)]),[1]):`<p class="vz">Sem trajetos no período.</p>`,true)};
+  B.lista=()=>{const L=I.slice().sort((p,q)=>p.cri-q.cri);const M=300;return rpCard("Lista das ordens",L.length>M?`As primeiras ${M} de ${L.length}, por data de abertura`:`${L.length} ordens, por data de abertura`,
+    L.length?rpTab(["Ordem","Área","Aberta em","Situação","Serviço","Equipe"],L.slice(0,M).map(x=>[`<b>${rpE(x.cod)}</b>`,rpE(RP_AREAS[x.ar].n),rpE(fDH(new Date(x.cri).toISOString())),rpE(x.stTxt),rpE(rpCorte(x.tipo+(x.desc?" · "+x.desc:""),70)),rpE(rpCorte(nomeEquipe(x.eq),40))])):`<p class="vz">Nenhuma ordem no período.</p>`,true,true)};
+  B.pontual=()=>{const R=porAr(C).map(a=>{const p=pontual(a.L);return {n:a.n,v:p.n?rpPct(p.ok,p.n):0,lab:p.n?`${rpPct(p.ok,p.n)}% · ${p.ok} de ${p.n}`:"sem prazo",c:a.c,tem:p.n}}).filter(r=>r.tem);
+    const g=pontual(C);return rpCard("Pontualidade por área","Logística e traslado: saíram no horário marcado. Manutenção e frota: concluídas no prazo.",(g.n?rpKpis([["No horário / no prazo",rpPct(g.ok,g.n)+"%",`${g.ok} de ${g.n}`],["Com atraso",fNum(g.n-g.ok),""]]):"")+rpHBar(R,{t:"Pontualidade",vw:130,W:340}))};
+  B.tempos=()=>rpCard("Tempo médio de resposta e de execução","Resposta: da abertura até ser agendada ou iniciada. Execução: do início ao fim.",rpTab(["Área","Resposta","Execução","Concluídas"],porAr(C).map(a=>[`<i class="sw" style="background:${a.c}"></i>${rpE(a.n)}`,rpE(fDur(avg(a.L.map(x=>x.resp).filter(v=>isFinite(v)&&v>=0)))),rpE(fDur(avg(a.L.map(x=>x.exec).filter(isFinite)))),fNum(a.L.length)]),[1,2,3]),true);
+  B.atrasos=()=>{const L=C.filter(x=>x.atraso&&isFinite(x.atrasoMs)).sort((p,q)=>q.atrasoMs-p.atrasoMs).slice(0,15);return rpCard("Ordens com atraso","As 15 maiores, entre as concluídas no período",L.length?rpTab(["Ordem","Área","Serviço","Atraso"],L.map(x=>[`<b>${rpE(x.cod)}</b>`,rpE(RP_AREAS[x.ar].n),rpE(rpCorte(x.desc||x.tipo,60)),rpE(fDur(x.atrasoMs))]),[3]):`<p class="vz">Nenhuma ordem concluída com atraso.</p>`,true)};
+  const comp=L=>{const s={eq:0,veic:0,pecas:0,terc:0,ex:0};L.forEach(x=>{const c=cu(x);for(const k in s)s[k]+=c[k]||0});return s};
+  B.custoKpi=()=>{const s=comp(C),tot=C.reduce((v,x)=>v+cu(x).total,0);return rpCard("Resumo de custos",`Ordens concluídas em ${P.txt}`,rpKpis([["Custo total",fBRL(tot),C.length+" ordens concluídas"],["Custo médio por ordem",C.length?fBRL(tot/C.length):"—",""],["Mão de obra",fBRL(s.eq),tot?Math.round(s.eq/tot*100)+"% do total":""],["Uso do veículo",fBRL(s.veic),"combustível, óleo e pneus"],["Peças e terceiros",fBRL(s.pecas+s.terc),"manutenção e frota"]]),true)};
+  B.custoArea=()=>rpCard("Custo por área","Ordens concluídas no período",rpHBar(porAr(C).map(a=>{const v=a.L.reduce((s,x)=>s+cu(x).total,0);return {n:a.n,v,lab:fBRL(v),c:a.c}}).sort((p,q)=>q.v-p.v),{t:"Custo por área",vw:120,W:340}));
+  B.custoComp=()=>{const s=comp(C);return rpCard("Onde está o custo","Composição do custo das concluídas",rpDonut(Object.keys(RP_COMP).map(k=>({n:RP_COMP[k].n,v:s[k],c:RP_COMP[k].c})),{centro:rpMil(Object.values(s).reduce((p,q)=>p+q,0)),sub:"total",fmt:fBRL,t:"Composição do custo"}))};
+  B.custoMes=()=>{const e=new Date(P.b-1);const M=[];for(let i=5;i>=0;i--){const t0=new Date(e.getFullYear(),e.getMonth()-i,1).getTime(),t1=new Date(e.getFullYear(),e.getMonth()-i+1,1).getTime();M.push({a:t0,b:t1,n:new Date(t0).toLocaleDateString("pt-BR",{month:"short"}).replace(".","")+"/"+String(new Date(t0).getFullYear()).slice(2)})}
+    const CC=T0.filter(x=>x.st==="c");return rpCard("Custo nos últimos 6 meses","Ordens concluídas em cada mês, por área",rpCols(M.map(m=>m.n),A.map(a=>({n:a.n,c:a.c,v:M.map(m=>CC.filter(x=>x.ar===a.id&&x.fim>=m.a&&x.fim<m.b).reduce((s,x)=>s+cu(x).total,0))})),{fmt:fBRL,eixo:v=>v>=1000?fNum(v/1000)+" mil":fNum(v),maxLab:6,t:"Custo por mês"}),true)};
+  B.custoUnid=()=>rpCard("Custo por unidade","As 10 unidades com maior custo",rpHBar(soma(C,x=>x.unid,x=>cu(x).total,nomeLocal).map(r=>Object.assign(r,{lab:fBRL(r.v)})),{vw:120,t:"Custo por unidade",W:340}));
+  B.custoOS=()=>{const L=C.slice().sort((p,q)=>cu(q).total-cu(p).total).slice(0,15).filter(x=>cu(x).total>0);return rpCard("Ordens mais caras","As 15 de maior custo no período",L.length?rpTab(["Ordem","Área","Serviço","Mão de obra","Veículo","Peças e terceiros","Total"],L.map(x=>{const c=cu(x);return [`<b>${rpE(x.cod)}</b>`,rpE(RP_AREAS[x.ar].n),rpE(rpCorte(x.desc||x.tipo,46)),fBRL(c.eq),fBRL(c.veic),fBRL(c.pecas+c.terc),`<b>${fBRL(c.total)}</b>`]}),[3,4,5,6]):`<p class="vz">Sem custos lançados no período.</p>`,true)};
+  const pessoas=()=>{const m={};C.forEach(x=>x.eq.forEach(id=>{const p=m[id]=m[id]||{id,n:0,h:0};p.n++;if(isFinite(x.h))p.h+=x.h}));return Object.values(m)};
+  B.prod=()=>rpCard("Ordens por funcionário","Ordens concluídas no período (os 15 primeiros)",rpHBar(pessoas().map(p=>({n:rpNome(p.id),v:p.n,lab:p.n+(p.n>1?" ordens":" ordem")})).sort((p,q)=>q.v-p.v),{max:15,vw:110,t:"Ordens por funcionário"}),true);
+  B.horas=()=>rpCard("Horas trabalhadas por funcionário","Soma do tempo das ordens concluídas (os 15 primeiros)",rpHBar(pessoas().map(p=>({n:rpNome(p.id),v:p.h,lab:fHrs(p.h)})).sort((p,q)=>q.v-p.v),{max:15,vw:110,t:"Horas por funcionário"}),true);
+  B.maoObra=()=>rpCard("Custo de mão de obra por funcionário","Horas × custo por hora de cada pessoa (salário, encargos e horas do mês)",rpHBar(pessoas().map(p=>({n:rpNome(p.id),v:p.h*custoHoraPessoa(p.id)})).map(r=>Object.assign(r,{lab:fBRL(r.v)})).sort((p,q)=>q.v-p.v),{max:15,vw:120,t:"Mão de obra"}),true);
+  const veicL=()=>{const m={};C.forEach(x=>{if(!x.veic)return;const v=m[x.veic]=m[x.veic]||{id:x.veic,n:0,km:0,h:0,c:0};v.n++;v.km+=x.km||0;if(isFinite(x.h))v.h+=x.h;if(adm)v.c+=cu(x).veic});return Object.values(m)};
+  B.kmVeic=()=>rpCard("Km rodados por veículo","Nas ordens e saídas concluídas no período",rpHBar(veicL().map(v=>({n:nomeVeic(v.id),v:v.km,lab:fNum(v.km)+" km"})).sort((p,q)=>q.v-p.v),{max:12,vw:110,t:"Km por veículo",W:340}));
+  B.usoVeic=()=>{const L=veicL().sort((p,q)=>q.km-p.km);return rpCard("Uso de cada veículo","Ordens e saídas concluídas no período",L.length?rpTab(["Veículo","Ordens","Km","Horas"].concat(adm?["Custo do veículo"]:[]),L.map(v=>[rpE(nomeVeic(v.id)),fNum(v.n),fNum(v.km),rpE(fHrs(v.h))].concat(adm?[fBRL(v.c)]:[])),adm?[1,2,3,4]:[1,2,3]):`<p class="vz">Nenhum veículo usado no período.</p>`,true)};
+  B.comb=()=>{const L=efVeiculos(P.a,P.b).filter(x=>x.n);return rpCard("Combustível por veículo","Abastecimentos lançados no período",L.length?rpHBar(L.map(x=>({n:x.v.nome||nomeVeic(x.v.id),v:x.valor,lab:fBRL(x.valor)})).sort((p,q)=>q.v-p.v),{max:12,vw:120,c:"#0090A8",t:"Combustível"})+rpTab(["Veículo","Abastecimentos","Litros","Valor","Km/L"],L.map(x=>[rpE(x.v.nome||nomeVeic(x.v.id)),fNum(x.n),fNum(x.litros,1),fBRL(x.valor),x.kmL?fNum(x.kmL,1):"—"]),[1,2,3,4]):`<p class="vz">Nenhum abastecimento lançado no período.</p>`,true)};
+  B.kmFora=()=>{const U=(S.rotas||[]).filter(r=>r.status==="devolvida"&&areaRota(r)!=="seguranca"&&T(r.saidaEm)>=P.a&&T(r.saidaEm)<P.b).map(r=>({r,u:usoKm(r)})).filter(x=>x.u);
+    const tot=U.reduce((s,x)=>s+x.u.total,0),fo=U.reduce((s,x)=>s+x.u.fora,0),sj=U.filter(x=>x.u.fora>=KM_FORA_MIN&&!x.u.just);
+    return rpCard("Km fora das OS","Km do dia do veículo que não ficou em nenhuma ordem",rpKpis([["Km rodados nos usos",fNum(tot),U.length+" usos de veículo"],["Km fora das OS",fNum(fo),tot?Math.round(fo/tot*100)+"% do total":""],["Sem justificativa",fNum(sj.length),"usos com mais de "+KM_FORA_MIN+" km fora"]])+rpHBar(soma(U,x=>x.r.veiculoId,x=>x.u.fora,nomeVeic).map(r=>Object.assign(r,{lab:fNum(r.v)+" km"})),{c:"#6A5BC8",vw:100,t:"Km fora por veículo"}),true)};
+  return B}
+
+function rpDocHTML(c,P){const B=rpBlocos(c,P);const sk=rpSecOk().map(s=>s[0]);const secs=sk.filter(k=>c.secs.includes(k)&&B[k]);
+  let tit=(c.tit||"").trim()||"Relatório de Facilities";const w=tit.split(" ");const tH=w.length>1?rpE(w.slice(0,-1).join(" "))+` <em>${rpE(w[w.length-1])}</em>`:`<em>${rpE(tit)}</em>`;
+  const ars=c.areas.map(a=>RP_AREAS[a].n);
+  let corpo="";try{corpo=secs.map(k=>B[k]()).join("")}catch(e){console.error(e);corpo=`<p class="vz">Não foi possível montar um dos blocos: ${rpE(e.message)}</p>`}
+  const obs=(c.obs||"").trim();
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${rpE(tit)} · ${rpE(P.txt)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<style>@page{size:A4;margin:11mm}*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#F7F7F7;font-family:Montserrat,Arial,sans-serif;color:#140C0B;font-size:10pt}
+.pg{max-width:820px;margin:0 auto;padding:16px}
+.cv{background:radial-gradient(120% 140% at 92% 0%,#5C0F08 0%,#420804 38%,#2A0303 70%,#1C0C0B 100%);color:#fff;border-radius:14px;padding:26px 26px 22px;position:relative;overflow:hidden}
+.cv:after{content:"";position:absolute;right:-30px;top:-30px;width:260px;height:160px;background:repeating-linear-gradient(135deg,rgba(199,147,45,.16) 0 1px,transparent 1px 22px);pointer-events:none}
+.cv h1{margin:0;font-size:24pt;font-weight:800;line-height:1.1;letter-spacing:-.01em}.cv h1 em{font-style:normal;color:#E0B230}
+.cv p{margin:8px 0 0;color:#E1D5BB;font-size:10.5pt;font-weight:500}
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.cd{background:#fff;border:1px solid #E6E0DA;border-radius:12px;padding:14px 16px;break-inside:avoid;page-break-inside:avoid;min-width:0}.cd.lg2{grid-column:1/-1}.cd.qb{break-inside:auto;page-break-inside:auto}td:first-child b{white-space:nowrap}
+.cd h2{margin:0;font-size:12pt;font-weight:700;color:#420804}.cd .sb{margin:2px 0 10px;color:#525252;font-size:8.5pt}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:4px 0 8px}.kp div{border:1px solid #EDE7E1;border-radius:10px;padding:9px 11px;background:#FCFAF7}
+.kp small{display:block;color:#525252;font-size:8pt;font-weight:600}.kp b{display:block;font-size:17pt;font-weight:800;color:#140C0B;margin-top:2px;line-height:1.15}.kp span{display:block;color:#6B6360;font-size:7.5pt;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:8.6pt;margin-top:4px}th{text-align:left;color:#525252;font-weight:600;border-bottom:1.5px solid #D9D1C9;padding:5px 6px}td{border-bottom:1px solid #EFEAE5;padding:5px 6px;vertical-align:top}
+.r{text-align:right;font-variant-numeric:tabular-nums}tr{break-inside:avoid}.sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:0}
+svg text{font-family:Montserrat,Arial,sans-serif}.tl{font-size:11px;fill:#3A3230;font-weight:500}.tv{font-size:11px;fill:#140C0B;font-weight:700}.ta{font-size:10px;fill:#6B6360}
+.dv{font-size:19px;font-weight:800;fill:#140C0B}.dl{font-size:10px;fill:#6B6360}
+.dn{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.lg{list-style:none;margin:0;padding:0;flex:1;min-width:170px}.lg li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #F1ECE7;font-size:9pt}
+.lg i{width:10px;height:10px;border-radius:3px;flex:none}.lg span{flex:1}.lg small{color:#6B6360;width:34px;text-align:right}.lg.in{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:6px}.lg.in li{border:0;padding:0;flex:none}
+.vz{color:#6B6360;margin:6px 0}.ob p{margin:0 0 6px;line-height:1.5}
+@media print{body{background:#fff}.pg{padding:0;max-width:none}.cd{border-color:#E3DCD5}}
+@media (max-width:620px){.gr{grid-template-columns:1fr}.cv h1{font-size:19pt}}
+</style></head><body><div class="pg">
+<header class="cv"><h1>${tH}</h1><p>${rpE(P.txt)} · ${rpE(ars.join(", "))}<br>Gerado em ${rpE(fDH(nowISO()))}${S.meName?" por "+rpE(S.meName):""}</p></header>
+<div class="gr">${corpo||`<section class="cd lg2"><p class="vz">Escolha pelo menos um bloco para o relatório.</p></section>`}
+${obs?rpCard("Observações","",`<div class="ob">${obs.split(/\n+/).map(p=>`<p>${rpE(p)}</p>`).join("")}</div>`,true):""}</div>
+<p style="color:#8C8C8C;font-size:7.5pt;margin:12px 2px 0">Ordens contadas pela data de abertura. Custos, tempos, equipe e veículos contam as ordens concluídas no período.</p>
+</div></body></html>`}
+
+function renderRelPdf(){const c=rpCfg();const ok=rpAreasOk(),secs=rpSecOk();
+  const grp=RP_GRUPOS.map(g=>({g,L:secs.filter(s=>s[1]===g)})).filter(x=>x.L.length);
+  let h=`<div class="head"><div><h1>Relatório em <em>PDF</em></h1><p>Escolha o período, as áreas e o que entra. A prévia ao lado é exatamente o que vai para o PDF.</p></div>
+    <div class="act"><button class="btn pri" id="rpPdf" type="button">Gerar PDF</button></div></div>
+  <div class="rp-wrap"><aside class="rp-opc card"><div class="card-b">
+    <div class="field"><label for="rpTit">Título</label><input id="rpTit" maxlength="80" placeholder="Relatório de Facilities" value="${esc(c.tit||"")}"></div>
+    <div class="field"><label for="rpPer">Período</label><select id="rpPer">${RP_PER.map(([k,n])=>`<option value="${k}"${c.per===k?" selected":""}>${n}</option>`).join("")}</select></div>
+    <div class="rp-datas"${c.per==="outro"?"":" hidden"}><div class="field"><label for="rpDe">De</label><input type="date" id="rpDe" value="${esc(c.de||"")}"></div><div class="field"><label for="rpAte">Até</label><input type="date" id="rpAte" value="${esc(c.ate||"")}"></div></div>
+    <div class="field"><label>Áreas (perfis)</label>${ddWrap("rpA",`<div class="chips">${ok.map(a=>`<button type="button" class="chip" data-rpa="${a}" aria-pressed="${c.areas.includes(a)}">${RP_AREAS[a].n}</button>`).join("")}</div>`,"Escolha as áreas")}</div>
+    <div class="field"><label for="rpMod">Modelo pronto</label><select id="rpMod"><option value="">Escolha para marcar os blocos…</option>${Object.entries(RP_MODELOS).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join("")}<option value="nada">Desmarcar tudo</option></select></div>
+    ${grp.map(({g,L})=>`<div class="field"><label>${esc(g)} <i class="opc">${L.filter(s=>c.secs.includes(s[0])).length} de ${L.length}</i></label>${ddWrap("rpS-"+g,`<div class="chips">${L.map(s=>`<button type="button" class="chip" data-rps="${s[0]}" aria-pressed="${c.secs.includes(s[0])}">${esc(s[2])}</button>`).join("")}</div>`,"Nenhum bloco")}</div>`).join("")}
+    <div class="field"><label for="rpObs">Observações <i class="opc">opcional, entra no fim</i></label><textarea id="rpObs" rows="3" placeholder="Ex.: comentários para a diretoria">${esc(c.obs||"")}</textarea></div>
+    <p class="hint">No PDF: na janela de impressão, escolha <b>Salvar como PDF</b>. Para sair com as cores, deixe marcado <b>Gráficos de plano de fundo</b>.</p>
+  </div></aside>
+  <div class="rp-prev"><iframe id="rpFr" title="Prévia do relatório"></iframe></div></div>`;
+  if(loading()){app.innerHTML=h.split('<div class="rp-wrap">')[0]+loading();return}
+  app.innerHTML=h;
+  const prev=()=>{rpGuardar();const fr=$("#rpFr");if(!fr)return;const P=rpPeriodo(S.rp);fr.srcdoc=rpDocHTML(S.rp,P);fr.onload=()=>{try{fr.style.height=(fr.contentDocument.documentElement.scrollHeight+20)+"px"}catch(e){}}};
+  let tm=null;const prevD=()=>{clearTimeout(tm);tm=setTimeout(prev,350)};
+  const reRender=()=>{rpGuardar();renderRelPdf()};
+  $("#rpTit").oninput=e=>{S.rp.tit=e.target.value;prevD()};$("#rpObs").oninput=e=>{S.rp.obs=e.target.value;prevD()};
+  $("#rpPer").onchange=e=>{S.rp.per=e.target.value;if(S.rp.per==="outro"&&!S.rp.de){const n=new Date();S.rp.de=n.getFullYear()+"-"+pad(n.getMonth()+1)+"-01";S.rp.ate=n.getFullYear()+"-"+pad(n.getMonth()+1)+"-"+pad(n.getDate())}reRender()};
+  ["#rpDe","#rpAte"].forEach(id=>{const e=$(id);if(e)e.onchange=()=>{S.rp.de=$("#rpDe").value;S.rp.ate=$("#rpAte").value;prev()}});
+  $$("[data-rpa]").forEach(b=>b.onclick=()=>{const a=b.dataset.rpa;const L=S.rp.areas;if(L.includes(a)){if(L.length>1)S.rp.areas=L.filter(x=>x!==a)}else S.rp.areas=L.concat(a);b.setAttribute("aria-pressed",S.rp.areas.includes(a));prev()});
+  $$("[data-rps]").forEach(b=>b.onclick=()=>{const k=b.dataset.rps;S.rp.secs=S.rp.secs.includes(k)?S.rp.secs.filter(x=>x!==k):S.rp.secs.concat(k);b.setAttribute("aria-pressed",S.rp.secs.includes(k));
+    const f=b.closest(".field"),op=f&&f.querySelector("label .opc");if(op){const all=[...f.querySelectorAll("[data-rps]")];op.textContent=all.filter(x=>x.getAttribute("aria-pressed")==="true").length+" de "+all.length}prev()});
+  $("#rpMod").onchange=e=>{const v=e.target.value;if(!v)return;const sk=rpSecOk().map(s=>s[0]);S.rp.secs=v==="nada"?[]:v==="completo"?sk:RP_MODELOS[v][1].filter(k=>sk.includes(k));reRender()};
+  $("#rpPdf").onclick=()=>{const fr=$("#rpFr");const go=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){toast("Não foi possível abrir a impressão. Tente de novo.")}};
+    try{const d=fr.contentDocument;if(d&&d.fonts&&d.fonts.ready)d.fonts.ready.then(()=>setTimeout(go,150));else go()}catch(e){go()}};
+  prev();
+}
+
 function renderRelatorio(){
   const months=[];const n=new Date();for(let i=0;i<12;i++){months.push(mesKey(new Date(n.getFullYear(),n.getMonth()-i,1)))}
   if(!S.rm)S.rm=n.getDate()<=5?months[1]:months[0];
@@ -2098,7 +2317,7 @@ function renderRelatorio(){
   const A=mesStats(k),B=mesStats(prevK);
   const fe=S.relatorios.find(r=>r.id===k);
   let h=`<div class="head"><div><h1>Relatório <em>mensal</em></h1><p>Fechamento do mês com comparação ao mês anterior. No dia 1º, o fechamento automático registra a análise do mês que terminou.</p></div>
-    <div class="act"><button class="btn" id="expM" type="button">Exportar CSV do mês</button></div></div>${banner()}
+    <div class="act"><a class="btn pri" href="#rel-pdf">Montar relatório em PDF</a><button class="btn" id="expM" type="button">Exportar CSV do mês</button></div></div>${banner()}
   <div class="filters"><div class="field"><label for="rmS">Mês</label><select id="rmS">${months.map(x=>`<option value="${x}"${x===k?" selected":""}>${esc(mesNome(x))}</option>`).join("")}</select></div></div>`;
   if(loading()){app.innerHTML=h+loading();bindRel();return}
   if(fe) h+=`<section class="fech"><h2>Fechamento de ${esc(mesNome(k))}</h2>${String(fe.resumo||"").split(/\n+/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join("")}
