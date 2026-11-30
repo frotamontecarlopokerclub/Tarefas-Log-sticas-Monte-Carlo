@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=73;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=74;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -156,7 +156,7 @@ function mostrarDiag(){
 }
 function botaoDiag(){if(!DIAG_ON||document.getElementById("diagBtn"))return;const b=document.createElement("button");b.id="diagBtn";b.type="button";b.textContent="Diagnóstico";b.onclick=mostrarDiag;document.body.appendChild(b)}
 setTimeout(()=>{botaoDiag();if(/[?&]diag\b/.test(location.search))mostrarDiag()},300);
-async function boot(){
+async function boot(){ddIniciar();
   try{ const ls=localStorage.getItem("mc-log-f"); if(ls) Object.assign(S.f,JSON.parse(ls)); }catch(e){}
   if(!CFG.supabaseUrl||!CFG.supabaseAnonKey||!window.supabase){
     const publicado=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.|192\.168\.)/.test(location.hostname)&&!/[?&]demo\b/.test(location.search);
@@ -982,7 +982,7 @@ function renderForm(){
       <div class="field"><label class="req" for="setor">Setor solicitante</label><select id="setor"></select><span class="hint">Preenchido sozinho quando o contato já tem setor</span>${qaHTML("setor","fSetor")}</div>
       <div class="field"><label for="agPara">${FD.rep.on?"Horário de início":"Quando"}</label><input type="datetime-local" id="agPara" value="${toInput(FD.agendadoPara)}"><span class="hint" id="agHint">${FD.rep.on?"Na rota fixa vale o horário; a data é a de cada dia escolhido":""}</span></div>
       <div class="full esc-box fesc"><h3 class="esc-t">Equipe e veículo</h3><div class="esc-g" id="fEsc"></div><p class="hint" style="margin:8px 0 0">Com equipe e veículo, a OS já entra agendada e aparece no celular do motorista. Sem data e hora, ela fica agendada para agora.</p><div class="esc-qa">${qaHTML("equipe","fEq",{area:"logistica",funcao:"Motorista"})}${qaHTML("veiculo","fVe")}</div></div>
-      <div class="field"><span class="lbl">Carga</span><div class="chips">${[["leve","Leve"],["pesada","Pesada"]].map(([k,l])=>`<button type="button" class="chip" data-carga="${k}" aria-pressed="${(FD.carga||"leve")===k}">${l}</button>`).join("")}</div><span class="hint">Carga pesada usa o consumo de veículo carregado</span></div>
+      <div class="field"><span class="lbl">Carga</span>${ddWrap("carga",`<div class="chips">${[["leve","Leve"],["pesada","Pesada"]].map(([k,l])=>`<button type="button" class="chip" data-carga="${k}" aria-pressed="${(FD.carga||"leve")===k}">${l}</button>`).join("")}</div>`,"Escolha",true)}<span class="hint">Carga pesada usa o consumo de veículo carregado</span></div>
     </div></section>
     <details class="fs" id="fMais"${ed||rec||fp||dup||FD.rep.on?" open":""}><summary>Mais detalhes <small>tipo, prioridade, canal, horários, observações${podeRepetir?", rota fixa":""}</small></summary><div class="fg">
       <div class="field"><label for="tipo">Tipo de serviço</label><select id="tipo">${optsS(TIPOS,FD.tipo)}</select><span class="hint" id="tipoHint">${ed?"":"Se não escolher, o sistema define pelo trajeto"}</span></div>
@@ -993,7 +993,7 @@ function renderForm(){
       <div class="field full"><label for="obs">Observações</label><textarea id="obs" placeholder="Cuidados com a carga, contato no local, acesso, horário de recebimento…">${esc(FD.observacoes)}</textarea></div>
       ${podeRepetir?`<div class="field full"><label class="chk"><input type="checkbox" id="rep"${FD.rep.on?" checked":""}${rec?" disabled":""}> Repetir toda semana (rota fixa)</label>
       <div id="repBox"${FD.rep.on?"":" hidden"} style="margin-top:12px"><div class="fg">
-        <div class="field full"><span class="lbl req">Dias da semana</span><div class="chips" id="repDias">${DIAS.map((d,i)=>`<button type="button" class="chip" data-dia="${i}" aria-pressed="${FD.rep.dias.includes(i)}">${d}</button>`).join("")}</div></div>
+        <div class="field full"><span class="lbl req">Dias da semana</span>${ddWrap("repDias",`<div class="chips" id="repDias">${DIAS.map((d,i)=>`<button type="button" class="chip" data-dia="${i}" aria-pressed="${FD.rep.dias.includes(i)}">${d}</button>`).join("")}</div>`,"Escolha os dias")}</div>
         <div class="field full"><label for="repNome">Nome da rota fixa</label><input type="text" id="repNome" value="${esc(FD.rep.nome||"")}" placeholder="Ex.: Abastecimento do Doryo"></div></div>
         <p class="hint" style="margin:8px 0 0">As OS são criadas sozinhas com 7 dias de antecedência e aparecem na Agenda. Você gerencia em Cadastros → Rotas fixas.</p></div></div>`:""}
     </div></details>
@@ -1814,7 +1814,7 @@ function renderCadastros(){
     :tab==="prestadores"?"Empresas e profissionais terceirizados de "+AREA_NOME[ak]+". O painel soma OS e custos por prestador.":C.desc;
   if(tab==="setores"){const at=gruposSetores(list.filter(x=>x.ativo!==false)).flatMap(g=>g.itens);list=at.concat(list.filter(x=>x.ativo===false))}
   const ed=S.cadEdit;
-  const editor=(x,id)=>`<form class="cad-edit" data-form="${esc(id||"")}">${camposCad(tab).map(([k,l,t,o])=>`<div class="field${t==="multi"?" cad-multi":""}"><label for="ce-${k}">${l}</label>${t==="setor"?`<select id="ce-${k}">${optsSetores((x||{})[k]||"","Sem setor")}</select>`:t==="local"?`<select id="ce-${k}">${opts(S.locais.filter(l=>l.ativo!==false||l.id===(x||{})[k]).sort(sortNome),(x||{})[k]||"","Sem local")}</select>`:t==="money"?`<input type="text" inputmode="decimal" id="ce-${k}" placeholder="Ex.: 1,80" value="${esc(nOuNull((x||{})[k])!=null?String((x||{})[k]).replace(".",","):"")}">`:t==="select"?`<select id="ce-${k}">${optsS(o,(x||{})[k]||(tab==="equipe"&&k==="area"?areaPadrao():Array.isArray(o[0])?o[0][0]:o[0]))}</select>${tab==="equipe"&&k==="area"?`<span class="hint">Manutenção: aparece para executar as OS da manutenção. Logística e Frota: aparecem como motorista ou ajudante.</span>`:""}`:t==="multi"?`<div class="chips" id="ce-${k}" role="group" aria-label="${esc(l)}">${o.map(v=>{const [vk,vl]=Array.isArray(v)?v:[v,v];const cur=k==="areas"?(x?(tab==="equipe"?areasDe(x):areasPrest(x)):[ak]):((x||{})[k]||[]);return `<button type="button" class="chip" data-mv="${esc(vk)}" aria-pressed="${cur.includes(vk)}">${esc(vl)}</button>`}).join("")}</div>${k==="areas"?`<span class="hint">${tab==="equipe"?"Aparece nas listas de cada área marcada. Manutenção: executa as OS da manutenção. Logística e Frota: motorista ou ajudante.":"Aparece só nas áreas marcadas."}</span>`:""}`:`<input type="${t}" id="ce-${k}" value="${esc((x||{})[k]||"")}">`}</div>`).join("")}
+  const editor=(x,id)=>`<form class="cad-edit" data-form="${esc(id||"")}">${camposCad(tab).map(([k,l,t,o])=>`<div class="field${t==="multi"?" cad-multi":""}"><label for="ce-${k}">${l}</label>${t==="setor"?`<select id="ce-${k}">${optsSetores((x||{})[k]||"","Sem setor")}</select>`:t==="local"?`<select id="ce-${k}">${opts(S.locais.filter(l=>l.ativo!==false||l.id===(x||{})[k]).sort(sortNome),(x||{})[k]||"","Sem local")}</select>`:t==="money"?`<input type="text" inputmode="decimal" id="ce-${k}" placeholder="Ex.: 1,80" value="${esc(nOuNull((x||{})[k])!=null?String((x||{})[k]).replace(".",","):"")}">`:t==="select"?`<select id="ce-${k}">${optsS(o,(x||{})[k]||(tab==="equipe"&&k==="area"?areaPadrao():Array.isArray(o[0])?o[0][0]:o[0]))}</select>${tab==="equipe"&&k==="area"?`<span class="hint">Manutenção: aparece para executar as OS da manutenção. Logística e Frota: aparecem como motorista ou ajudante.</span>`:""}`:t==="multi"?`${ddWrap("ce-"+k,`<div class="chips" id="ce-${k}" role="group" aria-label="${esc(l)}">${o.map(v=>{const [vk,vl]=Array.isArray(v)?v:[v,v];const cur=k==="areas"?(x?(tab==="equipe"?areasDe(x):areasPrest(x)):[ak]):((x||{})[k]||[]);return `<button type="button" class="chip" data-mv="${esc(vk)}" aria-pressed="${cur.includes(vk)}">${esc(vl)}</button>`}).join("")}</div>`,k==="areas"?"Escolha a área":"Nenhuma")}${k==="areas"?`<span class="hint">${tab==="equipe"?"Aparece nas listas de cada área marcada. Manutenção: executa as OS da manutenção. Logística e Frota: motorista ou ajudante.":"Aparece só nas áreas marcadas."}</span>`:""}`:`<input type="${t}" id="ce-${k}" value="${esc((x||{})[k]||"")}">`}</div>`).join("")}
     ${tab==="equipe"&&isAdmin()?salCadHTML(x):""}<div class="actions"><button class="btn pri sm" type="submit">Salvar</button><button class="btn sm ghost" type="button" data-cx>Cancelar</button></div></form>`;
   h+=`<section class="card"><div class="card-h"><h2>${esc(tituloC)}</h2><span class="sub">${esc(descC)}</span></div><div class="card-b">
     ${eqAreaF}${isStaff()?(ed==="__new"?editor(null,""):`<button class="btn sm" data-new type="button">Adicionar</button>`):""}
@@ -2210,7 +2210,7 @@ function tecEscHTML(k,X,cls){X.equipeIds=X.equipeIds||[];const L=equipeMan(X.equ
   return motHTML(k,X.equipeIds,L,cls,R.mot)+ajHTML(k,X.equipeIds,L,cls,R.aj)}
 function bindTecEsc(k,X,box,cls){bindEscala(k,X.equipeIds,()=>{const b=$(box);if(b){b.innerHTML=tecEscHTML(k,X,cls);bindTecEsc(k,X,box,cls)}})}
 function execHTML(X){ // X: {executor,equipeIds,prestadorId}
-  return `<div class="field full"><span class="lbl">Quem executa</span><div class="seg2" role="group" aria-label="Quem executa"><button type="button" data-exe="interno" aria-pressed="${X.executor!=="terceiro"}">Equipe interna</button><button type="button" data-exe="terceiro" aria-pressed="${X.executor==="terceiro"}">Prestador (terceiro)</button></div></div>
+  return `<div class="field full"><span class="lbl">Quem executa</span>${ddWrap("exe",`<div class="chips" role="group" aria-label="Quem executa"><button type="button" class="chip" data-exe="interno" aria-pressed="${X.executor!=="terceiro"}">Equipe interna</button><button type="button" class="chip" data-exe="terceiro" aria-pressed="${X.executor==="terceiro"}">Prestador (terceiro)</button></div>`,"Escolha",true)}</div>
     <div class="field full" id="exInt"${X.executor==="terceiro"?" hidden":""}><span class="lbl">Técnicos <i class="opc">opcional: quem estiver na casa escolhe o próprio nome no celular da manutenção</i></span><div class="esc-g" id="exEsc">${tecEscHTML("ex",X)}</div>${qaHTML("equipe","exTec",{area:"manutencao",funcao:"Manutenção geral"})}</div>
     <div class="field full" id="exTer"${X.executor==="terceiro"?"":" hidden"}><label for="mPrest">Prestador</label><select id="mPrest">${optsPrest(X.prestadorId,X.veiculoId?"frota":"manutencao")}</select>${qaHTML("prestador","exPre")}</div>`;
 }
@@ -2464,7 +2464,7 @@ function renderMDrawer(){
       ${quandoPanHTML(A,"Quando começou")}
       <span class="err" id="pErr" role="alert"></span><div class="actions"><button class="btn pri" id="pOk"${A.busy?" disabled":""}>Iniciar serviço</button><button class="btn ghost" id="pNo">Voltar</button></div></div>`;
   if(A&&A.t==="pausar") panel=`<div class="panel" id="pan"><h3>Aguardando para continuar</h3>
-      <div class="field"><span class="lbl req">O que falta</span><div class="chips">${ESPERAS.map(x=>`<button type="button" class="chip" data-esp="${esc(x)}" aria-pressed="${A.esp===x}">${esc(x)}</button>`).join("")}</div></div>
+      <div class="field"><span class="lbl req">O que falta</span>${ddWrap("esp",`<div class="chips">${ESPERAS.map(x=>`<button type="button" class="chip" data-esp="${esc(x)}" aria-pressed="${A.esp===x}">${esc(x)}</button>`).join("")}</div>`,"Escolha o que falta",true)}</div>
       <div class="fg"><div class="field full"><label for="pDet">Detalhe</label><input type="text" id="pDet" data-a="det" value="${esc(A.det||"")}" placeholder="Ex.: compressor 18.000 BTU pedido ao fornecedor"></div>
       <div class="field"><label for="pOrc">Valor do orçamento (R$)</label><input type="text" id="pOrc" data-a="orc" inputmode="decimal" value="${esc(A.orc||"")}" placeholder="Opcional"></div></div>
       <span class="err" id="pErr" role="alert"></span><div class="actions"><button class="btn pri" id="pOk">Marcar como aguardando</button><button class="btn ghost" id="pNo">Voltar</button></div></div>`;
@@ -3614,6 +3614,23 @@ function motHTML(k,ids,lista,cls,R){R=R||{};const mot=motId(ids);
   return `<div class="field esc-f"><label for="${k}Mot">${R.t||"Motorista"}</label><select id="${k}Mot" class="${cls||""}"><option value="">${R.vazio||"A definir"}</option>${optsGrupo(lista,mot,R.g||"Motoristas",R.fn||ehMot)}</select></div>`}
 // v65: ajudantes em caixa suspensa, como o motorista, podendo marcar vários
 let ajAberto=null;
+/* v74: toda lista de opções vira caixa suspensa. Os botões continuam os mesmos (os cliques de sempre funcionam),
+   só que ficam dentro de uma lista que abre e fecha. um=true: escolha única, fecha ao escolher. */
+const DD={k:null};
+const ddNome=b=>{const x=b.querySelector("b");let t=x?x.textContent:"";if(!t)for(const n of b.childNodes){if(n.nodeType===3&&n.textContent.trim()){t=n.textContent;break}}return (t||b.textContent).replace(/^✓\s*/,"").trim()};
+const ddMarcado=b=>b.getAttribute("aria-pressed")==="true"||b.classList.contains("on");
+function ddResumo(el,vazio){const B=[...el.querySelectorAll("button:not([data-ddok])")].filter(ddMarcado).map(ddNome);return B.length?B.join(", "):vazio}
+function ddWrap(k,inner,vazio,um){vazio=vazio||"Escolha…";const t=document.createElement("template");t.innerHTML=inner;const r=ddResumo(t.content,vazio);
+  return `<details class="msel dd${um?" dd1":""}" data-dd="${esc(k)}" data-ddv="${esc(vazio)}"${DD.k===k?" open":""}><summary class="msel-s"><span class="dd-v${r===vazio?" dd-0":""}">${esc(r)}</span></summary><div class="msel-p dd-p">${inner}${um?"":`<div class="msel-f"><span>Marque quantos quiser</span><button type="button" class="btn sm pri" data-ddok>Pronto</button></div>`}</div></details>`}
+function ddSync(){$$("details[data-dd]").forEach(d=>{const v=d.querySelector(".dd-v");if(!v)return;const r=ddResumo(d.querySelector(".dd-p"),d.dataset.ddv);v.textContent=r;v.classList.toggle("dd-0",r===d.dataset.ddv)})}
+function ddIniciar(){if(DD.ok)return;DD.ok=true;
+  document.addEventListener("click",e=>{const d=e.target.closest&&e.target.closest("details[data-dd]");
+    $$("details[data-dd][open]").forEach(x=>{if(x!==d){x.open=false;if(DD.k===x.dataset.dd)DD.k=null}});
+    if(!d)return;const b=e.target.closest("button");
+    if(e.target.closest("[data-ddok]")){e.preventDefault();d.open=false;DD.k=null;return}
+    if(b&&d.querySelector(".dd-p").contains(b)){if(d.classList.contains("dd1")){DD.k=null;setTimeout(()=>{$$(`details[data-dd="${CSS.escape(d.dataset.dd)}"]`).forEach(x=>x.open=false);ddSync()},0)}else{DD.k=d.dataset.dd;setTimeout(ddSync,0)}}},true);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$$("details[data-dd][open]").length){$$("details[data-dd][open]").forEach(x=>x.open=false);DD.k=null;e.stopPropagation();e.preventDefault()}},true);
+  document.addEventListener("toggle",e=>{const d=e.target;if(!d.matches||!d.matches("details[data-dd]"))return;if(d.open)DD.k=d.dataset.dd;else if(DD.k===d.dataset.dd)DD.k=null},true)}
 function ajHTML(k,ids,lista,cls,R){R=R||{};const mot=motId(ids),sel=ajIds(ids);const fn=R.fn2||R.fn||ehAjud;
   const L=lista.filter(p=>p.id!==mot).sort(sortNome).concat(sel.filter(id=>id!==mot&&!lista.some(p=>p.id===id)).map(id=>byId(S.equipe,id)).filter(Boolean));
   const a=L.filter(fn),b=L.filter(p=>!fn(p));
@@ -5718,7 +5735,7 @@ function renderSeg(){if(!podeDesenhar())return;const arg=S.routeArg||"nova",meu=
       return `<button type="button" class="ms-tile${A.vid===v.id?" on":""}" data-sgv="${esc(v.id)}"${uso||man?" disabled":""}><b>${esc(v.nome)}</b><small>${esc(v.placa||"")}${sv&&(uso||man)?" · "+esc(sitVeicTxt(sv,meu)):""}</small></button>`};
     app.innerHTML=`<div class="ms-wrap">${bar}<h1 class="ms-h">Registrar saída</h1><p class="ms-sub">Só a coordenação geral e a segurança veem este registro. Nenhum local é gravado.</p>
       <div class="ms-box"><span class="ms-lbl">Veículo</span><div class="ms-tiles">${veicCampo().map(tile).join("")}</div></div>
-      <div class="ms-box"><span class="ms-lbl">Equipe <i>toque em quem vai junto</i></span><div class="chips">${colegas.map(p=>`<button type="button" class="chip esc-chip" data-sge="${esc(p.id)}" aria-pressed="${A.eq.includes(p.id)}">${A.eq.includes(p.id)?"✓ ":""}${esc(p.nome)}</button>`).join("")}</div></div>
+      <div class="ms-box"><span class="ms-lbl">Equipe <i>escolha quem vai junto</i></span>${ddWrap("sge",`<div class="chips">${colegas.map(p=>`<button type="button" class="chip esc-chip" data-sge="${esc(p.id)}" aria-pressed="${A.eq.includes(p.id)}">${esc(p.nome)}${p.funcao?`<small>${esc(p.funcao)}</small>`:""}</button>`).join("")}</div>`,"Ninguém escolhido")}</div>
       <div class="ms-box"><span class="ms-lbl">Tipo</span><div class="ms-tiles">${TIPOS_SEG.map(([t,x])=>`<button type="button" class="ms-tile${A.tipo===t?" on":""}" data-sgt="${esc(t)}"><b>${esc(t)}</b><small>${esc(x)}</small></button>`).join("")}</div></div>
       <div class="ms-box"><label class="ms-lbl" for="sgKm">Km no painel na saída</label><input class="ms-in big num" id="sgKm" type="number" inputmode="numeric" value="${esc(A.km)}" placeholder="Ex.: 124300"></div>
       ${horaHTML(A,"Quando saiu?")}${err}<button class="ms-cta" id="sgOk" type="button">${ic("van","ic lg")}Registrar saída</button></div>`;
@@ -5768,7 +5785,7 @@ function segFormHTML(){const F=S.segF;if(!F)return "";const dt=(id,v,min)=>`<inp
     ${colegas.length?"":`<div class="banner warn">Ninguém da equipe tem a área Segurança. Marque em Cadastros › Equipe.</div>`}
     <div class="fr-g"><div class="field"><label for="sgFV">Veículo</label><select id="sgFV"><option value="">Escolha…</option>${vs.map(v=>`<option value="${esc(v.id)}"${F.vid===v.id?" selected":""}>${esc(v.nome)}${v.placa?" · "+esc(v.placa):""}</option>`).join("")}</select></div>
       <div class="field"><label for="sgFT">Tipo</label><select id="sgFT">${TIPOS_SEG.map(([t])=>`<option${F.tipo===t?" selected":""}>${esc(t)}</option>`).join("")}</select></div></div>
-    <div class="field" style="margin-top:12px"><span class="lbl">Equipe</span><div class="chips">${colegas.map(p=>`<button type="button" class="chip" data-sgfe="${esc(p.id)}" aria-pressed="${F.eq.includes(p.id)}">${F.eq.includes(p.id)?"✓ ":""}${esc(p.nome)}</button>`).join("")}</div></div>
+    <div class="field" style="margin-top:12px"><span class="lbl">Equipe</span>${ddWrap("sgfe",`<div class="chips">${colegas.map(p=>`<button type="button" class="chip" data-sgfe="${esc(p.id)}" aria-pressed="${F.eq.includes(p.id)}">${esc(p.nome)}${p.funcao?`<small>${esc(p.funcao)}</small>`:""}</button>`).join("")}</div>`,"Escolha a equipe")}</div>
     <div class="fr-g" style="margin-top:12px"><div class="field"><label for="sgHS">Saída</label>${dt("sgHS",F.hS)}</div><div class="field"><label for="sgKS">Km no painel na saída</label>${km("sgKS",F.kmS,(()=>{const v=byId(S.veiculos,F.vid);const u=F.vid?ultimoKm(F.vid):null;const k=Math.max(u?u.km:0,Number(v&&v.kmAtual)||0);return k?"Último: "+k:""})())}</div></div>
     <label class="chk" style="margin-top:12px"><input type="checkbox" id="sgFV2"${F.volta?" checked":""}> Já voltou: registrar o retorno agora</label>
     ${F.volta?`<div class="fr-g" style="margin-top:12px"><div class="field"><label for="sgHR">Retorno</label>${dt("sgHR",F.hR)}</div><div class="field"><label for="sgKR">Km no painel no retorno</label>${km("sgKR",F.kmR)}</div></div>`:""}

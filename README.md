@@ -697,3 +697,8 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Nova Gestão da Segurança (coordenação geral): custo no mês, saídas, mão de obra, uso do veículo (combustível, óleo e pneus), custo de cada saída, custo por veículo, mão de obra por pessoa, gráfico dos 12 meses, CSV, PDF e resumo para a gerência. Mesmo cálculo da logística.
 - Página da Segurança: para a coordenação geral, mostra o custo no período, a mão de obra e o uso do veículo, com colunas de custo em cada saída e por pessoa (também no CSV).
 - Não precisa rodar script novo.
+
+## Atualização 74 · Opções em caixa suspensa
+- As listas de opções que eram botões soltos agora abrem numa caixa suspensa, igual à do motorista e dos ajudantes: equipe da segurança (coordenação e celular), áreas onde trabalha, especialidades, dias da semana da OS repetida, carga, quem executa (interna ou terceiro) e o que falta (OS em espera).
+- Onde dá para marcar várias, a caixa fica aberta até tocar em Pronto (ou fora dela). Onde é uma só, fecha ao escolher.
+- As abas (Logística, Manutenção, situação da OS etc.) e o OK / Problema dos checklists continuam como botões.
