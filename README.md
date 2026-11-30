@@ -676,3 +676,6 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Na área **Segurança**, o botão **Registrar saída** abre o formulário: veículo, tipo, equipe, hora e km da saída. Se já voltou, marque "Já voltou" e informe hora e km do retorno no mesmo formulário.
 - Saídas em aberto têm o botão **Registrar retorno** na própria linha.
 - O sistema aceita registros de até 7 dias atrás.
+
+## Atualização 70 · Funções da segurança
+- Novas funções no cadastro da equipe: Líder de Seg. Externa, Segurança Externa, Líder de Seg. Interna, Seg. Interna, Líder de Bravo e Bravo.
