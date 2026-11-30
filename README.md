@@ -652,3 +652,11 @@ Rode no Supabase o script **35_uso_veiculo.sql** (pode rodar mais de uma vez; a 
 - O custo de cada OS agora usa o km dela (do começo ao fim).
 - Corrigir o km de um dia: quando a OS começou junto com a retirada, o km aparece numa linha só e é corrigido nos dois.
 - Corrigido: o motorista não conseguia passar a OS para o veículo que ele retirou (o banco recusava). O script 35 libera só para o veículo que está com ele.
+
+## Atualização 67 · Varredura de km digitado errado
+Não precisa rodar nada novo no Supabase (os scripts 34 e 35 precisam estar rodados).
+- **Causa:** "Corrigir km atual" muda só o km de hoje do veículo. As rotas e OS antigas com km digitado errado continuavam com o valor errado e entravam no custo, na eficiência, no painel da frota e na página de cada funcionário (ex.: 27.003 km numa rota de 1 hora).
+- **Viagem impossível não entra mais em soma nenhuma:** rota ou OS com mais de 600 km, km final menor que o inicial ou média acima de 130 km/h aparece como **km a conferir** e fica fora do custo e da eficiência até ser corrigida.
+- **Varredura por veículo:** na página do veículo aparece o quadro **Km a conferir**, com cada registro suspeito (viagens impossíveis e km que não combinam com os registros de antes e de depois) e o botão **Corrigir este dia**. No "Corrigir o km de um dia", as linhas suspeitas ficam marcadas, com o km esperado.
+- **Avisos:** Veículos, Painel da frota, Rotas e Eficiência mostram quantos registros de km estão a conferir e em qual veículo. A OS e a rota com km impossível também avisam.
+- Corrigido: o Painel da frota somava o km das OS sem conferir se era possível.

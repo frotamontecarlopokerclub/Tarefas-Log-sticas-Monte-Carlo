@@ -111,7 +111,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=66;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=67;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -1181,7 +1181,7 @@ function renderDrawer(){
       <span class="stl"><span class="st ${o.status}">${esc(stTxt(o))}</span></span>${late?` <span class="stl"><span class="late">Atrasada</span></span>`:lateC?` <span class="stl"><span class="late">Saiu com atraso</span></span>`:""}${acimaMedia(o)?` <span class="stl"><span class="late">Acima do tempo médio</span></span>`:""}</div>
     <div class="dr-b">
       ${o.criadaNoCampo?(o.revisadaEm?`<p class="hint" style="margin:0 0 10px">${ic("van","ic sm")} Criada no campo pela equipe · revisada em ${esc(fDH(o.revisadaEm))}</p>`:`<div class="banner campo-n"><b>Criada no campo pela equipe.</b> O pedido chegou durante a missão${o.solicitante?" (pedido por "+esc(o.solicitante)+")":""}. Confira endereço, itens e setor; se precisar, edite. ${isLog()?`<button class="btn sm" type="button" data-act="revisar">Marcar como revisada</button>`:""}</div>`):""}
-      ${!A?rotaVelhaHTML(o)+divergeHTML(o):""}${!A?`<div class="actions">${acts}${copyBtn}${extraActs}</div>`:""}${S.copyOpen&&!A?copyPanel(o):""}${panel}${emgBoxDrawer("log",o)}
+      ${!A?rotaVelhaHTML(o)+divergeHTML(o)+kmOSSuspHTML(o):""}${!A?`<div class="actions">${acts}${copyBtn}${extraActs}</div>`:""}${S.copyOpen&&!A?copyPanel(o):""}${panel}${emgBoxDrawer("log",o)}
       <section class="card card-b" style="padding-top:16px">${stopsHTML(o,isLog()&&!A)}${o.recorrenciaId?`<p class="hint" style="margin:10px 0 0">Gerada pela rota fixa ${esc((byId(S.recorrencias,o.recorrenciaId)||{}).nome||"")}</p>`:""}</section>
       <section class="card card-b" style="padding-top:16px"><dl class="dl">
         <div><dt>Início agendado</dt><dd class="num">${fDH(o.agendadoPara)}</dd></div>
@@ -1570,8 +1570,13 @@ function linksRota(localId){
 }
 
 /* ---------- QUILOMETRAGEM ---------- */
-function kmRodados(o){if(fluxo2(o)&&o.kmInicial!=null&&o.kmFinal!=null){const r=o.rotaId?byId(S.rotas||[],o.rotaId):null;if(r){const v=kmSegUso(r).out[o.id];if(v!=null)return Math.round(v*10)/10}return Number(o.kmFinal)>=Number(o.kmInicial)?o.kmFinal-o.kmInicial:null}
-  if(o.rotaId){const pr=partRota(o);if(pr)return Math.round(rotaKm(pr.r)*pr.s*10)/10}return (o.kmFinal!=null&&o.kmInicial!=null&&o.kmFinal>=o.kmInicial)?o.kmFinal-o.kmInicial:null}
+const KM_VIAGEM_MAX=()=>Number(S.config&&S.config.kmMaxViagem)||600;   // uma viagem do dia a dia não passa disso
+function kmPlausivel(km,ini,fim){if(km==null)return true;if(!isFinite(km)||km<0||km>KM_VIAGEM_MAX())return false;const h=(T(fim)-T(ini))/3600000;return !(isFinite(h)&&h>=0.25&&km/h>130)}
+const osKmBruto=o=>o.kmInicial!=null&&o.kmFinal!=null&&o.kmInicial!==""&&o.kmFinal!==""?Number(o.kmFinal)-Number(o.kmInicial):null;
+const osKmSusp=o=>{const k=osKmBruto(o);if(k!=null&&!kmPlausivel(k,o.iniciadoEm,o.concluidoEm))return true;const r=o.rotaId?byId(S.rotas||[],o.rotaId):null;return !!(r&&!fluxo2(o)&&rotaKmSusp(r))};
+function kmRodados(o){if(osKmSusp(o))return null;
+  if(fluxo2(o)&&o.kmInicial!=null&&o.kmFinal!=null){const r=o.rotaId?byId(S.rotas||[],o.rotaId):null;if(r){const v=kmSegUso(r).out[o.id];if(v!=null)return Math.round(v*10)/10}return Number(o.kmFinal)>=Number(o.kmInicial)?o.kmFinal-o.kmInicial:null}
+  if(o.rotaId){const pr=partRota(o);if(pr){const k=rotaKm(pr.r);return k==null?null:Math.round(k*pr.s*10)/10}}return (o.kmFinal!=null&&o.kmInicial!=null&&o.kmFinal>=o.kmInicial)?o.kmFinal-o.kmInicial:null}
 // km corrigido: registros anteriores à correção não contam mais
 const kmCorte=v=>v&&v.kmCorrigidoEm?T(v.kmCorrigidoEm):null;
 const kmValeT=(cut,t)=>cut==null||(!!t&&T(t)>=cut);
@@ -3965,10 +3970,47 @@ function frotaPainelHTML(){
 
 /* ---------- lista da frota ---------- */
 const sitVeicHTML=v=>{const sv=situacaoVeic(v.id);if(!sv)return "";const r=sv.rotaId?byId(S.rotas||[],sv.rotaId):null;return `<p class="fr-usa ${sv.k}">${ic(sv.k==="uso"?"van":"clock","ic sm")}<span>${esc(sitVeicTxt(sv))}${r&&r.kmSaida!=null?" · retirado com "+esc(fKm(r.kmSaida)):""}${sv.k==="reservado"&&sv.desde?" · ciência "+esc(fDH(sv.desde)):""}</span></p>`};
+
+/* ---------- v67: varredura de km digitado errado ----------
+   Procura, em cada veículo: viagens impossíveis (rota ou OS com mais de 600 km, ou acima de 130 km/h
+   de média), km final menor que o inicial, e leituras fora da sequência (um número que não cabe entre
+   o anterior e o seguinte). Cada item abre "Corrigir o km de um dia" no dia certo. */
+function kmOSSuspHTML(o){if(!o.veiculoId||!osKmSusp(o))return "";const r=o.rotaId?byId(S.rotas||[],o.rotaId):null;const k=r&&!fluxo2(o)?rotaKmBruto(r):osKmBruto(o);
+  return `<div class="vd-box" role="alert"><b>Km a conferir</b><p>${r&&!fluxo2(o)?"A rota "+esc(codR(r))+" ficou":"Esta OS ficou"} com ${esc(fKm(k))} rodados, o que não é possível. Por isso o km e o custo de combustível desta OS ficam fora da eficiência até a correção.</p>${podeCorrigirKm()?`<div class="actions"><button class="btn pri" type="button" data-kmdia="${esc(o.veiculoId)}" data-kmdt="${esc(o.iniciadoEm||(r&&r.saidaEm)||"")}">Corrigir o km deste dia</button></div>`:""}</div>`}
+function kmSuspeitos(vid){const out=[],viu=new Set();const v=byId(S.veiculos||[],vid);if(!v)return out;
+  const push=(dia,ref,txt,chave)=>{if(viu.has(chave))return;viu.add(chave);out.push({dia,ref,txt,chave,t:T(dia+"T12:00:00")})};
+  (S.rotas||[]).forEach(r=>{if(r.veiculoId!==vid||r.status==="cancelada")return;const k=rotaKmBruto(r);if(k==null)return;const d=dayKey(r.saidaEm);
+    if(k<0)push(d,"Rota "+codR(r),"km da devolução ("+fKm(r.kmDevolucao!=null?r.kmDevolucao:r.kmFim)+") menor que o da retirada ("+fKm(r.kmSaida)+")","r"+r.id);
+    else if(!kmPlausivel(k,r.saidaEm,r.devolvidoEm||r.fimEm))push(d,"Rota "+codR(r),fKm(k)+" rodados em "+fHrs(Math.max(0,(T(r.devolvidoEm||r.fimEm)-T(r.saidaEm))/3600000))+": retirada "+fKm(r.kmSaida)+", devolução "+fKm(r.kmDevolucao!=null?r.kmDevolucao:r.kmFim),"r"+r.id)});
+  S.os.forEach(o=>{if(o.veiculoId!==vid||o.status==="cancelada")return;const k=osKmBruto(o);if(k==null)return;const d=dayKey(o.iniciadoEm||o.concluidoEm||o.agendadoPara);
+    if(k<0)push(d,codigo(o),"km final ("+fKm(o.kmFinal)+") menor que o inicial ("+fKm(o.kmInicial)+")","o"+o.id);
+    else if(!kmPlausivel(k,o.iniciadoEm,o.concluidoEm))push(d,codigo(o),fKm(k)+" rodados: começo "+fKm(o.kmInicial)+", fim "+fKm(o.kmFinal),"o"+o.id)});
+  // leituras fora da sequência (depois da última correção do km atual). No modo demonstração os km são sorteados: não confere.
+  if(S.demo)return out.sort((a,b)=>b.t-a.t);
+  const cut=kmCorte(v),L=[];const add=(k,t,ref,ch)=>{k=nOuNull(k);if(k==null||k<=0||!t||!kmValeT(cut,t))return;L.push({t:T(t),km:Number(k),ref,ch,t0:t})};
+  (S.rotas||[]).forEach(r=>{if(r.veiculoId!==vid||r.status==="cancelada")return;add(r.kmSaida,r.saidaEm,"Rota "+codR(r),"r"+r.id);add(r.kmDevolucao!=null?r.kmDevolucao:r.kmFim,r.devolvidoEm||r.fimEm,"Rota "+codR(r),"r"+r.id)});
+  S.os.forEach(o=>{if(o.veiculoId!==vid||o.status==="cancelada")return;add(o.kmInicial,o.iniciadoEm,codigo(o),"o"+o.id);add(o.kmFinal,o.concluidoEm,codigo(o),"o"+o.id)});
+  confsDe(vid).forEach(c=>add(c.km,c.feitoEm,"Conferência","c"+c.id));
+  L.sort((a,b)=>a.t-b.t||a.km-b.km);
+  const tails=[],prev=new Array(L.length);L.forEach((x,i)=>{let lo=0,hi=tails.length;while(lo<hi){const m=(lo+hi)>>1;if(L[tails[m]].km<=x.km)lo=m+1;else hi=m}prev[i]=lo?tails[lo-1]:-1;tails[lo]=i});
+  const bons=new Set();for(let i=tails.length?tails[tails.length-1]:-1;i>=0;i=prev[i])bons.add(i);
+  L.forEach((x,i)=>{if(bons.has(i))return;const ant=[...bons].filter(j=>j<i).pop(),dep=[...bons].filter(j=>j>i)[0];const a=ant!=null?L[ant]:null,b=dep!=null?L[dep]:null;
+    // só acusa diferença grande (digitação), não pequenas variações entre leituras
+    const fora=Math.max(a?a.km-x.km:0,b?x.km-b.km:0);if(fora<300)return;
+    push(dayKey(x.t0),x.ref,fKm(x.km)+" não combina com os outros registros"+(a?" (antes: "+fKm(a.km)+" em "+fDia(dayKey(new Date(a.t)))+")":"")+(b?" (depois: "+fKm(b.km)+" em "+fDia(dayKey(new Date(b.t)))+")":""),x.ch)});
+  return out.sort((a,b)=>b.t-a.t)}
+function kmSuspTodos(){return veicAtivos().map(v=>({v,L:kmSuspeitos(v.id)})).filter(x=>x.L.length)}
+function kmSuspHTML(v){const L=kmSuspeitos(v.id);if(!L.length)return "";
+  return `<section class="card km-susp"><div class="card-h"><h2>Km a conferir · ${L.length}</h2><span class="sub">Confira e corrija no dia certo. Viagens impossíveis ficam fora do custo e da eficiência até a correção.</span></div><div class="card-b">
+    ${L.map(x=>`<div class="arr-l"><span><b>${esc(fDia(x.dia))}</b> · ${esc(x.ref)} · ${esc(x.txt)}</span>${podeCorrigirKm()?`<button class="btn sm pri" type="button" data-kmdia="${esc(v.id)}" data-kmdt="${esc(x.dia)}T12:00:00">Corrigir este dia</button>`:""}</div>`).join("")}
+    <p class="hint" style="margin:10px 0 0">"Corrigir km atual" só muda o km de hoje. Os registros antigos com km errado continuam errados até serem corrigidos aqui.</p></div></section>`}
+function kmSuspAvisoHTML(){if(!podeCorrigirKm())return "";const T2=kmSuspTodos();if(!T2.length)return "";const n=T2.reduce((s2,x)=>s2+x.L.length,0);
+  return `<div class="vd-box km-aviso" role="alert"><b>${plural(n,"registro de km a conferir","registros de km a conferir")}</b><p>Km que parecem digitados errado. Viagens impossíveis ficam fora do custo e da eficiência até a correção.</p>
+    ${T2.map(({v,L})=>`<div class="arr-l"><span><b>${esc(nomeVeic(v.id))}</b> · ${esc(L.slice(0,2).map(x=>x.ref+" ("+fDia(x.dia)+")").join(", "))}${L.length>2?" e mais "+(L.length-2):""}</span><a class="btn sm" href="#veiculo/${esc(v.id)}">Ver</a></div>`).join("")}</div>`}
 function renderFrota(){
   const vs=veicAtivos().slice().sort((a,b)=>gravV(b)-gravV(a)||sortNome(a,b));
   let h=`<div class="head"><div><h1>Veículos</h1><p>Conferência a cada ${plural(confDias(),"dia")}, quilometragem, troca de óleo, revisão, lavagem e higienização de cada veículo.</p></div>
-    <div class="act"><a class="btn" href="#conferir">Conferir veículo</a><a class="btn" href="#lavar">Registrar lavagem</a>${isFrota()?`<a class="btn pri" href="#veiculo-editar/novo">Cadastrar veículo</a>`:""}</div></div>${banner()}${avisoScript17()}`;
+    <div class="act"><a class="btn" href="#conferir">Conferir veículo</a><a class="btn" href="#lavar">Registrar lavagem</a>${isFrota()?`<a class="btn pri" href="#veiculo-editar/novo">Cadastrar veículo</a>`:""}</div></div>${banner()}${avisoScript17()}${kmSuspAvisoHTML()}`;
   if(!vs.length){app.innerHTML=h+`<div class="empty"><h3>Nenhum veículo cadastrado</h3><p>Cadastre os veículos com o km inicial para o sistema calcular a troca de óleo e a revisão.</p>${isFrota()?`<p><a class="btn pri" href="#veiculo-editar/novo">Cadastrar veículo</a></p>`:""}</div>`;return}
   const pc=vs.map(prazoConf),po=vs.map(v=>prazoServ(v,"oleo")),pr=vs.map(v=>prazoServ(v,"revisao")),pl=vs.map(prazoLimpeza);const nL=pl.filter(p=>p.nivel!=="ok").length;
   const emDia=pc.filter(p=>p.nivel==="ok").length,atr=pc.filter(p=>p.nivel==="alto").length;
@@ -4029,12 +4071,14 @@ async function recalcularKmVeiculo(v){
   if(S.demo){const L=leiturasKm(v.id);const m=L.length?Math.max(...L.map(x=>x.km)):null;if(m!=null)v.kmAtual=m;return}
   try{const {data,error}=await sb.rpc("recalcular_km_veiculo",{p_veiculo:v.id});if(error)throw error;if(data!=null){v.kmAtual=data;v.kmAtualEm=nowISO()}}
   catch(e){dlog("km: recalcular "+(e.message||e))}}
-function kmDiaHTML(v){const K=S.kmDia;const R=regsKmDia(v.id,K.dia);K.vals=K.vals||{};
+function kmDiaHTML(v){const K=S.kmDia;const R=regsKmDia(v.id,K.dia);K.vals=K.vals||{};const SU=kmSuspeitos(v.id).filter(x=>x.dia===K.dia);const LK=leiturasKm(v.id);const esp=x=>{const e=odoEm(LK,T(x.t));return e!=null&&Math.abs(x.km-e)>300?Math.round(e):null};
+  const susp=x=>SU.some(z=>z.chave.split(":")[0]===(x.rec==="rota"?"r":x.rec==="os"?"o":"c")+x.obj.id)&&(esp(x)!=null||LK.length<2);
   return `<section class="card fr-form" id="kmDiaBox"><div class="card-h"><h2>Corrigir o km de um dia</h2><span class="sub">${esc(nomeV(v))}</span></div><div class="card-b">
     <p class="hint" style="margin:0 0 12px">Corrija só os km digitados errado. Nada é excluído: as OS, as rotas e os horários continuam iguais, e fica registrado o valor antigo, quem corrigiu e o motivo.</p>
     <div class="filters"><div class="field"><label for="kdDia">Dia</label><input type="date" id="kdDia" value="${esc(K.dia)}" max="${esc(dayKey(new Date()))}"></div></div>
+    ${SU.length?`<div class="vd-box" style="margin:0 0 12px"><b>A conferir neste dia</b>${SU.map(x=>`<p>${esc(x.ref)}: ${esc(x.txt)}</p>`).join("")}</div>`:""}
     ${R.length?`<div class="tbl-wrap"><table class="t kd-t"><thead><tr><th>Hora</th><th>Registro</th><th class="r">Km registrado</th><th class="r">Km certo</th></tr></thead><tbody>
-      ${R.map((x,i)=>`<tr><td class="num">${esc(fHora(x.t))}</td><td><b>${esc(x.ref)}</b><br><small style="color:var(--mute)">${esc(x.label)}</small></td><td class="r num">${esc(fKm(x.km))}</td>
+      ${R.map((x,i)=>`<tr class="${susp(x)?"kd-susp":""}"><td class="num">${esc(fHora(x.t))}</td><td><b>${esc(x.ref)}</b>${susp(x)?` <span class="km-ac">a conferir${esp(x)!=null?" · esperado perto de "+esc(fKm(esp(x))):""}</span>`:""}<br><small style="color:var(--mute)">${esc(x.label)}</small></td><td class="r num">${esc(fKm(x.km))}</td>
         <td class="r"><input class="kd-in num" type="number" inputmode="numeric" min="0" data-kd="${esc(x.id)}" value="${esc(K.vals[x.id]!=null?K.vals[x.id]:x.km)}" aria-label="Km certo de ${esc(x.ref+" "+x.label)}"></td></tr>`).join("")}</tbody></table></div>
       <div class="field" style="margin-top:12px"><label class="req" for="kdMot">Motivo da correção</label><input id="kdMot" maxlength="300" value="${esc(K.mot||"")}" placeholder="Ex.: o motorista digitou 152.300 em vez de 52.300"></div>`
       :`<p class="fr-none">Nenhum km registrado para este veículo em ${esc(fData(K.dia+"T12:00:00"))}.</p>`}
@@ -4089,6 +4133,7 @@ function renderVeiculo(){
         ${isFrota()||isAdmin()||podeCorrigirKm()?`<div class="actions">${isFrota()||isAdmin()?`<button class="btn sm" type="button" id="kmCorr">Corrigir km atual</button>`:""}<button class="btn sm" type="button" id="kmDiaB">Corrigir km de um dia</button></div>`:""}</div>
     </div>`;
   if(S.kmDia&&S.kmDia.id===v.id)h+=kmDiaHTML(v);
+  h+=kmSuspHTML(v);
   if(S.kmCorr&&S.kmCorr.id===v.id){const K=S.kmCorr;const hist=(v.kmCorrecoes||[]).slice().reverse();
     h+=`<section class="card fr-form" id="kmCorrBox"><div class="card-h"><h2>Corrigir a quilometragem</h2><span class="sub">${esc(nomeV(v))}</span></div><div class="card-b">
       <p style="margin:0 0 12px;color:var(--mute);max-width:72ch">Use quando o km foi cadastrado ou lançado errado. O km informado passa a valer a partir de agora. Os registros antigos continuam no histórico, mas deixam de contar para o km atual do veículo.</p>
@@ -4133,7 +4178,7 @@ function bindVeiculo(v){
     const atual=kmVeic(v);if(atual===km){er.textContent="Esse já é o km mostrado pelo sistema.";return}
     if(ko.dataset.c!=="1"){ko.dataset.c="1";ko.textContent="Confirmar: "+fKm(atual)+" → "+fKm(km);return}
     ko.disabled=true;ko.textContent="Salvando…";
-    try{await corrigirKm(v,km,mot);S.kmCorr=null;toast("Km corrigido para "+fKm(km));renderVeiculo()}
+    try{await corrigirKm(v,km,mot);S.kmCorr=null;const ns=kmSuspeitos(v.id).length;toast("Km corrigido para "+fKm(km)+(ns?". Ainda há "+plural(ns,"registro antigo","registros antigos")+" com km a conferir: veja abaixo.":""));renderVeiculo()}
     catch(e){console.error(e);ko.disabled=false;ko.dataset.c="";ko.textContent="Salvar km correto";er.textContent=/corrigir_km_veiculo|schema cache|Could not find/i.test(e.message||"")?"Falta rodar o script 29 no Supabase.":(e.message||"Não foi possível salvar.")}};
   $$("[data-vserv]").forEach(b=>b.onclick=()=>{S.vServ={id:v.id,tipo:b.dataset.vserv};renderVeiculo();const f=$("#vsKm");if(f){f.scrollIntoView({block:"center"});f.focus()}});
   const vx=$("#vsX");if(vx)vx.onclick=()=>{S.vServ=null;renderVeiculo()};
@@ -4408,12 +4453,13 @@ function renderFPainel(){
   const vs=veicAtivos(),A=alertasFrota().filter(a=>fVeicOk(a.v.id)),alto=A.filter(a=>a.nivel==="alto").length;
   const ss=servPer(),cs=confPer(),lav=ss.filter(x=>x.tipo==="lavagem");
   const soma=l=>l.reduce((s,x)=>s+(Number(x.custo)||0),0),custo=soma(ss);
-  const rotas=S.os.filter(o=>o.veiculoId&&fVeicOk(o.veiculoId)&&o.status==="concluida"&&noPer(o.concluidoEm)&&o.kmFinal!=null&&o.kmInicial!=null&&Number(o.kmFinal)>=Number(o.kmInicial));
-  const km=rotas.reduce((s,o)=>s+(Number(o.kmFinal)-Number(o.kmInicial)),0);
+  const rotas=S.os.filter(o=>o.veiculoId&&fVeicOk(o.veiculoId)&&o.status==="concluida"&&noPer(o.concluidoEm)&&kmRodados(o)!=null);
+  const km=rotas.reduce((s,o)=>s+kmRodados(o),0);
   const prob=cs.filter(c=>c.problemas>0).length;
   const usos=USOS_VEIC.map(u=>[u,vs.filter(v=>v.uso===u).length]).filter(x=>x[1]).map(x=>x[1]+" "+x[0].toLowerCase()).join(" · ");
   const osV=S.manutencoes.filter(m=>m.veiculoId&&fVeicOk(m.veiculoId)&&MABERTOS.includes(m.status)).sort((a,b)=>T(b.criadoEm)-T(a.criadoEm));
   let h=headFrota("Painel da <em>frota</em>","Conferências, manutenção, limpeza e custos de cada veículo.",btnsFrota())+filtrosFrota()+emgPainelHTML("frota");
+  h+=kmSuspAvisoHTML();
   h+=`<div class="kpis">${kpi("Veículos ativos",vs.length,"",usos||"Informe o uso no cadastro")}${kpi("Pendências agora",A.length,"",alto?plural(alto,"vencida")+" ou atrasada"+(alto>1?"s":""):A.length?"nenhuma vencida":"Tudo em dia",alto?"alert":A.length?"":"good")}
     ${kpi("Conferências",cs.length,"",prob?plural(prob,"com item ruim","com item ruim"):cs.length?"sem item ruim":"nenhuma no período",prob?"alert":"")}${kpi("Lavagens",lav.length,"",lav.length?fBRL(soma(lav)):"nenhuma no período")}
     ${kpi("Custo da frota",fBRL(custo),"",plural(ss.filter(x=>x.custo!=null).length,"lançamento")+" com valor","money-k")}${kpi("Km nas rotas",km.toLocaleString("pt-BR"),"km",plural(rotas.length,"rota concluída","rotas concluídas"))}</div>`;
@@ -4891,7 +4937,7 @@ function kmOdo(vid,a,b){const L=leiturasKm(vid);if(L.length<2||!(b>a))return nul
   return {km,cob:Math.min(1,(sb-sa)/(b-a)),n:L.filter(x=>x.t>=a&&x.t<=b).length}}
 function abastCalc(x){
   const a=T(String(x.periodoIni).slice(0,10)+"T00:00:00"),b=T(String(x.periodoFim).slice(0,10)+"T23:59:59");
-  const kmP=x.kmInicial!=null&&x.kmFinal!=null&&x.kmFinal>x.kmInicial?x.kmFinal-x.kmInicial:null;
+  const kmP=x.kmInicial!=null&&x.kmFinal!=null&&x.kmFinal>x.kmInicial&&x.kmFinal-x.kmInicial<=Math.max(KM_VIAGEM_MAX(),(b-a)/DIA_MS*600)?x.kmFinal-x.kmInicial:null;
   let km=null,fonte="",est=false,cob=null;
   if(kmP!=null){km=kmP;fonte="painel"}
   else{const o=kmOdo(x.veiculoId,a,b);if(o&&o.cob>=0.3){km=Math.round(o.km/o.cob);fonte="odometro";cob=o.cob;est=o.cob<0.97}}
@@ -5114,7 +5160,7 @@ function renderEficiencia(){
   const per=S.efPer||"q";const [A0,B0]=periodRange(per);const a=A0.getTime(),b=B0.getTime();
   const adm=isAdmin(),verComb=adm||isFrota()||S.role==="ver";const tab=S.efTab||"veiculos";
   let h=`<div class="head"><div><h1>Controle de <em>Eficiência</em></h1><p>Consumo de cada veículo, tempo e número de missões de cada funcionário e quanto custou cada serviço.</p></div>
-    <div class="act">${isFrota()?`<a class="btn" href="#f-comb">Lançar combustível</a>`:""}${adm?`<button class="btn" type="button" id="efCsv">Exportar CSV</button>`:""}</div></div>${banner()}${aviso24()}
+    <div class="act">${isFrota()?`<a class="btn" href="#f-comb">Lançar combustível</a>`:""}${adm?`<button class="btn" type="button" id="efCsv">Exportar CSV</button>`:""}</div></div>${banner()}${kmSuspAvisoHTML()}${aviso24()}
     <div class="filters"><div class="field"><label for="efPer">Período</label><select id="efPer">${optsS(PER_EF,per)}</select></div></div>
     <div class="ef-tabs" role="tablist">${[["veiculos","Veículos"],["pessoas","Funcionários"],["tempos","Tempo por serviço"],["kmfora","Km fora das OS"]].concat(adm?[["missoes","Custo por missão"],["salarios","Salários"]]:[]).map(([k,l])=>`<button type="button" role="tab" aria-selected="${tab===k}" data-eft="${k}">${l}</button>`).join("")}</div>`;
   if(tab==="veiculos"){const V=efVeiculos(a,b);const comPct=V.filter(x=>x.pct!=null).sort((x,y)=>y.pct-x.pct);const comR=V.filter(x=>x.rKm!=null).sort((x,y)=>x.rKm-y.rKm);
@@ -5208,10 +5254,10 @@ function feitosDe(pid){
   const hM=m=>Number(m.horasTrabalho)>0?Number(m.horasTrabalho):m.iniciadoEm&&m.concluidoEm?Math.max(0,T(m.concluidoEm)-T(m.iniciadoEm))/3600000:null;
   S.os.forEach(o=>{if(o.status==="cancelada"||!(o.equipeIds||[]).includes(pid))return;const c=o.status==="concluida";
     out.push({k:"log",id:o.id,t:T(c?o.concluidoEm:o.iniciadoEm||o.agendadoPara||refDate(o)),c,cod:codigo(o),tit:rotaTxt(o),sub:[o.tipo,itensResumo(o),o.veiculoId?nomeVeic(o.veiculoId):""].filter(Boolean).join(" · "),
-      st:ST[o.status]||o.status,stc:o.status,h:c&&o.iniciadoEm?Math.max(0,tExec(o))/3600000:null,km:c?kmRodados(o):null,abre:{os:o.id},o})});
+      st:ST[o.status]||o.status,stc:o.status,h:c&&o.iniciadoEm?Math.max(0,tExec(o))/3600000:null,km:c?kmRodados(o):null,kmAc:c&&osKmSusp(o),abre:{os:o.id},o})});
   (S.rotas||[]).forEach(r=>{if(r.status==="cancelada"||!(r.equipeIds||[]).includes(pid))return;const L=osDaRota(r),c=r.status==="devolvida";
     out.push({k:"rota",id:r.id,t:T(r.devolvidoEm||r.fimEm||r.inicioEm||r.saidaEm),c,cod:codR(r),tit:plural(L.length,"OS","OS")+" na rota"+(r.veiculoId?" · "+nomeVeic(r.veiculoId):""),sub:L.map(codigo).join(", "),
-      st:ROTA_ST[r.status]||r.status,stc:c?"concluida":"em_rota",h:rotaHoras(r)||null,km:rotaKm(r),os:L.map(o=>o.id)})});
+      st:ROTA_ST[r.status]||r.status,stc:c?"concluida":"em_rota",h:rotaHoras(r)||null,km:rotaKm(r),kmAc:rotaKmSusp(r),os:L.map(o=>o.id)})});
   S.manutencoes.forEach(m=>{if(m.status==="cancelada"||!(m.equipeIds||[]).includes(pid))return;const c=m.status==="concluida",fr=ehFrotaM(m);
     out.push({k:fr?"frota":"man",id:m.id,t:T(c?m.concluidoEm:m.iniciadoEm||m.agendadoPara||m.criadoEm),c,cod:codM(m),tit:tituloM(m),sub:fr?nomeVid(m.veiculoId):ondeM(m),
       st:MST[m.status]||m.status,stc:m.status,h:c?hM(m):null,km:null,abre:{m:m.id},o:m})});
@@ -5228,7 +5274,7 @@ const pfResumo=L=>{const os=L.filter(x=>["log","man","frota"].includes(x.k));ret
 function pfLinha(x){const cl=x.abre&&x.abre.os?`data-open="${esc(x.abre.os)}"`:x.abre&&x.abre.m?`data-mopen="${esc(x.abre.m)}"`:"";const tag=cl?"button":x.abre&&x.abre.v?"a":"div";
   return `<${tag} class="pf-row" ${tag==="button"?`type="button" ${cl}`:tag==="a"?`href="#veiculo/${esc(x.abre.v)}"`:""}><span class="pf-h num">${esc(fHora(new Date(x.t).toISOString()))}</span><span class="pf-k k-${x.k}">${esc(PF_CAT[x.k][0])}</span>
     <span class="pf-x"><b><span class="num">${esc(x.cod)}</span> · ${esc(x.tit)}</b>${x.sub?`<span>${esc(x.sub)}</span>`:""}</span>
-    <span class="pf-n num">${x.h?fHrs(x.h):""}${x.km?`<small>${esc(fNum(x.km,1))} km</small>`:""}</span><span class="st ${esc(x.stc)}">${esc(x.st)}</span></${tag}>`}
+    <span class="pf-n num">${x.h?fHrs(x.h):""}${x.kmAc?`<small class="km-ac">km a conferir</small>`:x.km?`<small>${esc(fNum(x.km,1))} km</small>`:""}</span><span class="st ${esc(x.stc)}">${esc(x.st)}</span></${tag}>`}
 function renderFuncionario(){
   if(!podeDesenhar())return;
   if(!S.pf)S.pf={per:"mes",sit:"concl",cat:"",de:"",ate:""};const f=S.pf;
@@ -5557,7 +5603,10 @@ function rateio(r){const L=osDaRota(r).filter(o=>o.status!=="cancelada");const o
   const pd=L.map(pesoOS);let metodo="distancia",w=pd;
   if(pd.some(x=>x==null)){metodo="paradas";w=L.map(o=>Math.max(1,paradasDe(o).length))}
   const tot=w.reduce((s,x)=>s+x,0)||1;L.forEach((o,i)=>out[o.id]=w[i]/tot);return {out,metodo}}
-const rotaKm=r=>{const f=r.kmDevolucao!=null?r.kmDevolucao:r.kmFim;return f!=null&&r.kmSaida!=null&&f>=r.kmSaida?f-r.kmSaida:null};
+// v67: km de uma viagem impossível (digitação errada) não entra em nenhuma soma: aparece como "km a conferir"
+const rotaKmBruto=r=>{const f=r.kmDevolucao!=null?r.kmDevolucao:r.kmFim;return f!=null&&r.kmSaida!=null?Number(f)-Number(r.kmSaida):null};
+const rotaKmSusp=r=>{const k=rotaKmBruto(r);return k!=null&&!kmPlausivel(k,r.saidaEm,r.devolvidoEm||r.fimEm)};
+const rotaKm=r=>{const k=rotaKmBruto(r);return k!=null&&kmPlausivel(k,r.saidaEm,r.devolvidoEm||r.fimEm)?k:null};
 const rotaHoras=r=>{const f=r.devolvidoEm||r.fimEm;return f&&r.saidaEm?Math.max(0,T(f)-T(r.saidaEm))/3600000:0};
 function custoRota(r){const km=rotaKm(r)||0,h=rotaHoras(r);const v=r.veiculoId?byId(S.veiculos,r.veiculoId):null;const L=osDaRota(r);
   const pesada=L.some(o=>o.carga==="pesada");let comb=null,oleo=null,pneu=null,rkm=null,fc="",rk=null;
@@ -5582,7 +5631,7 @@ function partRota(o){if(!o.rotaId)return null;const r=byId(S.rotas||[],o.rotaId)
 // OS feita no fluxo novo (começo e fim com km dentro de um uso do veículo)
 const fluxo2=o=>!!o&&((o.conclusao&&o.conclusao.fluxo===2)||(o.kmInicial!=null&&!!o.rotaId));
 // km de cada OS de um uso, dividindo os trechos em comum (duas OS ao mesmo tempo)
-function kmSegUso(r){const L=osDaRota(r).filter(o=>o.status!=="cancelada"&&o.kmInicial!=null&&o.kmFinal!=null&&Number(o.kmFinal)>=Number(o.kmInicial));
+function kmSegUso(r){const L=osDaRota(r).filter(o=>o.status!=="cancelada"&&o.kmInicial!=null&&o.kmFinal!=null&&Number(o.kmFinal)>=Number(o.kmInicial)&&kmPlausivel(osKmBruto(o),o.iniciadoEm,o.concluidoEm));
   const pts=[...new Set(L.flatMap(o=>[Number(o.kmInicial),Number(o.kmFinal)]))].sort((a,b)=>a-b);const out={};let uni=0;
   for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];const C=L.filter(o=>Number(o.kmInicial)<=a&&Number(o.kmFinal)>=b);if(!C.length)continue;uni+=b-a;C.forEach(o=>out[o.id]=(out[o.id]||0)+(b-a)/C.length)}
   L.forEach(o=>{if(out[o.id]==null)out[o.id]=0});return {out,uni,L}}
@@ -5859,12 +5908,13 @@ function renderRotasDia(){
   if(prob.length)h+=`<div class="vd-box" role="alert"><b>${prob.length>1?prob.length+" rotas abertas de outros dias":"Rota aberta de outro dia"}</b><p>Rota que fica aberta junta as OS dos dias seguintes, com o veículo e o km do dia em que saiu. Arrume para separar.</p>
     ${prob.map(r=>`<div class="arr-l"><span><b>${esc(codR(r))}</b> · ${esc(nomeVeic(r.veiculoId))} · ${esc(nomeEquipe(r.equipeIds))} · desde ${esc(fDH(r.saidaEm))} · ${plural(osDaRota(r).length,"OS","OS")}</span><button class="btn sm pri" type="button" data-arr="${esc(r.id)}">Arrumar</button></div>`).join("")}</div>`;
   if(arrR)h+=arrHTML(arrR);
+  h+=kmSuspAvisoHTML();
   const foraL=usosRecentes(7).filter(x=>foraAlerta(x.u));
   if(foraL.length)h+=`<div class="vd-box uk-box" role="status"><b>${plural(foraL.length,"uso do veículo","usos do veículo")} com km fora das OS nos últimos 7 dias</b><p>O veículo rodou mais do que a soma das OS. Confira com o motorista e justifique, ou registre a OS que faltou.</p>
     ${foraL.slice(0,6).map(({r,u})=>`<div class="arr-l"><span><b>${esc(fDiaM(r.saidaEm))}</b> · ${esc(nomeVeic(r.veiculoId))} · ${esc(nomeEquipe(r.equipeIds))} · <b>${esc(fKm(u.fora))}</b> fora das OS de ${esc(fKm(u.total))}</span><button class="btn sm" type="button" data-rdir="${esc(dayKey(r.saidaEm))}">Ver</button></div>`).join("")}${foraL.length>6?`<p class="hint" style="margin:6px 0 0">E mais ${foraL.length-6}. Veja todos em Eficiência › Km fora das OS.</p>`:""}</div>`;
   if(!R.length)h+=`<div class="empty"><h3>Nenhuma rota neste dia</h3><p>As rotas aparecem quando o motorista registra a saída do veículo no celular.</p></div>`;
   R.forEach((r,i)=>{const c=C[i];const L=osDaRota(r);const RT=rateio(r);
-    h+=`<section class="card rtd"><div class="card-h"><h2>${esc(codR(r))} · ${esc(nomeVeic(r.veiculoId))}</h2><span class="sub">${esc(nomeEquipe(r.equipeIds))} · <b class="st-${r.status}">${esc(ROTA_ST[r.status])}</b>${/reserva de/.test(r.obs||"")?` · <b class="late">retirado com reserva de outra pessoa</b>`:""}</span></div><div class="card-b">
+    h+=`<section class="card rtd"><div class="card-h"><h2>${esc(codR(r))} · ${esc(nomeVeic(r.veiculoId))}</h2><span class="sub">${esc(nomeEquipe(r.equipeIds))} · <b class="st-${r.status}">${esc(ROTA_ST[r.status])}</b>${/reserva de/.test(r.obs||"")?` · <b class="late">retirado com reserva de outra pessoa</b>`:""}${rotaKmSusp(r)?` · <b class="late">km a conferir (${esc(fKm(rotaKmBruto(r)))})</b> <button class="btn sm" type="button" data-kmdia="${esc(r.veiculoId)}" data-kmdt="${esc(r.saidaEm)}">Corrigir km</button>`:""}</span></div><div class="card-b">
       <ol class="rd-steps${L.some(fluxo2)||(temVolta()&&r.status==="em_rota")?" two":""}">${(L.some(fluxo2)||(temVolta()&&r.status==="em_rota")?[["Retirada",r.saidaEm,r.kmSaida],["Devolução",r.devolvidoEm,r.kmDevolucao]]:[["Saída",r.saidaEm,r.kmSaida],["Início",r.inicioEm,r.kmInicio],["Fim",r.fimEm,r.kmFim],["Devolução",r.devolvidoEm,r.kmDevolucao]]).map(([l,t,k])=>`<li class="${k!=null?"f":""}"><b>${l}</b><span class="num">${t?(dayKey(t)===dia?fHora(t):fDH(t)):"—"}</span><small class="num">${k!=null?fKm(k):"—"}</small></li>`).join("")}</ol>
       ${r.obs?`<p class="hint" style="margin:0 0 8px;white-space:pre-line">${ic("clock","ic sm")} ${esc(r.obs)}</p>`:""}
       ${r.checklist&&r.checklist.problemas?`<p class="rd-ck">Checklist de saída com ${plural(r.checklist.problemas,"problema")}: ${esc((r.checklist.itens||[]).filter(x=>!x.ok).map(x=>x.nome+(x.obs?" ("+x.obs+")":"")).join(", "))}${r.manutencaoId?` · <button type="button" class="lnk" data-mopen="${esc(r.manutencaoId)}">OS da frota</button>`:""}</p>`:""}
