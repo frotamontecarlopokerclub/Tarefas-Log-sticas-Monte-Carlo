@@ -717,3 +717,8 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 
 ## Atualização 77 · Valores sempre dentro dos cards
 - O número de cada card (no relatório em PDF e nas telas do sistema) diminui de tamanho sozinho até caber, sem passar da margem. O valor do centro da rosca também se ajusta.
+
+## Atualização 78 · Custo por km do veículo corrigido e automático
+- O combustível de cada OS agora usa a média real dos abastecimentos (soma dos valores ÷ soma dos km dos lançamentos dos últimos 120 dias), e não um lançamento só.
+- Lançamento de combustível com km que não bate com os litros (ex.: 1,7 km/l num carro de 12 km/l) fica marcado "km a conferir" na tela de Combustível e não entra no custo por km.
+- Cadastro do veículo: novo quadro "Custo por km calculado", que atualiza sozinho com o km por litro, o óleo, os pneus e o preço médio do litro dos abastecimentos. O campo "Custo por km manual" pode ficar vazio.
