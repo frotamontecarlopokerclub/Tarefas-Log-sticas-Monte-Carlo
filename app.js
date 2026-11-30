@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=74;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=75;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -193,7 +193,7 @@ function telaErro(e){ dlog("telaErro: "+String(e&&e.message||e).slice(0,120));
   const msg=String((e&&(e.message||e.error_description||e.details))||e||"erro desconhecido").slice(0,240);
   modoApp(false); S.authMode="erro";
   app.innerHTML=`<div class="auth-wrap"><section class="auth-card"><h1>Não foi possível abrir</h1><p class="auth-p">${/tempo|fetch|network|Failed/i.test(msg)?"A conexão está lenta ou caiu no meio do carregamento.":"Aconteceu um erro ao abrir o sistema."} Toque em recarregar. Se continuar, mande um print desta tela para a coordenação.</p>
-    <p class="auth-p" style="font-size:12px;word-break:break-word"><b>Detalhe:</b> ${esc(msg)}</p><div class="auth-f"><button class="btn pri" type="button" id="aRetry">Recarregar</button><button class="btn" type="button" id="aOut">Sair e entrar de novo</button></div><p class="auth-v">Versão ${VERSAO}</p></section></div>`;
+    <p class="auth-p" style="font-size:12px;word-break:break-word"><b>Detalhe:</b> ${esc(msg)}</p>${/Supabase/.test(msg)?`<p class="auth-p" style="font-size:12px">A internet está funcionando, mas o banco de dados não respondeu. Coordenação: abra o painel do Supabase e veja se o projeto está ativo (não pausado) e sem aviso de problema.</p>`:""}<div class="auth-f"><button class="btn pri" type="button" id="aRetry">Recarregar</button><button class="btn" type="button" id="aOut">Sair e entrar de novo</button></div><p class="auth-v">Versão ${VERSAO}</p></section></div>`;
   $("#aRetry").onclick=()=>location.reload(); $("#aOut").onclick=sair;
 }
 async function startSession(session){
@@ -202,7 +202,11 @@ async function startSession(session){
   try{
   S.uid=session.user.id;
   let perfil=null;
-  for(let i=0;i<3&&!perfil;i++){ const r=await comTempo(sb.from("perfis").select("*").eq("id",S.uid).maybeSingle(),15000); if(r.error){ if(i===2) throw r.error; } perfil=r.data; if(!perfil) await new Promise(res=>setTimeout(res,800)); }
+  // v75: se o banco demorar, tenta de novo (até 3 vezes) antes de mostrar o erro
+  for(let i=0;i<3&&!perfil;i++){ let r;
+    try{ r=await comTempo(sb.from("perfis").select("*").eq("id",S.uid).maybeSingle(),i===0?15000:25000); }
+    catch(e){ dlog("perfil: tentativa "+(i+1)+" sem resposta"); if(i===2) throw new Error("tempo esgotado: o banco de dados (Supabase) não respondeu"); await new Promise(res=>setTimeout(res,1500)); continue; }
+    if(r.error){ dlog("perfil: erro "+(r.error.message||"")); if(i===2) throw r.error; } perfil=r.data; if(!perfil) await new Promise(res=>setTimeout(res,800)); }
   dlog("perfil: "+(perfil?perfil.papel+" / "+(perfil.area_acesso||"-")+(perfil.trocar_senha?" / trocar senha":""):"não encontrado"));
   if(!perfil) return renderAuth("pendente");
   S.meName=perfil.nome||session.user.email; S.meuSetor=perfil.setor_id; S.meuTelefone=perfil.telefone||""; S.podeLocal=perfil.pode_cadastrar_local===true; S.areaAcesso=perfil.area_acesso||"ambas";

@@ -702,3 +702,7 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - As listas de opções que eram botões soltos agora abrem numa caixa suspensa, igual à do motorista e dos ajudantes: equipe da segurança (coordenação e celular), áreas onde trabalha, especialidades, dias da semana da OS repetida, carga, quem executa (interna ou terceiro) e o que falta (OS em espera).
 - Onde dá para marcar várias, a caixa fica aberta até tocar em Pronto (ou fora dela). Onde é uma só, fecha ao escolher.
 - As abas (Logística, Manutenção, situação da OS etc.) e o OK / Problema dos checklists continuam como botões.
+
+## Atualização 75 · Abertura mais resistente
+- Se o banco de dados demorar para responder na abertura, o sistema tenta de novo até 3 vezes antes de mostrar "Não foi possível abrir".
+- Quando o problema é o banco (Supabase) sem resposta, a tela de erro diz isso, para a coordenação conferir o projeto no Supabase.
