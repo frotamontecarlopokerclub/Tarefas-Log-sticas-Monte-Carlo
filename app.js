@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=72;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=73;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -520,7 +520,7 @@ function navCfg(){
     if(S.role==="sol")return {top:["m-meus","m-equip"],cta:"m-chamado",mob:["m-meus","m-chamado","m-equip"],more:[],home:"m-meus"};
     return {top:["gestao","m-painel","m-ordens","m-prev","m-equip","eficiencia","funcionario"],cta:null,mob:["gestao","m-painel","m-ordens","m-equip"],more:["m-prev","eficiencia","funcionario"],home:"gestao"};
   }
-  if(S.area==="seg")return {top:["seg-usos","eficiencia","funcionario","cadastros"],cta:null,mob:["seg-usos","eficiencia","funcionario","cadastros"],more:[],home:"seg-usos"};
+  if(S.area==="seg")return {top:["seg-usos"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),cta:null,mob:["seg-usos"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario"]),more:isAdmin()?["cadastros"]:[],home:"seg-usos"};
   if(S.area==="tra"&&S.role==="log")return {top:["painel","ordens","rotas-dia","agenda","relatorio","eficiencia","funcionario","cadastros"],cta:"nova",mob:["painel","ordens","nova","rotas-dia"],more:["agenda","relatorio","eficiencia","funcionario","cadastros"],home:"painel"};
   if(S.role==="log")return {top:["painel","ordens","rotas-dia","pedidos","agenda","relatorio"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),cta:"nova",mob:["painel","ordens","nova","agenda"],more:["rotas-dia","pedidos","relatorio"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),home:"painel"};
   if(S.role==="sol")return {top:["meus","ordens","agenda","painel","relatorio"],cta:"solicitar",mob:["meus","ordens","solicitar","painel"],more:["agenda","relatorio"],home:"meus"};
@@ -2913,8 +2913,9 @@ const mesDe=iso=>iso?mesKey(iso):"";
 const G_AREA={
   log:{nome:"Logística",tit:"Gestão da <em>Logística</em>",sub:"Custo das entregas, traslados e retiradas por unidade e por setor, prazos e tendência dos últimos 12 meses.",cor:"sb-log",sw:"sw-log",arq:"logistica"},
   man:{nome:"Manutenção",tit:"Gestão da <em>Manutenção</em>",sub:"Custo dos chamados e OS de manutenção por unidade e por setor, prazos e tendência dos últimos 12 meses.",cor:"sb-man",sw:"sw-man",arq:"manutencao"},
+  seg:{nome:"Segurança",tit:"Gestão da <em>Segurança</em>",sub:"Custo das saídas da segurança: mão de obra, uso do veículo (combustível, óleo e pneus), por veículo e por pessoa, e tendência dos últimos 12 meses.",cor:"sb-fro",sw:"sw-fro",arq:"seguranca"},
   frota:{nome:"Frota",tit:"Gestão da <em>Frota</em>",sub:"Custo de cada veículo: OS da frota, serviços lançados e combustível, e tendência dos últimos 12 meses.",cor:"sb-fro",sw:"sw-fro",arq:"frota"}};
-const gArea=()=>S.area==="man"?"man":S.area==="frota"?"frota":"log";
+const gArea=()=>S.area==="man"?"man":S.area==="frota"?"frota":S.area==="seg"?"seg":"log";
 const unidades=()=>S.locais.filter(l=>ehUnidade(l)&&(l.ativo!==false||nOuNull(l.orcamentoMensal)!=null)).sort((a,b)=>{const ia=ORDEM_SIGLA.indexOf(a.sigla),ib=ORDEM_SIGLA.indexOf(b.sigla);return (ia<0?99:ia)-(ib<0?99:ib)||sortNome(a,b)});
 const pctTxt=v=>v==null?"—":v+"%";
 function variacao(a,b){if(!isFinite(a)||!isFinite(b)||b<=0)return null;return (a-b)/b*100}
@@ -2942,6 +2943,13 @@ function dadosArea(k,ar){
     return {k,ar,itens:L,total:sum("total"),n:L.length,pct:pz.length?Math.round(pz.filter(m=>!mConclAtraso(m)).length/pz.length*100):null,porU,porS,
       comp:{pecas:sum("pecas"),terc:sum("terc"),mo:sum("mo"),outros:sum("outros")},tm:avg(L.map(tSolucao)),nTerc:L.filter(m=>m.executor==="terceiro").length,nCorr:L.filter(m=>m.tipo==="corretiva").length};
   }
+  if(ar==="seg"){ // v73: cada saída da segurança, com o mesmo cálculo de custo da logística
+    const L=(S.rotas||[]).filter(r=>areaRota(r)==="seguranca"&&r.status==="devolvida"&&noMes(segFim(r)));const D=L.map(custoRota);const sum=f=>D.reduce((s,x)=>s+(x[f]||0),0);
+    const porV={},porP={};L.forEach((r,i)=>{const d=D[i];const v=porV[r.veiculoId||""]=porV[r.veiculoId||""]||{n:0,km:0,h:0,veic:0,eq:0,total:0};v.n++;v.km+=d.km;v.h+=d.h;v.veic+=d.veic;v.eq+=d.eq;v.total+=d.total;
+      (r.equipeIds||[]).forEach(id=>{const p=porP[id]=porP[id]||{n:0,h:0,eq:0};p.n++;p.h+=d.h;p.eq+=d.h*custoHoraPessoa(id)})});
+    return {k,ar,itens:L,D,total:sum("total"),n:L.length,pct:null,porU:{},porS:{},porV,porP,
+      comp:{eq:sum("eq"),veic:sum("veic"),comb:sum("comb"),oleo:sum("oleo"),pneu:sum("pneu"),cad:D.filter(d=>!d.detalhado).reduce((s,d)=>s+d.veic,0),km:sum("km"),h:sum("h")},tm:avg(L.map(r=>rotaHoras(r)*3600000))};
+  }
   // frota: OS da frota + serviços lançados no veículo + combustível
   const os=osFrota().filter(m=>m.status==="concluida"&&noMes(m.concluidoEm));
   const sv=(S.veiculo_servicos||[]).filter(x=>noMes(dtServ(x)));
@@ -2960,6 +2968,14 @@ function pontosArea(A,B,ar){
   const P=[];const atual=A.k===mesKey(new Date());const nm=G_AREA[ar].nome;
   const v=variacao(A.total,B.total);if(v!=null&&v>=20)P.push({n:2,t:`O custo da ${nm.toLowerCase()} subiu ${Math.round(v)}% em relação a ${mesNome(B.k).toLowerCase()} (${fBRL(B.total)} → ${fBRL(A.total)}).`});
   if(A.pct!=null&&B.pct!=null&&B.pct-A.pct>=10)P.push({n:2,t:A.ar==="log"?`Saídas no horário caíram de ${B.pct}% para ${A.pct}%.`:`Conclusões no prazo caíram de ${B.pct}% para ${A.pct}%.`});
+  if(ar==="seg"){
+    const semH=[...new Set(A.itens.flatMap(r=>r.equipeIds||[]).filter(id=>!salarioDe(id)&&nOuNull((byId(S.equipe,id)||{}).custoHora)==null))];
+    if(semH.length)P.push({n:0,t:`${semH.length} pessoa${semH.length>1?"s":""} da segurança sem salário cadastrado: a mão de obra usa o custo por hora padrão. Cadastre em Eficiência → Salários.`});
+    const semV=[...new Set(A.itens.filter(r=>r.veiculoId&&!(A.D[A.itens.indexOf(r)]||{}).detalhado&&nOuNull((byId(S.veiculos,r.veiculoId)||{}).custoKm)==null).map(r=>r.veiculoId))];
+    if(semV.length&&!(Number(S.config.custoKmPadrao)>0))P.push({n:0,t:`${semV.length} veículo${semV.length>1?"s":""} sem combustível lançado nem custo por km: o uso do veículo ficou zerado. Lance o combustível na Frota.`});
+    const susp=A.itens.filter(rotaKmSusp).length;if(susp)P.push({n:1,t:`${plural(susp,"saída","saídas")} com km a conferir: o km não entrou no custo.`});
+    return P.sort((a,b)=>b.n-a.n);
+  }
   if(ar!=="frota"){
     unidades().forEach(l=>{const orc=nOuNull(l.orcamentoMensal);if(!orc)return;const g=(A.porU[l.id]||{}).v||0;const u=g/orc*100;
       if(u>=80)P.push({n:u>=100?3:2,t:`${l.nome}: a ${nm.toLowerCase()} sozinha já usou ${Math.round(u)}% do orçamento da unidade (${fBRL(g)} de ${fBRL(orc)}).`})});
@@ -3004,13 +3020,15 @@ function barrasMes(el,meses,ar){
     const [Y,M]=m.k.split("-");const cada=Math.ceil(n/(iw/44));if(i%cada!==(n-1)%cada)return;s+=`<text class="ax" x="${x+w/2}" y="${H-9}" text-anchor="middle">${new Date(+Y,+M-1,1).toLocaleDateString("pt-BR",{month:"short"}).replace(".","")}${M==="01"||i===0?"/"+Y.slice(2):""}</text>`});
   s+=`</svg>`;el.innerHTML=s;const tip=document.createElement("div");tip.className="tip";tip.hidden=true;el.appendChild(tip);const svg=el.querySelector("svg");
   svg.addEventListener("pointermove",e=>{const r=svg.getBoundingClientRect();const px=(e.clientX-r.left)*(W/r.width);const i=Math.floor((px-ml)/bw);if(i<0||i>=n){tip.hidden=true;return}
-    const m=meses[i];tip.innerHTML=`<b>${esc(mesNome(m.k))}</b><br>${esc(g.nome)}: <b>${fBRL(m.total)}</b><br>${plural(m.n,"OS concluída","OS concluídas")}`;
+    const m=meses[i];tip.innerHTML=`<b>${esc(mesNome(m.k))}</b><br>${esc(g.nome)}: <b>${fBRL(m.total)}</b><br>${ar==="seg"?plural(m.n,"saída","saídas"):plural(m.n,"OS concluída","OS concluídas")}`;
     tip.hidden=false;tip.style.left=((ml+i*bw+bw/2)*(r.width/W))+"px";tip.style.top=(y(m.total)*(r.height/H))+"px"});
   svg.addEventListener("pointerleave",()=>{tip.hidden=true});
 }
 function resumoArea(A,B,P){
   const ar=A.ar,g=G_AREA[ar];const L=[`*${g.nome} · ${mesNome(A.k)}*`,``,`Custo: ${fBRL(A.total)} · ${deltaTxt(A.total,B.total).toLowerCase()}`];
-  if(ar==="frota"){L.push(`• OS da frota: ${fBRL(A.cOs)} em ${A.n} OS`,`• Serviços lançados: ${fBRL(A.cServ)}`,`• Combustível: ${fBRL(A.cComb)}${A.litros?" ("+Math.round(A.litros)+" litros)":""}`,``,`*Por veículo*`);
+  if(ar==="seg"){L.push(`${plural(A.n,"saída","saídas")} · ${fNum(A.comp.h,1)} h em serviço · ${fNum(A.comp.km)} km`,``,`• Mão de obra: ${fBRL(A.comp.eq)}`,`• Uso do veículo: ${fBRL(A.comp.veic)}`,``,`*Por veículo*`);
+    Object.entries(A.porV).sort((a,b)=>b[1].total-a[1].total).forEach(([id,x])=>L.push(`• ${id?nomeVid(id):"Sem veículo"}: ${fBRL(x.total)} (${plural(x.n,"saída","saídas")})`))}
+  else if(ar==="frota"){L.push(`• OS da frota: ${fBRL(A.cOs)} em ${A.n} OS`,`• Serviços lançados: ${fBRL(A.cServ)}`,`• Combustível: ${fBRL(A.cComb)}${A.litros?" ("+Math.round(A.litros)+" litros)":""}`,``,`*Por veículo*`);
     Object.entries(A.porV).sort((a,b)=>b[1].total-a[1].total).forEach(([id,x])=>L.push(`• ${nomeVid(id)}: ${fBRL(x.total)}`))}
   else{L.push(`${A.n} OS concluídas · ${A.ar==="log"?"saíram no horário":"no prazo"}: ${pctTxt(A.pct)}`,``,`*Por unidade*`);
     unidades().forEach(l=>{const x=A.porU[l.id];if(!x)return;const orc=nOuNull(l.orcamentoMensal);L.push(`• ${l.sigla||l.nome}: ${fBRL(x.v)}${orc?" ("+Math.round(x.v/orc*100)+"% do orçamento da unidade)":""}`)});
@@ -3020,16 +3038,17 @@ function resumoArea(A,B,P){
 }
 function compLinhas(A){
   if(A.ar==="log")return [[`Veículos (${Math.round(A.comp.km).toLocaleString("pt-BR")} km)`,A.comp.veic],[`Equipe (${A.comp.h.toFixed(1).replace(".",",")} h em rota)`,A.comp.eq],["Extras (pedágio, estacionamento…)",A.comp.ex]];
+  if(A.ar==="seg")return [[`Mão de obra (${fNum(A.comp.h,1)} h em serviço)`,A.comp.eq],[`Combustível (${fNum(A.comp.km)} km)`,A.comp.comb],["Óleo e filtro",A.comp.oleo],["Pneus",A.comp.pneu]].concat(A.comp.cad?[["Veículo (custo por km do cadastro)",A.comp.cad]]:[]);
   if(A.ar==="man")return [["Peças e material",A.comp.pecas],["Terceiros",A.comp.terc],["Mão de obra",A.comp.mo]].concat(A.comp.outros?[["Outros",A.comp.outros]]:[]);
   return [[`OS da frota (${A.n})`,A.cOs],[`Serviços lançados (${A.serv.length})`,A.cServ],[`Combustível${A.litros?" ("+Math.round(A.litros).toLocaleString("pt-BR")+" litros)":""}`,A.cComb]];
 }
 function imprimirArea(A,B,P){
   const g=G_AREA[A.ar];
-  const tab=A.ar==="frota"?`<h2>Custo por veículo</h2><table><thead><tr><th>Veículo</th><th class="r">OS da frota</th><th class="r">Serviços</th><th class="r">Combustível</th><th class="r">Total</th></tr></thead><tbody>${Object.entries(A.porV).sort((a,b)=>b[1].total-a[1].total).map(([id,x])=>`<tr><td>${esc(nomeVid(id))}</td><td class="r">${fBRL(x.os)}</td><td class="r">${fBRL(x.serv)}</td><td class="r">${fBRL(x.comb)}</td><td class="r"><b>${fBRL(x.total)}</b></td></tr>`).join("")}</tbody></table>`
+  const tab=A.ar==="seg"?`<h2>Custo de cada saída</h2><table><thead><tr><th>Saída</th><th>Retorno</th><th>Veículo</th><th>Equipe</th><th class="r">Horas</th><th class="r">Km</th><th class="r">Mão de obra</th><th class="r">Veículo</th><th class="r">Total</th></tr></thead><tbody>${A.itens.map((r,i)=>{const d=A.D[i];return `<tr><td>${esc(fDH(r.saidaEm))}</td><td>${esc(fDH(segFim(r)))}</td><td>${esc(nomeVeic(r.veiculoId))}</td><td>${esc(nomeEquipe(r.equipeIds))}</td><td class="r">${fHrs(d.h)}</td><td class="r">${fNum(d.km)}</td><td class="r">${fBRL(d.eq)}</td><td class="r">${fBRL(d.veic)}</td><td class="r"><b>${fBRL(d.total)}</b></td></tr>`}).join("")}</tbody></table>`:A.ar==="frota"?`<h2>Custo por veículo</h2><table><thead><tr><th>Veículo</th><th class="r">OS da frota</th><th class="r">Serviços</th><th class="r">Combustível</th><th class="r">Total</th></tr></thead><tbody>${Object.entries(A.porV).sort((a,b)=>b[1].total-a[1].total).map(([id,x])=>`<tr><td>${esc(nomeVid(id))}</td><td class="r">${fBRL(x.os)}</td><td class="r">${fBRL(x.serv)}</td><td class="r">${fBRL(x.comb)}</td><td class="r"><b>${fBRL(x.total)}</b></td></tr>`).join("")}</tbody></table>`
     :`<h2>Custo por unidade</h2><table><thead><tr><th>Unidade</th><th class="r">OS</th><th class="r">Custo</th><th class="r">Orçamento da unidade</th><th class="r">Parte usada</th></tr></thead><tbody>${unidades().map(l=>{const x=A.porU[l.id];const orc=nOuNull(l.orcamentoMensal);if(!x)return "";return `<tr><td>${esc(l.nome)}</td><td class="r">${x.n}</td><td class="r"><b>${fBRL(x.v)}</b></td><td class="r">${orc?fBRL(orc):"—"}</td><td class="r">${orc?Math.round(x.v/orc*100)+"%":"—"}</td></tr>`}).join("")}${A.porU[""]?`<tr><td>Sem unidade</td><td class="r">${A.porU[""].n}</td><td class="r"><b>${fBRL(A.porU[""].v)}</b></td><td class="r">—</td><td class="r">—</td></tr>`:""}</tbody></table>`;
   const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(g.nome)} · ${esc(mesNome(A.k))}</title><style>@page{size:A4;margin:14mm}body{font-family:Montserrat,Arial,sans-serif;color:#140C0B;font-size:10.5pt}h1{font-size:18pt;margin:0;color:#420804}h2{font-size:12pt;margin:18px 0 6px;color:#420804}.k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.k div{border:1px solid #E4DED8;border-radius:6px;padding:8px}.k small{color:#5A5250;display:block}.k b{font-size:14pt}table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1px solid #E4DED8;text-align:left}th{font-size:9pt;color:#5A5250}.r{text-align:right}li{margin-bottom:4px}.s{color:#5A5250;margin:2px 0 0}</style></head><body>
     <h1>${esc(g.nome)} · ${esc(mesNome(A.k))}</h1><p class="s">Facilities · Grupo Monte Carlo · gerado em ${fDH(nowISO())}</p>
-    <div class="k"><div><small>Custo no mês</small><b>${fBRL(A.total)}</b><small>${esc(deltaTxt(A.total,B.total))}</small></div><div><small>OS concluídas</small><b>${A.n}</b><small>${A.n?"média "+fBRL((A.ar==="frota"?A.cOs:A.total)/A.n)+" por OS":""}</small></div><div><small>${A.ar==="log"?"Saíram no horário":"No prazo"}</small><b>${pctTxt(A.pct)}</b><small>${A.ar==="log"?"das OS com horário marcado":"das OS com prazo"}</small></div></div>
+    <div class="k"><div><small>Custo no mês</small><b>${fBRL(A.total)}</b><small>${esc(deltaTxt(A.total,B.total))}</small></div><div><small>${A.ar==="seg"?"Saídas":"OS concluídas"}</small><b>${A.n}</b><small>${A.n?"média "+fBRL((A.ar==="frota"?A.cOs:A.total)/A.n)+(A.ar==="seg"?" por saída":" por OS"):""}</small></div><div><small>${A.ar==="log"?"Saíram no horário":"No prazo"}</small><b>${pctTxt(A.pct)}</b><small>${A.ar==="log"?"das OS com horário marcado":"das OS com prazo"}</small></div></div>
     <h2>Pontos de atenção</h2>${P.length?`<ul>${P.slice(0,8).map(p=>`<li>${esc(p.t)}</li>`).join("")}</ul>`:"<p>Nenhum ponto de atenção.</p>"}
     ${tab}<h2>Onde está o custo</h2><table><tbody>${compLinhas(A).map(([n,v])=>`<tr><td>${esc(n)}</td><td class="r">${fBRL(v)}</td></tr>`).join("")}</tbody></table></body></html>`;
   const fr=document.createElement("iframe");fr.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";document.body.appendChild(fr);
@@ -3039,6 +3058,8 @@ function csvArea(A){
   const q=v=>{v=v==null?"":String(v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const n2=v=>(Math.round((v||0)*100)/100).toFixed(2).replace(".",",");let rows;
   if(A.ar==="log"){rows=[["OS","Tipo","Concluída em","Unidade","Setor","Trajeto","Km","Horas","Custo veículo","Custo equipe","Extras","Custo total (R$)"]];
     A.itens.forEach(o=>{const d=custoLogDet(o);rows.push([codigo(o),o.tipo||"",fDH(o.concluidoEm),nomeLocal(unidadeOS(o)),nomeSetor(o.setorId),rotaTxt(o),d.km,n2(d.h),n2(d.veic),n2(d.eq),n2(d.ex),n2(d.total)])})}
+  else if(A.ar==="seg"){rows=[["Registro","Saída","Retorno","Tipo","Veículo","Equipe","Km","Horas","Mão de obra","Combustível","Óleo","Pneus","Uso do veículo","Custo total (R$)"]];
+    A.itens.forEach((r,i)=>{const d=A.D[i];rows.push([codR(r),fDH(r.saidaEm),fDH(segFim(r)),r.tipoUso||"Segurança",nomeVeic(r.veiculoId),nomeEquipe(r.equipeIds),d.km,n2(d.h),n2(d.eq),n2(d.comb),n2(d.oleo),n2(d.pneu),n2(d.veic),n2(d.total)])})}
   else if(A.ar==="man"){rows=[["OS","Concluída em","Unidade","Setor","Descrição","Horas","Mão de obra","Peças e material","Terceiros","Outros","Custo total (R$)"]];
     A.itens.forEach(m=>{const d=custoManDet(m);rows.push([codM(m),fDH(m.concluidoEm),nomeLocal(unidadeM(m)),nomeSetor(m.setorId),tituloM(m),m.horasTrabalho||"",n2(d.mo),n2(d.pecas),n2(d.terc),n2(d.outros),n2(d.total)])})}
   else{rows=[["Origem","Data","Veículo","Descrição","Valor (R$)"]];
@@ -3054,7 +3075,7 @@ function renderGestao(){
   if(!S.gm||!meses.includes(S.gm))S.gm=meses[11];
   const k=S.gm;const [y,mo]=k.split("-");const A=dadosArea(k,ar),B=dadosArea(mesKey(new Date(+y,+mo-2,1)),ar);
   const serie=meses.map(m=>dadosArea(m,ar));const P=pontosArea(A,B,ar);
-  const carregando=!S.demo&&(ar==="log"?!S.loaded.os:!S.loaded.manutencoes&&!S.missing.manutencoes);
+  const carregando=!S.demo&&(ar==="seg"?false:ar==="log"?!S.loaded.os:!S.loaded.manutencoes&&!S.missing.manutencoes);
   let h=`<div class="head"><div><h1>${g.tit}</h1><p>${esc(g.sub)}</p></div>
     <div class="act"><button class="btn" id="gCsv" type="button">Exportar CSV</button><button class="btn" id="gPrint" type="button">Imprimir / PDF</button><button class="btn pri" id="gRes" type="button">Resumo para a gerência</button></div></div>${banner()}
   <div class="filters"><div class="field"><label for="gM">Mês</label><select id="gM">${meses.slice().reverse().map(x=>`<option value="${x}"${x===k?" selected":""}>${esc(mesNome(x))}</option>`).join("")}</select></div></div>`;
@@ -3069,6 +3090,13 @@ function renderGestao(){
     ${kpi("Km rodados",Math.round(A.comp.km).toLocaleString("pt-BR"),"km",A.comp.km?fBRL(A.comp.veic/A.comp.km)+" por km":"sem km informado")}
     ${kpiPz}
     ${kpi("Tempo médio em rota",fDur(A.tm),"","da saída à conclusão")}</div>`;
+  else if(ar==="seg")h+=`<div class="kpis">
+    ${kpi("Custo no mês",fBRL(A.total),"",deltaTxt(A.total,B.total),"money-k")}
+    ${kpi("Saídas",String(A.n),"",deltaTxt(A.n,B.n).toLowerCase())}
+    ${kpi("Custo médio por saída",A.n?fBRL(A.total/A.n):"—","",B.n?"mês anterior "+fBRL(B.total/B.n):"","money-k")}
+    ${kpi("Mão de obra",fBRL(A.comp.eq),"",fNum(A.comp.h,1)+" h em serviço","money-k")}
+    ${kpi("Uso do veículo",fBRL(A.comp.veic),"",A.comp.km?fNum(A.comp.km)+" km · "+fBRL(A.comp.veic/A.comp.km)+" por km":"sem km informado","money-k")}
+    ${kpi("Tempo médio por saída",fDur(A.tm),"","da saída ao retorno")}</div>`;
   else if(ar==="man")h+=`<div class="kpis">
     ${kpi("Custo no mês",fBRL(A.total),"",deltaTxt(A.total,B.total),"money-k")}
     ${kpi("OS concluídas",String(A.n),"",A.nCorr+" corretiva"+(A.nCorr===1?"":"s")+" · "+deltaTxt(A.n,B.n).toLowerCase())}
@@ -3084,11 +3112,17 @@ function renderGestao(){
     ${kpi("Custo por km",A.km?fBRL(A.total/A.km):"—","",A.km?Math.round(A.km).toLocaleString("pt-BR")+" km no combustível lançado":"lance o km no combustível","money-k")}
     ${kpiPz}</div>`;
   h+=`<section class="card" style="margin-bottom:16px"><div class="card-h"><h2>Pontos de atenção</h2><span class="sub">${esc(mesNome(k))}</span></div><div class="card-b">${P.length?`<ul class="pts">${P.slice(0,8).map(p=>`<li class="pt${p.n}"><span class="pt-i">${p.n>=3?"Crítico":p.n===2?"Atenção":p.n===1?"Observar":"Dados"}</span>${esc(p.t)}</li>`).join("")}</ul>`:`<p style="color:var(--mute);margin:0">Nenhum ponto de atenção neste mês.</p>`}</div></section>
-  <section class="card" style="margin-bottom:16px"><div class="card-h"><h2>Custo mensal</h2><span class="sub">últimos 12 meses${ar==="frota"?"":" · OS concluídas"}</span></div><div class="card-b">
+  <section class="card" style="margin-bottom:16px"><div class="card-h"><h2>Custo mensal</h2><span class="sub">últimos 12 meses${ar==="frota"?"":ar==="seg"?" · saídas encerradas":" · OS concluídas"}</span></div><div class="card-b">
     <div class="chart" id="chG"></div>
-    <details class="tbl-d"><summary class="btn sm">Ver em tabela</summary><div class="tbl-wrap"><table class="t"><thead><tr><th>Mês</th><th class="r">Custo</th><th class="r">OS</th><th class="r">${A.ar==="log"?"Saíram no horário":"No prazo"}</th></tr></thead><tbody>
-      ${serie.slice().reverse().map(m=>`<tr><td>${esc(mesNome(m.k))}</td><td class="r money"><b>${fBRL(m.total)}</b></td><td class="r num">${m.n}</td><td class="r num">${pctTxt(m.pct)}</td></tr>`).join("")}</tbody></table></div></details></div></section>`;
-  if(ar==="frota"){
+    <details class="tbl-d"><summary class="btn sm">Ver em tabela</summary><div class="tbl-wrap"><table class="t"><thead><tr><th>Mês</th><th class="r">Custo</th><th class="r">${ar==="seg"?"Saídas":"OS"}</th>${ar==="seg"?"":`<th class="r">${A.ar==="log"?"Saíram no horário":"No prazo"}</th>`}</tr></thead><tbody>
+      ${serie.slice().reverse().map(m=>`<tr><td>${esc(mesNome(m.k))}</td><td class="r money"><b>${fBRL(m.total)}</b></td><td class="r num">${m.n}</td>${ar==="seg"?"":`<td class="r num">${pctTxt(m.pct)}</td>`}</tr>`).join("")}</tbody></table></div></details></div></section>`;
+  if(ar==="seg"){const d0=v=>v!=null&&v>0?fBRL(v):"—";
+    h+=`<section class="card" style="margin-bottom:16px"><div class="card-h"><h2>Custo de cada saída</h2><span class="sub">${esc(mesNome(k))} · mesmo cálculo da logística</span></div><div class="card-b tbl-wrap">${A.n?`<table class="t gt"><thead><tr><th>Saída</th><th>Retorno</th><th>Tipo</th><th>Veículo</th><th>Equipe</th><th class="r">Horas</th><th class="r">Km</th><th class="r">Mão de obra</th><th class="r">Combustível</th><th class="r">Óleo</th><th class="r">Pneus</th><th class="r">Total</th></tr></thead><tbody>
+      ${A.itens.map((r,i)=>({r,d:A.D[i]})).sort((x,y)=>T(y.r.saidaEm)-T(x.r.saidaEm)).map(({r,d})=>`<tr><td class="num">${esc(fDH(r.saidaEm))}</td><td class="num">${esc(fDH(segFim(r)))}</td><td>${esc(r.tipoUso||"Segurança")}</td><td>${esc(nomeVeic(r.veiculoId))}</td><td>${esc(nomeEquipe(r.equipeIds))}</td><td class="r num">${fHrs(d.h)}</td><td class="r num">${rotaKmSusp(r)?`<span class="km-ac">a conferir</span>`:fNum(d.km)}</td><td class="r money">${d0(d.eq)}</td><td class="r money">${d.detalhado?d0(d.comb):`<small title="Veículo sem combustível lançado: usa o custo por km do cadastro">${d0(d.veic)}*</small>`}</td><td class="r money">${d0(d.oleo)}</td><td class="r money">${d0(d.pneu)}</td><td class="r money"><b>${fBRL(d.total)}</b></td></tr>`).join("")}
+      <tr class="tot"><td colspan="5"><b>Total</b></td><td class="r num"><b>${fHrs(A.comp.h)}</b></td><td class="r num"><b>${fNum(A.comp.km)}</b></td><td class="r money"><b>${fBRL(A.comp.eq)}</b></td><td class="r money"><b>${fBRL(A.comp.comb+A.comp.cad)}</b></td><td class="r money"><b>${fBRL(A.comp.oleo)}</b></td><td class="r money"><b>${fBRL(A.comp.pneu)}</b></td><td class="r money"><b>${fBRL(A.total)}</b></td></tr></tbody></table>`:`<p class="fr-none">Nenhuma saída encerrada neste mês.</p>`}</div></section>
+    <section class="card" style="margin-bottom:16px"><div class="card-h"><h2>Custo por veículo</h2><span class="sub">${esc(mesNome(k))}</span></div><div class="card-b tbl-wrap"><table class="t gt"><thead><tr><th>Veículo</th><th class="r">Saídas</th><th class="r">Km</th><th class="r">Uso do veículo</th><th class="r">Mão de obra</th><th class="r">Total</th><th class="r">R$ por km</th></tr></thead><tbody>
+      ${Object.entries(A.porV).sort((a,b)=>b[1].total-a[1].total).map(([id,x])=>`<tr><td>${id?`<a class="lnk" href="#veiculo/${esc(id)}"><b>${esc(nomeVid(id))}</b></a>`:"Sem veículo"}</td><td class="r num">${x.n}</td><td class="r num">${fNum(x.km)}</td><td class="r money">${fBRL(x.veic)}</td><td class="r money">${fBRL(x.eq)}</td><td class="r money"><b>${fBRL(x.total)}</b></td><td class="r money">${x.km?fBRL(x.total/x.km):"—"}</td></tr>`).join("")||`<tr><td colspan="7">Nenhuma saída neste mês.</td></tr>`}</tbody></table></div></section>`;
+  }else if(ar==="frota"){
     const vs=Object.keys(A.porV).concat(Object.keys(B.porV).filter(id=>!A.porV[id]));
     h+=`<section class="card" style="margin-bottom:16px"><div class="card-h"><h2>Custo por veículo</h2><span class="sub">${esc(mesNome(k))}</span></div><div class="card-b tbl-wrap"><table class="t gt"><thead><tr><th>Veículo</th><th class="r">OS da frota</th><th class="r">Serviços</th><th class="r">Combustível</th><th class="r">Total</th><th class="r">Km</th><th class="r">R$ por km</th><th class="r">vs mês anterior</th></tr></thead><tbody>
       ${vs.length?vs.map(id=>({id,x:A.porV[id]||{os:0,serv:0,comb:0,total:0,km:0},b:B.porV[id]})).sort((p,q)=>q.x.total-p.x.total).map(({id,x,b})=>`<tr><td><a class="lnk" href="#veiculo/${esc(id)}"><b>${esc(nomeVid(id))}</b></a></td><td class="r money">${fBRL(x.os)}</td><td class="r money">${fBRL(x.serv)}</td><td class="r money">${fBRL(x.comb)}</td><td class="r money"><b>${fBRL(x.total)}</b></td><td class="r num">${x.km?Math.round(x.km).toLocaleString("pt-BR"):"—"}</td><td class="r money">${x.km?fBRL(x.total/x.km):"—"}</td><td class="r num">${varCel(variacao(x.total,b?b.total:0))}</td></tr>`).join("")
@@ -3105,13 +3139,13 @@ function renderGestao(){
       <p class="hint" style="margin:10px 0 0">O orçamento mensal da unidade é um só para logística e manutenção. Aqui aparece quanto dele a ${esc(g.nome.toLowerCase())} usou.</p></div></section>
     ${pendenciasHTML([ar],"Fila de pendências por idade")}${ar==="man"?trocaListaHTML(10):""}`;
   }
-  const top=ar==="frota"?Object.entries(A.porV).map(([id,x])=>({n:nomeVid(id),v:x.total})):Object.entries(A.porS).map(([s,v])=>({n:s?nomeSetor(s):"Sem setor",v}));
+  const top=ar==="seg"?Object.entries(A.porP).map(([id,x])=>({n:(byId(S.equipe,id)||{}).nome||"—",v:x.eq})):ar==="frota"?Object.entries(A.porV).map(([id,x])=>({n:nomeVid(id),v:x.total})):Object.entries(A.porS).map(([s,v])=>({n:s?nomeSetor(s):"Sem setor",v}));
   h+=`<div class="grid2">
-    <section class="card"><div class="card-h"><h2>${ar==="frota"?"Veículos com maior custo":"Setores com maior custo"}</h2><span class="sub">${esc(mesNome(k))}</span></div><div class="card-b">${hbars(top.filter(r=>r.v>0).sort((a,b)=>b.v-a.v).slice(0,10).map(r=>({n:r.n,v:r.v,x:"",lbl:fBRL(r.v)})))}</div></section>
+    <section class="card"><div class="card-h"><h2>${ar==="seg"?"Mão de obra por pessoa":ar==="frota"?"Veículos com maior custo":"Setores com maior custo"}</h2><span class="sub">${esc(mesNome(k))}</span></div><div class="card-b">${hbars(top.filter(r=>r.v>0).sort((a,b)=>b.v-a.v).slice(0,10).map(r=>({n:r.n,v:r.v,x:"",lbl:fBRL(r.v)})))}</div></section>
     <section class="card"><div class="card-h"><h2>Onde está o custo</h2><span class="sub">composição no mês</span></div><div class="card-b tbl-wrap"><table class="t"><tbody>
       ${compLinhas(A).map(([n,v])=>`<tr><td>${esc(n)}</td><td class="r money">${fBRL(v)}</td></tr>`).join("")}<tr class="tot"><td><b>Total</b></td><td class="r money"><b>${fBRL(A.total)}</b></td></tr>
     </tbody></table></div></section></div>
-  <p class="hint" style="margin-top:12px">${ar==="log"?"Entram as OS de logística concluídas no mês: km × custo por km do veículo + horas em rota × custo por hora da equipe + extras lançados na OS. Ajuste os valores em Cadastros (Veículos, Equipe, Locais e Regras).":ar==="man"?"Entram as OS de manutenção predial concluídas no mês: custos lançados + horas de trabalho × custo por hora dos técnicos. OS de veículo ficam na Gestão da Frota.":"Entram as OS da frota concluídas no mês, os serviços lançados nos veículos (óleo, revisão, lavagem e outros) e o combustível dos períodos que terminam no mês."}</p>`;
+  <p class="hint" style="margin-top:12px">${ar==="seg"?"Entram as saídas da segurança encerradas no mês, com o mesmo cálculo da logística: horas da saída ao retorno × custo por hora de cada pessoa (salário, encargos e horas do mês) + km × custo real por km do veículo (combustível da quinzena), óleo e pneus. Nenhum local é registrado.":ar==="log"?"Entram as OS de logística concluídas no mês: km × custo por km do veículo + horas em rota × custo por hora da equipe + extras lançados na OS. Ajuste os valores em Cadastros (Veículos, Equipe, Locais e Regras).":ar==="man"?"Entram as OS de manutenção predial concluídas no mês: custos lançados + horas de trabalho × custo por hora dos técnicos. OS de veículo ficam na Gestão da Frota.":"Entram as OS da frota concluídas no mês, os serviços lançados nos veículos (óleo, revisão, lavagem e outros) e o combustível dos períodos que terminam no mês."}</p>`;
   app.innerHTML=h;bindGestao(A,B,P);barrasMes($("#chG"),serie,ar);
 }
 function bindGestao(A,B,P){
@@ -5768,21 +5802,23 @@ function renderSegUsos(){
   const per=S.segPer||"30",dias=Number(per),ini=Date.now()-dias*DIA_MS;
   const L=(S.rotas||[]).filter(r=>areaRota(r)==="seguranca"&&r.status!=="cancelada"&&(rotaAberta(r)||T(r.saidaEm)>=ini)).sort((a,b)=>T(b.saidaEm)-T(a.saidaEm));
   const fe=L.filter(r=>!rotaAberta(r)),km=fe.reduce((s2,r)=>s2+(rotaKm(r)||0),0),hs=fe.reduce((s2,r)=>s2+(rotaHoras(r)||0),0),ab=L.filter(rotaAberta);
-  const pessoas={};fe.forEach(r=>(r.equipeIds||[]).forEach(id=>{const p=pessoas[id]||(pessoas[id]={id,n:0,h:0,km:0});p.n++;p.h+=rotaHoras(r)||0;p.km+=rotaKm(r)||0}));
+  const adm=isAdmin(),CR={};if(adm)fe.forEach(r=>{CR[r.id]=custoRota(r)});const cS=f=>fe.reduce((s2,r)=>s2+((CR[r.id]||{})[f]||0),0);
+  const pessoas={};fe.forEach(r=>(r.equipeIds||[]).forEach(id=>{const p=pessoas[id]||(pessoas[id]={id,n:0,h:0,km:0,eq:0});p.n++;p.h+=rotaHoras(r)||0;p.km+=rotaKm(r)||0;p.eq+=(rotaHoras(r)||0)*(adm?custoHoraPessoa(id):0)}));
   let h=`<div class="head"><div><h1>Segurança</h1><p>Saídas e retornos dos veículos da segurança: equipe, hora e km. Nenhum local é registrado. Só a coordenação geral e a própria segurança veem esta página.</p></div>
     <div class="act"><button class="btn" type="button" id="sgCsv">Exportar CSV</button><button class="btn pri" type="button" id="sgNova">Registrar saída</button></div></div>${banner()}${segFormHTML()}
     ${!temAreaOS()?`<div class="banner warn"><b>Falta rodar o script 36 no Supabase.</b> Sem ele os registros da segurança não ficam protegidos e o celular não deixa registrar.</div>`:""}
     <div class="filters"><div class="field"><label for="sgPer">Período</label><select id="sgPer">${[["7","Últimos 7 dias"],["30","Últimos 30 dias"],["90","Últimos 90 dias"],["365","Último ano"]].map(([k,l])=>`<option value="${k}"${per===k?" selected":""}>${l}</option>`).join("")}</select></div></div>
     <div class="kpis">${kpi("Saídas",fe.length,"",ab.length?plural(ab.length,"em serviço agora","em serviço agora"):"ninguém em serviço agora",ab.length?"":"")}${kpi("Km rodados",fNum(km),"km",fe.length?fNum(km/fe.length,1)+" km por saída":"")}${kpi("Horas em serviço",fNum(hs,1),"h",fe.length?fHrs(hs/fe.length)+" por saída":"")}${kpi("Pessoas",Object.keys(pessoas).length,"","na segurança no período")}</div>
-    <section class="card"><div class="card-h"><h2>Saídas</h2><span class="sub">${plural(L.length,"registro")}</span></div><div class="card-b tbl-wrap">${L.length?`<table class="t"><thead><tr><th>Saída</th><th>Retorno</th><th class="r">Tempo</th><th>Veículo</th><th>Equipe</th><th>Tipo</th><th class="r">Km saída</th><th class="r">Km retorno</th><th class="r">Km</th></tr></thead><tbody>
-      ${L.map(r=>{const k=rotaKm(r);return `<tr class="${rotaAberta(r)?"sg-ab":""}"><td class="num">${esc(fDH(r.saidaEm))}</td><td class="num">${rotaAberta(r)?`<b class="run">em serviço</b>`:esc(fDH(r.devolvidoEm||r.fimEm))}</td><td class="r num">${rotaAberta(r)?"—":esc(fHrs(rotaHoras(r)||0))}</td><td>${esc(nomeVeic(r.veiculoId))}</td><td>${esc(nomeEquipe(r.equipeIds))}</td><td>${esc(r.tipoUso||"Segurança")}</td><td class="r num">${fNum(r.kmSaida)}</td><td class="r num">${r.kmDevolucao!=null?fNum(r.kmDevolucao):"—"}</td><td class="r num">${rotaKmSusp(r)?`<span class="km-ac">a conferir</span>`:k!=null?fNum(k):"—"}${rotaAberta(r)?` <button class="btn sm pri" type="button" data-sgret="${esc(r.id)}">Registrar retorno</button>`:""}</td></tr>`}).join("")}</tbody></table>`:`<p class="fr-none">Nenhuma saída da segurança no período.</p>`}</div></section>
-    ${Object.keys(pessoas).length?`<section class="card"><div class="card-h"><h2>Por pessoa</h2></div><div class="card-b tbl-wrap"><table class="t"><thead><tr><th>Pessoa</th><th class="r">Saídas</th><th class="r">Horas</th><th class="r">Km</th></tr></thead><tbody>${Object.values(pessoas).sort((a,b)=>b.h-a.h).map(p=>`<tr><td>${esc((byId(S.equipe,p.id)||{}).nome||"—")}</td><td class="r num">${p.n}</td><td class="r num">${fNum(p.h,1)}</td><td class="r num">${fNum(p.km)}</td></tr>`).join("")}</tbody></table></div></section>`:""}`;
+    ${adm?`<div class="kpis">${kpi("Custo no período",fBRL(cS("total")),"",fe.length?fBRL(cS("total")/fe.length)+" por saída":"","money-k")}${kpi("Mão de obra",fBRL(cS("eq")),"","horas × custo por hora de cada pessoa","money-k")}${kpi("Uso do veículo",fBRL(cS("veic")),"",km?fBRL(cS("veic")/km)+" por km · combustível, óleo e pneus":"combustível, óleo e pneus","money-k")}</div>`:""}
+    <section class="card"><div class="card-h"><h2>Saídas</h2><span class="sub">${plural(L.length,"registro")}</span></div><div class="card-b tbl-wrap">${L.length?`<table class="t"><thead><tr><th>Saída</th><th>Retorno</th><th class="r">Tempo</th><th>Veículo</th><th>Equipe</th><th>Tipo</th><th class="r">Km saída</th><th class="r">Km retorno</th><th class="r">Km</th>${adm?`<th class="r">Mão de obra</th><th class="r">Veículo</th><th class="r">Custo</th>`:""}</tr></thead><tbody>
+      ${L.map(r=>{const k=rotaKm(r);return `<tr class="${rotaAberta(r)?"sg-ab":""}"><td class="num">${esc(fDH(r.saidaEm))}</td><td class="num">${rotaAberta(r)?`<b class="run">em serviço</b>`:esc(fDH(r.devolvidoEm||r.fimEm))}</td><td class="r num">${rotaAberta(r)?"—":esc(fHrs(rotaHoras(r)||0))}</td><td>${esc(nomeVeic(r.veiculoId))}</td><td>${esc(nomeEquipe(r.equipeIds))}</td><td>${esc(r.tipoUso||"Segurança")}</td><td class="r num">${fNum(r.kmSaida)}</td><td class="r num">${r.kmDevolucao!=null?fNum(r.kmDevolucao):"—"}</td><td class="r num">${rotaKmSusp(r)?`<span class="km-ac">a conferir</span>`:k!=null?fNum(k):"—"}${rotaAberta(r)?` <button class="btn sm pri" type="button" data-sgret="${esc(r.id)}">Registrar retorno</button>`:""}</td>${adm?(c=>c?`<td class="r money">${fBRL(c.eq)}</td><td class="r money">${fBRL(c.veic)}</td><td class="r money"><b>${fBRL(c.total)}</b></td>`:`<td class="r">—</td><td class="r">—</td><td class="r">—</td>`)(CR[r.id]):""}</tr>`}).join("")}</tbody></table>`:`<p class="fr-none">Nenhuma saída da segurança no período.</p>`}</div></section>
+    ${Object.keys(pessoas).length?`<section class="card"><div class="card-h"><h2>Por pessoa</h2></div><div class="card-b tbl-wrap"><table class="t"><thead><tr><th>Pessoa</th><th class="r">Saídas</th><th class="r">Horas</th><th class="r">Km</th>${adm?`<th class="r">Custo por hora</th><th class="r">Mão de obra</th>`:""}</tr></thead><tbody>${Object.values(pessoas).sort((a,b)=>b.h-a.h).map(p=>`<tr><td>${esc((byId(S.equipe,p.id)||{}).nome||"—")}</td><td class="r num">${p.n}</td><td class="r num">${fNum(p.h,1)}</td><td class="r num">${fNum(p.km)}</td>${adm?`<td class="r money">${fBRL(custoHoraPessoa(p.id))}${salarioDe(p.id)?"":` <small title="Sem salário cadastrado: usa o padrão">padrão</small>`}</td><td class="r money"><b>${fBRL(p.eq)}</b></td>`:""}</tr>`).join("")}</tbody></table></div></section>`:""}`;
   app.innerHTML=h;
   $("#sgPer").onchange=e=>{S.segPer=e.target.value;renderSegUsos()};
   $("#sgNova").onclick=()=>{S.segF={k:"nova",vid:"",eq:[],tipo:"Segurança",hS:toInput(nowISO()),kmS:"",volta:false,hR:"",kmR:""};renderSegUsos();setTimeout(()=>{const f=$("#sgForm");if(f)f.scrollIntoView({block:"start"})},30)};
   $$("[data-sgret]").forEach(b=>b.onclick=()=>{S.segF={k:"ret",rid:b.dataset.sgret,hR:toInput(nowISO()),kmR:""};renderSegUsos();setTimeout(()=>{const f=$("#sgForm");if(f)f.scrollIntoView({block:"start"})},30)});
   bindSegForm();
-  $("#sgCsv").onclick=()=>baixarCSV("seguranca.csv",[["Saída","Retorno","Horas","Veículo","Equipe","Tipo","Km saída","Km retorno","Km"]].concat(L.map(r=>[fDH(r.saidaEm),rotaAberta(r)?"em serviço":fDH(r.devolvidoEm||r.fimEm),rotaAberta(r)?"":String(Math.round((rotaHoras(r)||0)*10)/10).replace(".",","),nomeVeic(r.veiculoId),nomeEquipe(r.equipeIds),r.tipoUso||"Segurança",r.kmSaida,r.kmDevolucao!=null?r.kmDevolucao:"",rotaKm(r)!=null?rotaKm(r):""])))}
+  $("#sgCsv").onclick=()=>baixarCSV("seguranca.csv",[["Saída","Retorno","Horas","Veículo","Equipe","Tipo","Km saída","Km retorno","Km"].concat(adm?["Mão de obra (R$)","Uso do veículo (R$)","Custo total (R$)"]:[])].concat(L.map(r=>[fDH(r.saidaEm),rotaAberta(r)?"em serviço":fDH(r.devolvidoEm||r.fimEm),rotaAberta(r)?"":String(Math.round((rotaHoras(r)||0)*10)/10).replace(".",","),nomeVeic(r.veiculoId),nomeEquipe(r.equipeIds),r.tipoUso||"Segurança",r.kmSaida,r.kmDevolucao!=null?r.kmDevolucao:"",rotaKm(r)!=null?rotaKm(r):""].concat(adm?(c=>c?[c.eq,c.veic,c.total].map(v=>(Math.round(v*100)/100).toFixed(2).replace(".",",")):["","",""])(CR[r.id]):[]))))}
 function baixarCSV(nome,rows){const q=v=>{v=v==null?"":String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const csv="﻿"+rows.map(r=>r.map(q).join(";")).join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 

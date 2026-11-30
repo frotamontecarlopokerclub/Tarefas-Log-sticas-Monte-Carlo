@@ -692,3 +692,8 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Por funcionário: os serviços da segurança aparecem na lista de cada pessoa.
 - A área Segurança ganhou o atalho para o Controle de Eficiência. Os dados continuam visíveis só para a coordenação geral e a própria segurança.
 - Não precisa rodar script novo.
+
+## Atualização 73 · Custos da segurança
+- Nova Gestão da Segurança (coordenação geral): custo no mês, saídas, mão de obra, uso do veículo (combustível, óleo e pneus), custo de cada saída, custo por veículo, mão de obra por pessoa, gráfico dos 12 meses, CSV, PDF e resumo para a gerência. Mesmo cálculo da logística.
+- Página da Segurança: para a coordenação geral, mostra o custo no período, a mão de obra e o uso do veículo, com colunas de custo em cada saída e por pessoa (também no CSV).
+- Não precisa rodar script novo.
