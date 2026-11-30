@@ -1410,3 +1410,11 @@ button.pf-row,a.pf-row{cursor:pointer}button.pf-row:hover,a.pf-row:hover{backgro
 .kd-t tr.kd-susp td{background:rgba(180,35,24,.05)}
 .km-susp{border-color:rgba(180,35,24,.35)}
 :root{--versao-css:"67"}
+/* v68: traslado e segurança */
+.area-sw.cinco button{padding:6px 10px}
+@media (max-width:1280px){.area-sw.cinco button{padding:6px 8px;font-size:12px}}
+@media (max-width:760px){.area-sw.cinco{overflow-x:auto;max-width:62vw;scrollbar-width:none}.area-sw.cinco::-webkit-scrollbar{display:none}}
+.ms-rota.seg{border-color:#2E4A6B}
+.ms-rota.on.seg{background:linear-gradient(135deg,#1F3550,#0E1A2A)}
+tr.sg-ab td{background:rgba(31,53,80,.06)}
+:root{--versao-css:"68"}

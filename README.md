@@ -660,3 +660,13 @@ Não precisa rodar nada novo no Supabase (os scripts 34 e 35 precisam estar roda
 - **Varredura por veículo:** na página do veículo aparece o quadro **Km a conferir**, com cada registro suspeito (viagens impossíveis e km que não combinam com os registros de antes e de depois) e o botão **Corrigir este dia**. No "Corrigir o km de um dia", as linhas suspeitas ficam marcadas, com o km esperado.
 - **Avisos:** Veículos, Painel da frota, Rotas e Eficiência mostram quantos registros de km estão a conferir e em qual veículo. A OS e a rota com km impossível também avisam.
 - Corrigido: o Painel da frota somava o km das OS sem conferir se era possível.
+
+## Atualização 68 · Áreas de Traslado e Segurança
+Rode no Supabase o script **36_traslado_seguranca.sql** (pode rodar mais de uma vez; a conferência deve dizer OK nas quatro linhas). Os scripts 34 e 35 precisam estar rodados antes.
+- **Novas áreas no topo:** Traslado (para quem tem acesso à logística) e Segurança (só a coordenação geral).
+- **Traslado:** tem Painel, Ordens, Rotas, Agenda, Relatório e Eficiência próprios. As OS do traslado não aparecem na Logística e as da Logística não aparecem no Traslado. Na Nova OS do Traslado há **Traslado de cliente** (nome do cliente, endereço digitado ou unidade, telefone opcional), Traslado de funcionários e Pequeno objeto. O traslado de cliente não tem foto nem assinatura: só começo e fim, com o km.
+- **Motorista do traslado (celular):** mesmo fluxo da logística (ciência, retirar o veículo, começo e fim de cada OS, devolver). Em "Nova OS no caminho" ele escolhe Traslado de cliente (nome e endereço) ou Objeto.
+- **Segurança (celular):** botão "Registrar saída" com veículo, equipe, tipo (Segurança, Traslado de funcionários, Cliente VIP), km e hora. Depois "Registrar retorno" com km e hora. Nenhum local é gravado.
+- **Sigilo:** os registros da segurança só aparecem para a coordenação geral e para a própria equipe da segurança. A logística e a frota veem apenas que o veículo está "Em uso por Segurança", sem nome nem horário. O banco garante isso.
+- **Página Segurança (coordenação geral):** saídas, retornos, tempo, km, por pessoa e exportação em CSV.
+- **Cadastros › Equipe:** marque a área **Segurança** ou **Traslado** de cada pessoa. É assim que o celular dela mostra as telas certas.
