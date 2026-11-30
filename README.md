@@ -714,3 +714,6 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Gerar PDF abre a impressão: escolha "Salvar como PDF" e deixe marcado "Gráficos de plano de fundo".
 - Custos e mão de obra só aparecem para a coordenação geral. Segurança só para quem vê a segurança.
 - As escolhas ficam guardadas no navegador para o próximo relatório.
+
+## Atualização 77 · Valores sempre dentro dos cards
+- O número de cada card (no relatório em PDF e nas telas do sistema) diminui de tamanho sozinho até caber, sem passar da margem. O valor do centro da rosca também se ajusta.

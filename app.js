@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=76;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=77;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -2261,7 +2261,7 @@ body{margin:0;background:#F7F7F7;font-family:Montserrat,Arial,sans-serif;color:#
 .cd{background:#fff;border:1px solid #E6E0DA;border-radius:12px;padding:14px 16px;break-inside:avoid;page-break-inside:avoid;min-width:0}.cd.lg2{grid-column:1/-1}.cd.qb{break-inside:auto;page-break-inside:auto}td:first-child b{white-space:nowrap}
 .cd h2{margin:0;font-size:12pt;font-weight:700;color:#420804}.cd .sb{margin:2px 0 10px;color:#525252;font-size:8.5pt}
 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:4px 0 8px}.kp div{border:1px solid #EDE7E1;border-radius:10px;padding:9px 11px;background:#FCFAF7}
-.kp small{display:block;color:#525252;font-size:8pt;font-weight:600}.kp b{display:block;font-size:17pt;font-weight:800;color:#140C0B;margin-top:2px;line-height:1.15}.kp span{display:block;color:#6B6360;font-size:7.5pt;margin-top:2px}
+.kp small{display:block;color:#525252;font-size:8pt;font-weight:600}.kp b{display:block;font-size:17pt;font-weight:800;color:#140C0B;margin-top:2px;line-height:1.15;white-space:nowrap;overflow:hidden}.kp div{min-width:0}.kp span{display:block;color:#6B6360;font-size:7.5pt;margin-top:2px}
 table{width:100%;border-collapse:collapse;font-size:8.6pt;margin-top:4px}th{text-align:left;color:#525252;font-weight:600;border-bottom:1.5px solid #D9D1C9;padding:5px 6px}td{border-bottom:1px solid #EFEAE5;padding:5px 6px;vertical-align:top}
 .r{text-align:right;font-variant-numeric:tabular-nums}tr{break-inside:avoid}.sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:0}
 svg text{font-family:Montserrat,Arial,sans-serif}.tl{font-size:11px;fill:#3A3230;font-weight:500}.tv{font-size:11px;fill:#140C0B;font-weight:700}.ta{font-size:10px;fill:#6B6360}
@@ -2275,6 +2275,10 @@ svg text{font-family:Montserrat,Arial,sans-serif}.tl{font-size:11px;fill:#3A3230
 <header class="cv"><h1>${tH}</h1><p>${rpE(P.txt)} · ${rpE(ars.join(", "))}<br>Gerado em ${rpE(fDH(nowISO()))}${S.meName?" por "+rpE(S.meName):""}</p></header>
 <div class="gr">${corpo||`<section class="cd lg2"><p class="vz">Escolha pelo menos um bloco para o relatório.</p></section>`}
 ${obs?rpCard("Observações","",`<div class="ob">${obs.split(/\n+/).map(p=>`<p>${rpE(p)}</p>`).join("")}</div>`,true):""}</div>
+<script>/* encolhe o número até caber no card */
+function fit(){document.querySelectorAll(".kp b").forEach(function(e){e.style.fontSize="";var f=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&f>9){f-=0.5;e.style.fontSize=f+"px"}});
+document.querySelectorAll("text.dv").forEach(function(t){var w=t.getComputedTextLength?t.getComputedTextLength():0,f=19;while(w>86&&f>10){f-=1;t.style.fontSize=f+"px";w=t.getComputedTextLength()}})}
+fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);window.addEventListener("resize",fit);window.addEventListener("beforeprint",fit);if(window.matchMedia)window.matchMedia("print").addListener(fit);</script>
 <p style="color:#8C8C8C;font-size:7.5pt;margin:12px 2px 0">Ordens contadas pela data de abertura. Custos, tempos, equipe e veículos contam as ordens concluídas no período.</p>
 </div></body></html>`}
 
@@ -3846,7 +3850,10 @@ function ddResumo(el,vazio){const B=[...el.querySelectorAll("button:not([data-dd
 function ddWrap(k,inner,vazio,um){vazio=vazio||"Escolha…";const t=document.createElement("template");t.innerHTML=inner;const r=ddResumo(t.content,vazio);
   return `<details class="msel dd${um?" dd1":""}" data-dd="${esc(k)}" data-ddv="${esc(vazio)}"${DD.k===k?" open":""}><summary class="msel-s"><span class="dd-v${r===vazio?" dd-0":""}">${esc(r)}</span></summary><div class="msel-p dd-p">${inner}${um?"":`<div class="msel-f"><span>Marque quantos quiser</span><button type="button" class="btn sm pri" data-ddok>Pronto</button></div>`}</div></details>`}
 function ddSync(){$$("details[data-dd]").forEach(d=>{const v=d.querySelector(".dd-v");if(!v)return;const r=ddResumo(d.querySelector(".dd-p"),d.dataset.ddv);v.textContent=r;v.classList.toggle("dd-0",r===d.dataset.ddv)})}
-function ddIniciar(){if(DD.ok)return;DD.ok=true;
+/* v77: o valor de cada card diminui até caber (não passa da margem) */
+function ajustarKpis(raiz){(raiz||document).querySelectorAll(".kpi .v").forEach(e=>{e.style.fontSize="";if(!e.clientWidth)return;let f=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&f>11){f-=1;e.style.fontSize=f+"px"}})}
+function kpiIniciar(){let tm=null;const go=()=>{clearTimeout(tm);tm=setTimeout(()=>ajustarKpis(),60)};const a=$("#app");if(a&&window.MutationObserver)new MutationObserver(go).observe(a,{childList:true,subtree:true});window.addEventListener("resize",go);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go)}
+function ddIniciar(){if(DD.ok)return;DD.ok=true;kpiIniciar();
   document.addEventListener("click",e=>{const d=e.target.closest&&e.target.closest("details[data-dd]");
     $$("details[data-dd][open]").forEach(x=>{if(x!==d){x.open=false;if(DD.k===x.dataset.dd)DD.k=null}});
     if(!d)return;const b=e.target.closest("button");
