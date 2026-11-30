@@ -1423,3 +1423,7 @@ tr.sg-ab td{background:rgba(31,53,80,.06)}
 .wz-feita{margin-top:14px;padding:14px;border:1px solid var(--line,#e5ddd3);border-radius:12px;background:var(--bg2,#faf7f3)}
 .wz-fe-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 14px}
 :root{--versao-css:"71"}
+
+/* v72 · segurança na eficiência */
+.pf-k.k-seg{color:var(--s-rota)}
+:root{--versao-css:"72"}

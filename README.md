@@ -685,3 +685,10 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Nova OS (Logística e Traslado), passo "Quando e quem vai?": nova opção **Já foi feita · lançar depois**. Informe saída, fim, km (opcional), motorista e veículo. A OS entra direto como concluída, com o histórico marcado como "Lançada depois pela coordenação", e entra na eficiência do dia em que aconteceu.
 - Segurança: o formulário de saída e retorno da coordenação também aceita datas antigas.
 - Banco: rode `supabase/37_registros_antigos.sql` (a conferência deve dizer OK).
+
+## Atualização 72 · Segurança na eficiência
+- Cada saída e retorno da segurança conta como um serviço no Controle de Eficiência: missões, horas (da saída ao retorno), km e custo (equipe, combustível, óleo e pneus).
+- Funcionários: nova coluna "Segurança". Custo por missão e o CSV trazem os serviços da segurança (sem endereços). Veículos: missões e km incluem a segurança.
+- Por funcionário: os serviços da segurança aparecem na lista de cada pessoa.
+- A área Segurança ganhou o atalho para o Controle de Eficiência. Os dados continuam visíveis só para a coordenação geral e a própria segurança.
+- Não precisa rodar script novo.
