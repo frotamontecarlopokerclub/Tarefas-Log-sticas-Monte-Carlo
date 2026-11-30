@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=70;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=71;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -1320,6 +1320,10 @@ const pzPassou=o=>isFinite(pzOS(o))&&Date.now()>pzOS(o);
 function pzTxt(o,iso){const p=prazo(o);if(!o||!isFinite(p))return "";const t=T(iso);if(!isFinite(t))return "";const pd=esc(fDH(new Date(p).toISOString()));
   return t<=pzOS(o)?`<span class="pz ok">${ic("ok","ic sm")}Com este horário a saída fica <b>no horário</b> (marcada para ${pd}).</span>`
     :`<span class="pz late">Com este horário a saída fica <b>atrasada ${esc(durAtr(t-p))}</b> (marcada para ${pd}). Se saiu antes, coloque o horário real.</span>`}
+/* v71: quanto tempo para trás um horário pode ser informado. Campo: 7 dias. Coordenação: 400 dias (lançar meses anteriores). */
+const falta37=e=>e&&/mais de 7 dias/.test(e.message||"")&&S.role!=="campo"?"O banco ainda está com o limite antigo de 7 dias. Peça para rodar o script 37_registros_antigos.sql no Supabase.":"";
+const LIM_DIAS=()=>S.role==="campo"?7:400;
+const limTxt=()=>LIM_DIAS()===7?"7 dias":"1 ano";
 function quandoPanHTML(A,txt,min,o){const pz=o&&isFinite(prazo(o))?o:null;A._pz=pz;
   if(pz&&!A.qMan&&!A.q&&pzPassou(pz))A.qAviso=true;const v=A.q||toInput(nowISO());
   return `<div class="field qd-pan${A.qAviso?" qd-at":""}">${A.qAviso?`<p class="qd-av"><b>O horário de saída desta OS já passou</b> (${esc(fDH(new Date(prazo(pz)).toISOString()))}). Se a equipe saiu antes e só está registrando agora, coloque aqui o dia e a hora reais da saída, para ela não ficar como atrasada.</p>`:""}<label for="pQ">${esc(txt)}</label><input type="datetime-local" id="pQ" value="${esc(v)}" max="${esc(toInput(nowISO()))}"${min?` min="${esc(toInput(min))}"`:""}>
@@ -1330,7 +1334,7 @@ function quandoPan(A,min){
   if(!A||!A.qMan||!A.q)return {iso:nowISO(),nota:""};
   const t=new Date(A.q).getTime();if(!isFinite(t))throw new Error("Informe o dia e a hora.");
   if(t>Date.now()+5*60000)throw new Error("O horário informado está no futuro.");
-  if(Date.now()-t>60*DIA_MS)throw new Error("O horário informado tem mais de 60 dias.");
+  if(Date.now()-t>LIM_DIAS()*DIA_MS)throw new Error("O horário informado tem mais de "+limTxt()+".");
   if(min&&t<Math.floor(T(min)/60000)*60000)throw new Error("O horário informado é antes da etapa anterior ("+fDH(min)+").");
   const iso=new Date(min?Math.max(t,T(min)):t).toISOString();return {iso,nota:" · horário informado: "+fDH(iso)}}
 function bindPanel(o){
@@ -3511,9 +3515,9 @@ function horaHTML(Q,txt,min){
   if(!Q.qOn)return `<button type="button" class="ms-link qd-l" id="qdOn">${ic("clock","ic sm")} Aconteceu em outro horário?</button>`;
   const pz=Q._pz&&isFinite(prazo(Q._pz))?Q._pz:null;
   return `<div class="ms-box qd${Q.qAuto?" auto":""}">${Q.qAuto?(Q.qPz&&pz?`<p class="qd-av"><b>O horário de saída já passou</b> (marcado para ${esc(fDH(new Date(prazo(pz)).toISOString()))}). Se você saiu antes e só está registrando agora, coloque o dia e a hora em que saiu, para não ficar como atrasada.</p>`:`<p class="qd-av"><b>Está registrando depois?</b> Troque para o dia e a hora em que isso aconteceu. Se foi agora mesmo, deixe como está.</p>`):""}<label class="ms-lbl" for="qdIn">${esc(txt||"Quando aconteceu?")}</label>
-    <input class="ms-in big num" id="qdIn" type="datetime-local" value="${esc(Q.quando||"")}" max="${esc(toInput(nowISO()))}" min="${esc(toInput(min&&Date.now()-T(min)<7*DIA_MS?min:new Date(Date.now()-7*DIA_MS).toISOString()))}">
+    <input class="ms-in big num" id="qdIn" type="datetime-local" value="${esc(Q.quando||"")}" max="${esc(toInput(nowISO()))}" min="${esc(toInput(min&&Date.now()-T(min)<LIM_DIAS()*DIA_MS?min:new Date(Date.now()-LIM_DIAS()*DIA_MS).toISOString()))}">
     ${pz?`<p class="qd-pz" id="qdPz">${pzTxt(pz,Q.quando?new Date(Q.quando).toISOString():nowISO())}</p>`:""}
-    <span class="hint">Use quando o celular ficou sem bateria ou sem internet. Pode ser até 7 dias atrás${min?", depois de "+esc(fDH(min)):""}. Fica marcado no histórico como horário informado.</span>
+    <span class="hint">Use quando o celular ficou sem bateria ou sem internet. Pode ser até ${limTxt()} atrás${min?", depois de "+esc(fDH(min)):""}. Fica marcado no histórico como horário informado.</span>
     <button type="button" class="ms-link" id="qdOff">Foi agora</button></div>`}
 function bindHora(Q,redraw){
   const on=$("#qdOn");if(on)on.onclick=()=>{Q.qOn=true;Q.quando=Q.quando||toInput(nowISO());redraw();const i=$("#qdIn");if(i)i.focus()};
@@ -3524,7 +3528,7 @@ function horaISO(Q,min){
   if(!Q||!Q.qOn||!Q.quando)return {iso:nowISO(),manual:false,nota:""};
   const t=new Date(Q.quando).getTime();if(!isFinite(t))throw new Error("Informe o dia e a hora do horário informado.");
   if(t>Date.now()+5*60000)throw new Error("O horário informado está no futuro.");
-  if(Date.now()-t>7*DIA_MS)throw new Error("O horário informado tem mais de 7 dias. Fale com a coordenação.");
+  if(Date.now()-t>LIM_DIAS()*DIA_MS)throw new Error("O horário informado tem mais de "+limTxt()+"."+(S.role==="campo"?" Fale com a coordenação.":""));
   // compara por minuto: quem digita 10:35 para algo feito às 10:35:40 não pode levar erro
   if(min&&t<Math.floor(T(min)/60000)*60000)throw new Error("O horário informado é antes da etapa anterior ("+fDH(min)+").");
   const iso=new Date(min?Math.max(t,T(min)):t).toISOString();return {iso,manual:true,nota:" · horário informado: "+fDH(iso)}}
@@ -3536,12 +3540,27 @@ let W=null;
 const TIPO_INFO={"Transferência entre unidades":"Levar de uma unidade para outra","Coleta em fornecedor":"Buscar mercadoria num fornecedor","Entrega":"Levar para uma pessoa, residência ou escritório","Abastecimento de estoque":"Do CD para cozinhas, bares e setores","Evento (montagem/desmontagem)":"Levar e trazer material de evento","Retirada":"Buscar algo e trazer para uma unidade","Remanejamento":"Mudar algo de lugar dentro da mesma unidade","Outro":"Qualquer outra movimentação"};
 function proxHora(h,dias){const d=new Date();d.setDate(d.getDate()+(dias||0));d.setHours(h,0,0,0);return d.toISOString()}
 function opcoesQuando(semData){const now=new Date();const ag=new Date(Math.ceil(now.getTime()/600000)*600000).toISOString();const o=[["agora","Agora",ag],["1h","Daqui a 1 hora",new Date(Math.ceil((now.getTime()+3600000)/600000)*600000).toISOString()]];
-  if(now.getHours()<13)o.push(["14h","Hoje às 14h",proxHora(14)]);o.push(["am8","Amanhã às 8h",proxHora(8,1)],["am14","Amanhã às 14h",proxHora(14,1)]);if(semData)o.push(["sem","Sem data definida",null]);o.push(["outro","Escolher dia e hora",undefined]);return o}
+  if(now.getHours()<13)o.push(["14h","Hoje às 14h",proxHora(14)]);o.push(["am8","Amanhã às 8h",proxHora(8,1)],["am14","Amanhã às 14h",proxHora(14,1)]);if(semData)o.push(["sem","Sem data definida",null]);o.push(["outro","Escolher dia e hora",undefined]);if(semData==="feita")o.push(["feita","Já foi feita · lançar depois",undefined]);return o}
 function quandoHTML(d,semData){const ops=opcoesQuando(semData);
   return `<div class="wz-tiles col2">${ops.map(([k,l,v])=>`<button type="button" class="wz-tile sm${d.quandoK===k?" on":""}" data-qd="${k}"${v!==undefined?` data-v="${esc(v||"")}"`:""}><b>${esc(l)}</b>${v?`<small>${esc(quandoTxt(v))}</small>`:""}</button>`).join("")}</div>
-    <div class="field" id="wzQo"${d.quandoK==="outro"?"":" hidden"} style="margin-top:12px"><label for="wzQ">Dia e hora</label><input type="datetime-local" id="wzQ" value="${toInput(d.quando)}"></div>`}
-function bindQuando(d){$$("[data-qd]").forEach(b=>b.onclick=()=>{d.quandoK=b.dataset.qd;if(b.dataset.v!==undefined)d.quando=b.dataset.v||null;$$("[data-qd]").forEach(x=>x.classList.toggle("on",x===b));$("#wzQo").hidden=d.quandoK!=="outro";if(d.quandoK==="outro"){const q=$("#wzQ");q.focus()}});
-  const q=$("#wzQ");if(q)q.onchange=()=>{d.quando=fromInput(q.value)}}
+    <div class="field" id="wzQo"${d.quandoK==="outro"?"":" hidden"} style="margin-top:12px"><label for="wzQ">Dia e hora</label><input type="datetime-local" id="wzQ" value="${toInput(d.quando)}"></div>${semData==="feita"?feitaHTML(d):""}`}
+/* v71: lançar uma OS que já aconteceu (ex.: o mês anterior inteiro). Entra concluída, com saída, chegada e km. */
+function feitaHTML(d){const mx=esc(toInput(nowISO())),mn=esc(toInput(new Date(Date.now()-LIM_DIAS()*DIA_MS).toISOString()));
+  return `<div class="wz-feita" id="wzFe"${d.quandoK==="feita"?"":" hidden"}><p class="hint" style="margin:0 0 10px">A OS entra direto como <b>concluída</b>, com os horários e o km que você informar. Serve para lançar ordens antigas, de até ${limTxt()} atrás. Escolha abaixo a equipe e o veículo.</p>
+    <div class="wz-fe-g"><div class="field"><label for="wzFeI">Saída</label><input type="datetime-local" id="wzFeI" min="${mn}" max="${mx}" value="${esc(d.feIni||"")}"></div>
+    <div class="field"><label for="wzFeF">Fim</label><input type="datetime-local" id="wzFeF" min="${mn}" max="${mx}" value="${esc(d.feFim||"")}"></div>
+    <div class="field"><label for="wzFeKi">Km na saída <i class="opc">opcional</i></label><input type="number" inputmode="numeric" min="0" class="num" id="wzFeKi" value="${esc(d.feKmI||"")}"></div>
+    <div class="field"><label for="wzFeKf">Km no fim <i class="opc">opcional</i></label><input type="number" inputmode="numeric" min="0" class="num" id="wzFeKf" value="${esc(d.feKmF||"")}"></div></div></div>`}
+function lerFeita(d){const v=id=>{const e=$(id);return e?e.value:""};d.feIni=v("#wzFeI");d.feFim=v("#wzFeF");d.feKmI=v("#wzFeKi");d.feKmF=v("#wzFeKf")}
+function validFeita(d){const i=fromInput(d.feIni),f=fromInput(d.feFim);if(!i)return "Informe o dia e a hora da saída.";if(!f)return "Informe o dia e a hora do fim.";
+  const agora=Date.now();if(T(f)>agora+5*60000)return "O fim está no futuro. Para uma OS que ainda vai acontecer, escolha outra opção.";if(agora-T(i)>LIM_DIAS()*DIA_MS)return "A saída tem mais de "+limTxt()+".";
+  if(T(f)<T(i))return "O fim é antes da saída.";
+  const ki=d.feKmI===""?null:Number(d.feKmI),kf=d.feKmF===""?null:Number(d.feKmF);
+  if((ki==null)!==(kf==null))return "Informe o km da saída e o do fim, ou deixe os dois em branco.";
+  if(ki!=null){if(!(ki>=0&&kf>=0))return "Km inválido.";if(kf<ki)return "O km do fim é menor que o da saída.";if(!kmPlausivel(kf-ki,i,f))return "Ficaria com "+fKm(kf-ki)+" rodados nesse tempo. Confira o odômetro."}
+  if(!d.equipeIds.length)return "Escolha quem fez (motorista).";if(!d.veiculoId)return "Escolha o veículo.";return null}
+function bindQuando(d){$$("[data-qd]").forEach(b=>b.onclick=()=>{d.quandoK=b.dataset.qd;if(b.dataset.v!==undefined)d.quando=b.dataset.v||null;if(d.quandoK==="feita")d.quando=null;$$("[data-qd]").forEach(x=>x.classList.toggle("on",x===b));$("#wzQo").hidden=d.quandoK!=="outro";{const fe=$("#wzFe");if(fe)fe.hidden=d.quandoK!=="feita";if(fe&&!fe.hidden){const i=$("#wzFeI");if(i&&!i.value)i.focus()}}if(d.quandoK==="outro"){const q=$("#wzQ");q.focus()}});
+  const q=$("#wzQ");if(q)q.onchange=()=>{d.quando=fromInput(q.value)};$$("#wzFe input").forEach(e=>e.oninput=()=>lerFeita(d))}
 function lerQuando(d){if(d.quandoK==="outro"){const q=$("#wzQ");d.quando=q?fromInput(q.value):d.quando}}
 function chipsEquipe(lista,sel,attr){return lista.length?`<div class="wz-chips">${lista.map(p=>`<button type="button" class="wz-chip${sel.includes(p.id)?" on":""}" data-${attr}="${esc(p.id)}">${esc(p.nome)}${p.funcao?`<small>${esc(p.funcao)}</small>`:""}${semApp(p)}</button>`).join("")}</div>`:`<p class="hint">Ninguém cadastrado. Cadastre em Cadastros → Equipe.</p>`}
 function bindChips(attr,arr){$$(`[data-${attr}]`).forEach(b=>b.onclick=()=>{const id=b.dataset[attr];const i=arr.indexOf(id);if(i>=0)arr.splice(i,1);else arr.push(id);b.classList.toggle("on",i<0)})}
@@ -3662,7 +3681,7 @@ function bindArr(r){const A=S.arr;if(!A)return;const re=()=>{const y=window.scro
 async function salvarArr(r,btn){const A=S.arr;const quem=S.meName||"Coordenação",agora=Date.now();
   const L=osDaRota(r).filter(x=>x.status!=="cancelada");const F=L.filter(o=>A.fica[o.id]),N=L.filter(o=>!A.fica[o.id]);
   const num=s=>{s=String(s==null?"":s).trim();if(s==="")return null;const k=Math.round(Number(s));return isFinite(k)&&k>=0&&k<=3000000?k:NaN};
-  const hora=(v,nome,min)=>{const iso=fromInput(v);if(!iso)throw new Error("Informe "+nome+".");const t=T(iso);if(t>agora+5*60000)throw new Error(nome[0].toUpperCase()+nome.slice(1)+" está no futuro.");if(t<agora-7*DIA_MS)throw new Error(nome[0].toUpperCase()+nome.slice(1)+" tem mais de 7 dias: o sistema não aceita.");if(min&&t<T(min))throw new Error(nome[0].toUpperCase()+nome.slice(1)+" ficou antes da saída ("+fDH(min)+").");return iso};
+  const hora=(v,nome,min)=>{const iso=fromInput(v);if(!iso)throw new Error("Informe "+nome+".");const t=T(iso);if(t>agora+5*60000)throw new Error(nome[0].toUpperCase()+nome.slice(1)+" está no futuro.");if(t<agora-LIM_DIAS()*DIA_MS)throw new Error(nome[0].toUpperCase()+nome.slice(1)+" tem mais de "+limTxt()+": o sistema não aceita.");if(min&&t<T(min))throw new Error(nome[0].toUpperCase()+nome.slice(1)+" ficou antes da saída ("+fDH(min)+").");return iso};
   const ab=rotaAberta(r),fechar=ab&&A.fechar,tudoN=N.length&&N.every(o=>o.status==="concluida");
   if(!A.veic)return "Escolha o veículo da rota "+codR(r)+".";
   let kS=num(A.kmS),kV=fechar?num(A.kmV):null,hV=null;
@@ -3722,9 +3741,9 @@ const PASSOS_LOG=[
     read:d=>{if(ehCliente(d)){d.cliente=$("#wzCli").value.trim();d.tel=$("#wzCliT").value.trim();d.pax=$("#wzCliP").value||"1";d.solicitante=$("#wzSol").value.trim();return}if(ehTraslado(d)){lerPaxWz(d);return}d.oQue=$("#wzOque").value.trim();d.solicitante=$("#wzSol").value.trim()},
     valid:d=>ehCliente(d)?(d.cliente&&d.cliente.length>=2?null:"Escreva o nome do cliente."):ehTraslado(d)?(Number(d.pax)>=1?null:"Informe quantas pessoas vão."):d.oQue?null:"Escreva o que vai ser levado."},
   {q:"Quando e quem vai?",hint:"Com equipe e veículo, a OS já aparece no celular de quem foi escalado. Pode deixar para depois.",html:d=>{const eq=ativos(S.equipe).filter(naLog);
-      return quandoHTML(d,false)+`<div class="esc-box"><h3 class="esc-t">Equipe e veículo <i class="opc">opcional</i></h3><div class="esc-g" id="wzEsc">${wzEscHTML(d)}</div></div>`},
+      return quandoHTML(d,isStaff()||S.demo?"feita":false)+`<div class="esc-box"><h3 class="esc-t">Equipe e veículo <i class="opc">opcional</i></h3><div class="esc-g" id="wzEsc">${wzEscHTML(d)}</div></div>`},
     bind:d=>{bindQuando(d);bindWzEsc(d)},
-    read:d=>{lerQuando(d);if(!d.quandoK){d.quandoK="sem";d.quando=null}},valid:d=>d.quando||d.quandoK==="sem"?null:"Escolha o dia e a hora."},
+    read:d=>{lerQuando(d);if(d.quandoK==="feita")lerFeita(d);if(!d.quandoK){d.quandoK="sem";d.quando=null}},valid:d=>d.quandoK==="feita"?validFeita(d):d.quando||d.quandoK==="sem"?null:"Escolha o dia e a hora."},
 ];
 const eqLogWz=d=>ativos(S.equipe).filter(naLog).concat(S.equipe.filter(p=>p.ativo===false&&d.equipeIds.includes(p.id)));
 const wzEscHTML=d=>motHTML("wz",d.equipeIds,eqLogWz(d),"wz-in")+veicSelHTML("wzVe",d.veiculoId,"wz-in")+`<div class="esc-full">${ajHTML("wz",d.equipeIds,eqLogWz(d),"wz-in")}</div>`;
@@ -3785,8 +3804,8 @@ function resumoWz(){const d=W.d;const L=[];const linha=(i,t,v)=>L.push(`<div cla
     if(ehCliente(d))linha(2,"Cliente","<b>"+esc(d.cliente||"")+"</b>"+(Number(d.pax)>1?" · "+esc(plural(Number(d.pax),"pessoa","pessoas")):"")+(d.tel?"<br><small>"+esc(d.tel)+"</small>":"")+(d.solicitante?"<br><small>pedido por "+esc(d.solicitante)+"</small>":""));
     else if(tr)linha(2,"Quem vai",esc(plural(paxDe({itens:itensPax(d)}),"pessoa","pessoas"))+(d.nomes?"<br><small>"+esc(d.nomes).replace(/\n+/g,", ")+"</small>":"")+(d.solicitante?"<br><small>pedido por "+esc(d.solicitante)+"</small>":""));
     else linha(2,"O que vai",esc(d.oQue||"").replace(/\n/g,"<br>")+"<br><small>carga "+(d.carga==="pesada"?"pesada":"leve")+"</small>"+(d.solicitante?"<br><small>pedido por "+esc(d.solicitante)+"</small>":""));
-    linha(3,"Quando e quem vai",esc(d.quando?quandoTxt(d.quando):"Sem data")+"<br>"+esc(d.equipeIds.length?nomeEquipe(d.equipeIds):"Equipe a definir")+" · "+esc(d.veiculoId?nomeVeic(d.veiculoId):"sem veículo"));
-    const pronta=d.equipeIds.length&&d.veiculoId;L.push(`<p class="wz-note">${pronta?(d.quando?"":"Sem data marcada: fica agendada para agora. ")+"A OS entra como <b>agendada</b> e aparece no celular de "+esc(nomeEquipe(d.equipeIds))+".":"A OS fica <b>registrada</b>. Para agendar, defina data, equipe e veículo."}</p>`)}
+    linha(3,"Quando e quem vai",d.quandoK==="feita"?esc("Já feita · "+fDH(fromInput(d.feIni))+" até "+fDH(fromInput(d.feFim)))+(d.feKmI!==""?"<br><small>km "+esc(fNum(Number(d.feKmI)))+" → "+esc(fNum(Number(d.feKmF)))+" · "+esc(fKm(Number(d.feKmF)-Number(d.feKmI)))+" rodados</small>":"")+"<br>"+esc(nomeEquipe(d.equipeIds))+" · "+esc(nomeVeic(d.veiculoId)):esc(d.quando?quandoTxt(d.quando):"Sem data")+"<br>"+esc(d.equipeIds.length?nomeEquipe(d.equipeIds):"Equipe a definir")+" · "+esc(d.veiculoId?nomeVeic(d.veiculoId):"sem veículo"));
+    const pronta=d.equipeIds.length&&d.veiculoId;L.push(`<p class="wz-note">${d.quandoK==="feita"?"A OS entra como <b>concluída</b>, marcada no histórico como lançada depois pela coordenação. Não aparece no celular da equipe.":pronta?(d.quando?"":"Sem data marcada: fica agendada para agora. ")+"A OS entra como <b>agendada</b> e aparece no celular de "+esc(nomeEquipe(d.equipeIds))+".":"A OS fica <b>registrada</b>. Para agendar, defina data, equipe e veículo."}</p>`)}
   else{linha(0,"Problema",esc(d.descricao)+(d.fotos.length?` <small>· ${d.fotos.length} foto${d.fotos.length>1?"s":""}</small>`:""));
     linha(1,"Onde",esc(nomeLocal(d.localId))+(d.localDetalhe?" · "+esc(d.localDetalhe):""));
     linha(2,"Quem faz e quando",esc((MPRIOS.find(p=>p[0]===d.prioridade)||[,""])[1])+"<br>"+esc(d.exec==="interno"?nomeEquipe(d.equipeIds):d.exec==="terceiro"?nomePrest(d.prestadorId):"A definir na triagem")+" · "+esc(d.quando?quandoTxt(d.quando):"Sem data"));
@@ -3842,6 +3861,11 @@ async function wzCriar(){
         historico:[{s:"registrada",em:now,por:S.uid||null,nota:ehCliente(d)?"Traslado de cliente registrado (passo a passo)":ehTraslado(d)?"Traslado de funcionários registrado (passo a passo)":"OS registrada (passo a passo)"}].concat(pronta?[{s:"agendada",em:now,por:S.uid||null,nota:""}]:[])};
       if(!contatoId)delete doc.contatoId;if(S.area==="tra"&&temAreaOS())doc.area="traslado";
       if(S.demo)doc.numero=S.osAll.reduce((m,o)=>Math.max(m,o.numero||0),0)+1;
+      if(d.quandoK==="feita"){const i=fromInput(d.feIni),f=fromInput(d.feFim),ki=d.feKmI===""?null:Number(d.feKmI),kf=d.feKmF===""?null:Number(d.feKmF);
+        const nt="Lançada depois pela coordenação";
+        Object.assign(doc,{status:"concluida",solicitadoEm:i,criadoEm:i,agendadoPara:i,previstoAte:f,agendadaEm:i,iniciadoEm:i,concluidoEm:f,kmInicial:ki,kmFinal:kf,
+          paradas:doc.paradas.map((p,k)=>Object.assign({},p,{status:"feita",feitoEm:k===0?i:f})),conclusao:{fotos:[],assinatura:null,recebidoPor:"",obs:nt},
+          historico:[{s:"registrada",em:i,por:S.uid||null,nota:doc.historico[0].nota+" · "+nt+" em "+fDH(now)},{s:"em_rota",em:i,por:S.uid||null,nota:"Saída"+(ki!=null?" · km "+fNum(ki):"")},{s:"concluida",em:f,por:S.uid||null,nota:"Concluída"+(kf!=null?" · km "+fNum(kf):"")+" · "+nt}]})}
       const id=novoId();const row=await saveOS(id,doc);W.feito=true;toast("OS-"+String((row&&row.numero)||doc.numero||0).padStart(4,"0")+" criada");location.hash="#ordens";setTimeout(()=>openOS(id),60);
     }else{
       const exec=d.exec==="terceiro"?"terceiro":"interno";const pronto=d.exec!=="depois";const st=pronto?"agendada":"aberto";
@@ -3851,7 +3875,7 @@ async function wzCriar(){
       if(d.solicitante&&d.tel){try{await salvarContato(d.solicitante,d.tel,d.setorId||null,null)}catch(e){}}
       const id=novoId();const row=await saveM(id,doc);W.feito=true;toast(codM(row||doc)+" criada");location.hash="#m-ordens";setTimeout(()=>openM(id),60);
     }
-  }catch(e){console.error(e);btn.disabled=false;btn.textContent="Criar OS";err.textContent="Não foi possível criar. Verifique a conexão e tente novamente."+(e&&e.message?" ("+e.message+")":"")}
+  }catch(e){console.error(e);btn.disabled=false;btn.textContent="Criar OS";err.textContent=falta37(e)||"Não foi possível criar. Verifique a conexão e tente novamente."+(e&&e.message?" ("+e.message+")":"")}
 }
 
 /* =====================================================================
@@ -5702,7 +5726,7 @@ function segFormHTML(){const F=S.segF;if(!F)return "";const dt=(id,v,min)=>`<inp
     <div class="fr-g" style="margin-top:12px"><div class="field"><label for="sgHS">Saída</label>${dt("sgHS",F.hS)}</div><div class="field"><label for="sgKS">Km no painel na saída</label>${km("sgKS",F.kmS,(()=>{const v=byId(S.veiculos,F.vid);const u=F.vid?ultimoKm(F.vid):null;const k=Math.max(u?u.km:0,Number(v&&v.kmAtual)||0);return k?"Último: "+k:""})())}</div></div>
     <label class="chk" style="margin-top:12px"><input type="checkbox" id="sgFV2"${F.volta?" checked":""}> Já voltou: registrar o retorno agora</label>
     ${F.volta?`<div class="fr-g" style="margin-top:12px"><div class="field"><label for="sgHR">Retorno</label>${dt("sgHR",F.hR)}</div><div class="field"><label for="sgKR">Km no painel no retorno</label>${km("sgKR",F.kmR)}</div></div>`:""}
-    <p class="hint" style="margin:10px 0 0">O sistema aceita registros de até 7 dias atrás.</p>
+    <p class="hint" style="margin:10px 0 0">${LIM_DIAS()===7?"O sistema aceita registros de até 7 dias atrás.":"A coordenação pode lançar registros de até 1 ano atrás, inclusive dos meses anteriores."}</p>
     <p class="err" id="sgFErr" role="alert"></p><div class="actions"><button class="btn pri" type="button" id="sgFOk">Salvar</button><button class="btn ghost" type="button" id="sgFX">Cancelar</button></div></div></section>`}
 function bindSegForm(){const F=S.segF;if(!F)return;const re=()=>{const y=window.scrollY;renderSegUsos();window.scrollTo(0,y)};
   const sync=()=>{[["sgHS","hS"],["sgKS","kmS"],["sgHR","hR"],["sgKR","kmR"]].forEach(([id,k])=>{const i=$("#"+id);if(i)F[k]=i.value})};
@@ -5711,7 +5735,7 @@ function bindSegForm(){const F=S.segF;if(!F)return;const re=()=>{const y=window.
   $$("[data-sgfe]").forEach(b=>b.onclick=()=>{sync();const id=b.dataset.sgfe;F.eq=F.eq.includes(id)?F.eq.filter(x=>x!==id):F.eq.concat([id]);re()});
   const v2=$("#sgFV2");if(v2)v2.onchange=()=>{sync();F.volta=v2.checked;if(F.volta&&!F.hR)F.hR=toInput(nowISO());re()};
   $("#sgFOk").onclick=async()=>{sync();const er=$("#sgFErr");er.textContent="";const agora=Date.now();
-    const hora=(v,nome,min)=>{const iso=fromInput(v);if(!iso)throw new Error("Informe "+nome+".");const tt=T(iso);if(tt>agora+5*60000)throw new Error("O horário d"+(nome.startsWith("a ")?"a ":"o ")+nome.slice(2)+" está no futuro.");if(tt<agora-7*DIA_MS)throw new Error("O sistema não aceita registro com mais de 7 dias.");if(min&&tt<T(min))throw new Error("O retorno ficou antes da saída.");return iso};
+    const hora=(v,nome,min)=>{const iso=fromInput(v);if(!iso)throw new Error("Informe "+nome+".");const tt=T(iso);if(tt>agora+5*60000)throw new Error("O horário d"+(nome.startsWith("a ")?"a ":"o ")+nome.slice(2)+" está no futuro.");if(tt<agora-LIM_DIAS()*DIA_MS)throw new Error("O sistema não aceita registro com mais de "+limTxt()+".");if(min&&tt<T(min))throw new Error("O retorno ficou antes da saída.");return iso};
     if(!temAreaOS()){er.textContent="Falta rodar o script 36 no Supabase. Sem ele o registro da segurança não fica protegido.";return}
     const b=$("#sgFOk");
     try{
@@ -5727,7 +5751,7 @@ function bindSegForm(){const F=S.segF;if(!F)return;const re=()=>{const y=window.
       await salvarRota(null,Object.assign({area:"seguranca",tipoUso:F.tipo,veiculoId:F.vid,equipeIds:F.eq.slice(),status:F.volta?"devolvida":"em_rota",kmSaida:kS,kmInicio:kS,saidaEm:hS,inicioEm:hS,checklist:{},osIds:[],obs:"Registrado por "+(S.meName||"Coordenação")},
         F.volta?{kmFim:kR,kmDevolucao:kR,fimEm:hR,devolvidoEm:hR}:{}));
       S.segF=null;toast(F.volta?"Saída e retorno registrados.":"Saída registrada. Registre o retorno quando voltar.");re()}
-    catch(e){b.disabled=false;er.textContent=e&&/rotas_veiculo_aberta|outra rota/i.test(e.message||"")?"Este veículo já está em uso. Escolha outro ou registre o retorno do uso aberto.":(e.message&&!/[a-z]_[a-z]/.test(e.message)?e.message:erroRota(e))}}}
+    catch(e){b.disabled=false;er.textContent=falta37(e)||(e&&/rotas_veiculo_aberta|outra rota/i.test(e.message||"")?"Este veículo já está em uso. Escolha outro ou registre o retorno do uso aberto.":(e.message&&!/[a-z]_[a-z]/.test(e.message)?e.message:erroRota(e)))}}}
 function renderSegUsos(){
   const per=S.segPer||"30",dias=Number(per),ini=Date.now()-dias*DIA_MS;
   const L=(S.rotas||[]).filter(r=>areaRota(r)==="seguranca"&&r.status!=="cancelada"&&(rotaAberta(r)||T(r.saidaEm)>=ini)).sort((a,b)=>T(b.saidaEm)-T(a.saidaEm));
@@ -5846,7 +5870,7 @@ async function incluirNaRota(r,o,Q){const now=nowISO();const ini=Q&&Q.manual?Q.i
   if(o.status==="agendada"&&!cienteEm(o))await marcarCiente({k:"log",o});
   const troca=r.veiculoId&&o.veiculoId&&o.veiculoId!==r.veiculoId;
   await saveOS(o.id,Object.assign({status:"em_rota",iniciadoEm:o.iniciadoEm||ini,rotaId:r.id,atualizadoEm:now,historico:hist(o,"em_rota","Saiu na rota "+codR(r)+(r.veiculoId?" com "+nomeVeic(r.veiculoId):"")+(troca?" (estava marcada para "+nomeVeic(o.veiculoId)+")":"")+" (app de campo)"+((Q&&Q.nota)||""))},r.veiculoId&&o.veiculoId!==r.veiculoId?{veiculoId:r.veiculoId}:{}))}
-function erroRota(e){const m=(e&&e.message)||"";return /rotas_veiculo_aberta/.test(m)?"Este veículo já está em outra rota aberta. Fale com a coordenação.":/rotas_check/.test(m)?"O km não pode ser menor que o anterior.":/schema cache|Could not find|does not exist/.test(m)?"Falta rodar o script 26 no Supabase.":/Failed to fetch|NetworkError|network/i.test(m)?"Sem internet. Confira a conexão e toque de novo.":"Não foi possível salvar. "+m}
+function erroRota(e){const m=(e&&e.message)||"";return falta37(e)?falta37(e):/rotas_veiculo_aberta/.test(m)?"Este veículo já está em outra rota aberta. Fale com a coordenação.":/rotas_check/.test(m)?"O km não pode ser menor que o anterior.":/schema cache|Could not find|does not exist/.test(m)?"Falta rodar o script 26 no Supabase.":/Failed to fetch|NetworkError|network/i.test(m)?"Sem internet. Confira a conexão e toque de novo.":"Não foi possível salvar. "+m}
 function renderRota(){
   if(!podeDesenhar())return;
   const arg=S.routeArg||"";const meu=meuEquipeId();

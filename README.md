@@ -679,3 +679,9 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 
 ## Atualização 70 · Funções da segurança
 - Novas funções no cadastro da equipe: Líder de Seg. Externa, Segurança Externa, Líder de Seg. Interna, Seg. Interna, Líder de Bravo e Bravo.
+
+## Atualização 71 · Lançar ordens de meses anteriores
+- A coordenação pode informar horários de até 1 ano atrás (antes eram 7 dias). A equipe de campo continua com o limite de 7 dias.
+- Nova OS (Logística e Traslado), passo "Quando e quem vai?": nova opção **Já foi feita · lançar depois**. Informe saída, fim, km (opcional), motorista e veículo. A OS entra direto como concluída, com o histórico marcado como "Lançada depois pela coordenação", e entra na eficiência do dia em que aconteceu.
+- Segurança: o formulário de saída e retorno da coordenação também aceita datas antigas.
+- Banco: rode `supabase/37_registros_antigos.sql` (a conferência deve dizer OK).
