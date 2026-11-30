@@ -670,3 +670,9 @@ Rode no Supabase o script **36_traslado_seguranca.sql** (pode rodar mais de uma 
 - **Sigilo:** os registros da segurança só aparecem para a coordenação geral e para a própria equipe da segurança. A logística e a frota veem apenas que o veículo está "Em uso por Segurança", sem nome nem horário. O banco garante isso.
 - **Página Segurança (coordenação geral):** saídas, retornos, tempo, km, por pessoa e exportação em CSV.
 - **Cadastros › Equipe:** marque a área **Segurança** ou **Traslado** de cada pessoa. É assim que o celular dela mostra as telas certas.
+
+## Atualização 69 · Registrar saída da segurança pelo computador
+Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
+- Na área **Segurança**, o botão **Registrar saída** abre o formulário: veículo, tipo, equipe, hora e km da saída. Se já voltou, marque "Já voltou" e informe hora e km do retorno no mesmo formulário.
+- Saídas em aberto têm o botão **Registrar retorno** na própria linha.
+- O sistema aceita registros de até 7 dias atrás.

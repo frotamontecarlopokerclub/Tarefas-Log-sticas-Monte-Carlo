@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=68;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=69;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -5685,21 +5685,67 @@ function renderSeg(){if(!podeDesenhar())return;const arg=S.routeArg||"nova",meu=
     try{await salvarRota(r.id,Object.assign({status:"devolvida",kmFim:km,kmDevolucao:km,fimEm:Q.iso,devolvidoEm:Q.iso},Q.manual?{obs:((r.obs||"")+"\nRetorno"+Q.nota).trim()}:{}));S.sg=null;toast("Retorno registrado.");renderSeg()}
     catch(e){console.error(e);b.disabled=false;b.innerHTML=ic("ok","ic lg")+"Registrar retorno";er.textContent=erroRota(e)}}}
 // coordenação geral: registros da segurança
+// coordenação geral registra saída e retorno da segurança pelo computador
+function segFormHTML(){const F=S.segF;if(!F)return "";const dt=(id,v,min)=>`<input id="${id}" type="datetime-local" value="${esc(v||"")}" max="${esc(toInput(nowISO()))}"${min?` min="${esc(min)}"`:""}>`;
+  const km=(id,v,ph)=>`<input id="${id}" class="num" type="number" inputmode="numeric" min="0" value="${esc(v||"")}" placeholder="${esc(ph||"")}">`;
+  if(F.k==="ret"){const r=byId(S.rotas||[],F.rid);if(!r)return "";
+    return `<section class="card fr-form" id="sgForm"><div class="card-h"><h2>Registrar retorno</h2><span class="sub">${esc(nomeVeic(r.veiculoId))} · ${esc(nomeEquipe(r.equipeIds))} · saída ${esc(fDH(r.saidaEm))} com ${esc(fKm(r.kmSaida))}</span></div><div class="card-b">
+      <div class="fr-g"><div class="field"><label for="sgHR">Retorno</label>${dt("sgHR",F.hR,toInput(r.saidaEm))}</div><div class="field"><label for="sgKR">Km no painel no retorno</label>${km("sgKR",F.kmR,"Saída: "+r.kmSaida)}</div></div>
+      <p class="err" id="sgFErr" role="alert"></p><div class="actions"><button class="btn pri" type="button" id="sgFOk">Salvar retorno</button><button class="btn ghost" type="button" id="sgFX">Cancelar</button></div></div></section>`}
+  const colegas=ativos(S.equipe).filter(p=>areasDe(p).includes("seguranca")).sort(sortNome);
+  const vs=ativos(S.veiculos).filter(v=>{const sv=situacaoVeic(v.id);return !(sv&&sv.k==="uso")||v.id===F.vid}).sort(sortNome);
+  return `<section class="card fr-form" id="sgForm"><div class="card-h"><h2>Registrar saída da segurança</h2><span class="sub">Nenhum local é registrado</span></div><div class="card-b">
+    ${colegas.length?"":`<div class="banner warn">Ninguém da equipe tem a área Segurança. Marque em Cadastros › Equipe.</div>`}
+    <div class="fr-g"><div class="field"><label for="sgFV">Veículo</label><select id="sgFV"><option value="">Escolha…</option>${vs.map(v=>`<option value="${esc(v.id)}"${F.vid===v.id?" selected":""}>${esc(v.nome)}${v.placa?" · "+esc(v.placa):""}</option>`).join("")}</select></div>
+      <div class="field"><label for="sgFT">Tipo</label><select id="sgFT">${TIPOS_SEG.map(([t])=>`<option${F.tipo===t?" selected":""}>${esc(t)}</option>`).join("")}</select></div></div>
+    <div class="field" style="margin-top:12px"><span class="lbl">Equipe</span><div class="chips">${colegas.map(p=>`<button type="button" class="chip" data-sgfe="${esc(p.id)}" aria-pressed="${F.eq.includes(p.id)}">${F.eq.includes(p.id)?"✓ ":""}${esc(p.nome)}</button>`).join("")}</div></div>
+    <div class="fr-g" style="margin-top:12px"><div class="field"><label for="sgHS">Saída</label>${dt("sgHS",F.hS)}</div><div class="field"><label for="sgKS">Km no painel na saída</label>${km("sgKS",F.kmS,(()=>{const v=byId(S.veiculos,F.vid);const u=F.vid?ultimoKm(F.vid):null;const k=Math.max(u?u.km:0,Number(v&&v.kmAtual)||0);return k?"Último: "+k:""})())}</div></div>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" id="sgFV2"${F.volta?" checked":""}> Já voltou: registrar o retorno agora</label>
+    ${F.volta?`<div class="fr-g" style="margin-top:12px"><div class="field"><label for="sgHR">Retorno</label>${dt("sgHR",F.hR)}</div><div class="field"><label for="sgKR">Km no painel no retorno</label>${km("sgKR",F.kmR)}</div></div>`:""}
+    <p class="hint" style="margin:10px 0 0">O sistema aceita registros de até 7 dias atrás.</p>
+    <p class="err" id="sgFErr" role="alert"></p><div class="actions"><button class="btn pri" type="button" id="sgFOk">Salvar</button><button class="btn ghost" type="button" id="sgFX">Cancelar</button></div></div></section>`}
+function bindSegForm(){const F=S.segF;if(!F)return;const re=()=>{const y=window.scrollY;renderSegUsos();window.scrollTo(0,y)};
+  const sync=()=>{[["sgHS","hS"],["sgKS","kmS"],["sgHR","hR"],["sgKR","kmR"]].forEach(([id,k])=>{const i=$("#"+id);if(i)F[k]=i.value})};
+  $("#sgFX").onclick=()=>{S.segF=null;re()};
+  const v=$("#sgFV");if(v)v.onchange=()=>{sync();F.vid=v.value;re()};const t=$("#sgFT");if(t)t.onchange=()=>{F.tipo=t.value};
+  $$("[data-sgfe]").forEach(b=>b.onclick=()=>{sync();const id=b.dataset.sgfe;F.eq=F.eq.includes(id)?F.eq.filter(x=>x!==id):F.eq.concat([id]);re()});
+  const v2=$("#sgFV2");if(v2)v2.onchange=()=>{sync();F.volta=v2.checked;if(F.volta&&!F.hR)F.hR=toInput(nowISO());re()};
+  $("#sgFOk").onclick=async()=>{sync();const er=$("#sgFErr");er.textContent="";const agora=Date.now();
+    const hora=(v,nome,min)=>{const iso=fromInput(v);if(!iso)throw new Error("Informe "+nome+".");const tt=T(iso);if(tt>agora+5*60000)throw new Error("O horário d"+(nome.startsWith("a ")?"a ":"o ")+nome.slice(2)+" está no futuro.");if(tt<agora-7*DIA_MS)throw new Error("O sistema não aceita registro com mais de 7 dias.");if(min&&tt<T(min))throw new Error("O retorno ficou antes da saída.");return iso};
+    if(!temAreaOS()){er.textContent="Falta rodar o script 36 no Supabase. Sem ele o registro da segurança não fica protegido.";return}
+    const b=$("#sgFOk");
+    try{
+      if(F.k==="ret"){const r=byId(S.rotas||[],F.rid);const hR=hora(F.hR,"o retorno",r.saidaEm);const kR=kmNum(F.kmR);if(kR==null||isNaN(kR))throw new Error("Informe o km do retorno.");
+        if(kR<Number(r.kmSaida))throw new Error("O km do retorno não pode ser menor que o da saída ("+fKm(r.kmSaida)+").");
+        if(kR-Number(r.kmSaida)>600&&!F.kmOk){F.kmOk=true;throw new Error("Deu "+fKm(kR-Number(r.kmSaida))+". Confira. Se estiver certo, clique em Salvar de novo.")}
+        b.disabled=true;await salvarRota(r.id,{status:"devolvida",kmFim:kR,kmDevolucao:kR,fimEm:hR,devolvidoEm:hR,obs:((r.obs||"")+"\nRetorno registrado por "+(S.meName||"Coordenação")).trim()});S.segF=null;toast("Retorno registrado.");re();return}
+      if(!F.vid)throw new Error("Escolha o veículo.");if(!F.eq.length)throw new Error("Marque quem foi.");
+      const hS=hora(F.hS,"a saída");const kS=kmNum(F.kmS);if(kS==null||isNaN(kS))throw new Error("Informe o km da saída.");
+      let hR=null,kR=null;if(F.volta){hR=hora(F.hR,"o retorno",hS);kR=kmNum(F.kmR);if(kR==null||isNaN(kR))throw new Error("Informe o km do retorno.");if(kR<kS)throw new Error("O km do retorno não pode ser menor que o da saída.");
+        if(kR-kS>600&&!F.kmOk){F.kmOk=true;throw new Error("Deu "+fKm(kR-kS)+". Confira. Se estiver certo, clique em Salvar de novo.")}}
+      b.disabled=true;
+      await salvarRota(null,Object.assign({area:"seguranca",tipoUso:F.tipo,veiculoId:F.vid,equipeIds:F.eq.slice(),status:F.volta?"devolvida":"em_rota",kmSaida:kS,kmInicio:kS,saidaEm:hS,inicioEm:hS,checklist:{},osIds:[],obs:"Registrado por "+(S.meName||"Coordenação")},
+        F.volta?{kmFim:kR,kmDevolucao:kR,fimEm:hR,devolvidoEm:hR}:{}));
+      S.segF=null;toast(F.volta?"Saída e retorno registrados.":"Saída registrada. Registre o retorno quando voltar.");re()}
+    catch(e){b.disabled=false;er.textContent=e&&/rotas_veiculo_aberta|outra rota/i.test(e.message||"")?"Este veículo já está em uso. Escolha outro ou registre o retorno do uso aberto.":(e.message&&!/[a-z]_[a-z]/.test(e.message)?e.message:erroRota(e))}}}
 function renderSegUsos(){
   const per=S.segPer||"30",dias=Number(per),ini=Date.now()-dias*DIA_MS;
   const L=(S.rotas||[]).filter(r=>areaRota(r)==="seguranca"&&r.status!=="cancelada"&&(rotaAberta(r)||T(r.saidaEm)>=ini)).sort((a,b)=>T(b.saidaEm)-T(a.saidaEm));
   const fe=L.filter(r=>!rotaAberta(r)),km=fe.reduce((s2,r)=>s2+(rotaKm(r)||0),0),hs=fe.reduce((s2,r)=>s2+(rotaHoras(r)||0),0),ab=L.filter(rotaAberta);
   const pessoas={};fe.forEach(r=>(r.equipeIds||[]).forEach(id=>{const p=pessoas[id]||(pessoas[id]={id,n:0,h:0,km:0});p.n++;p.h+=rotaHoras(r)||0;p.km+=rotaKm(r)||0}));
   let h=`<div class="head"><div><h1>Segurança</h1><p>Saídas e retornos dos veículos da segurança: equipe, hora e km. Nenhum local é registrado. Só a coordenação geral e a própria segurança veem esta página.</p></div>
-    <div class="act"><button class="btn" type="button" id="sgCsv">Exportar CSV</button></div></div>${banner()}
+    <div class="act"><button class="btn" type="button" id="sgCsv">Exportar CSV</button><button class="btn pri" type="button" id="sgNova">Registrar saída</button></div></div>${banner()}${segFormHTML()}
     ${!temAreaOS()?`<div class="banner warn"><b>Falta rodar o script 36 no Supabase.</b> Sem ele os registros da segurança não ficam protegidos e o celular não deixa registrar.</div>`:""}
     <div class="filters"><div class="field"><label for="sgPer">Período</label><select id="sgPer">${[["7","Últimos 7 dias"],["30","Últimos 30 dias"],["90","Últimos 90 dias"],["365","Último ano"]].map(([k,l])=>`<option value="${k}"${per===k?" selected":""}>${l}</option>`).join("")}</select></div></div>
     <div class="kpis">${kpi("Saídas",fe.length,"",ab.length?plural(ab.length,"em serviço agora","em serviço agora"):"ninguém em serviço agora",ab.length?"":"")}${kpi("Km rodados",fNum(km),"km",fe.length?fNum(km/fe.length,1)+" km por saída":"")}${kpi("Horas em serviço",fNum(hs,1),"h",fe.length?fHrs(hs/fe.length)+" por saída":"")}${kpi("Pessoas",Object.keys(pessoas).length,"","na segurança no período")}</div>
     <section class="card"><div class="card-h"><h2>Saídas</h2><span class="sub">${plural(L.length,"registro")}</span></div><div class="card-b tbl-wrap">${L.length?`<table class="t"><thead><tr><th>Saída</th><th>Retorno</th><th class="r">Tempo</th><th>Veículo</th><th>Equipe</th><th>Tipo</th><th class="r">Km saída</th><th class="r">Km retorno</th><th class="r">Km</th></tr></thead><tbody>
-      ${L.map(r=>{const k=rotaKm(r);return `<tr class="${rotaAberta(r)?"sg-ab":""}"><td class="num">${esc(fDH(r.saidaEm))}</td><td class="num">${rotaAberta(r)?`<b class="run">em serviço</b>`:esc(fDH(r.devolvidoEm||r.fimEm))}</td><td class="r num">${rotaAberta(r)?"—":esc(fHrs(rotaHoras(r)||0))}</td><td>${esc(nomeVeic(r.veiculoId))}</td><td>${esc(nomeEquipe(r.equipeIds))}</td><td>${esc(r.tipoUso||"Segurança")}</td><td class="r num">${fNum(r.kmSaida)}</td><td class="r num">${r.kmDevolucao!=null?fNum(r.kmDevolucao):"—"}</td><td class="r num">${rotaKmSusp(r)?`<span class="km-ac">a conferir</span>`:k!=null?fNum(k):"—"}</td></tr>`}).join("")}</tbody></table>`:`<p class="fr-none">Nenhuma saída da segurança no período.</p>`}</div></section>
+      ${L.map(r=>{const k=rotaKm(r);return `<tr class="${rotaAberta(r)?"sg-ab":""}"><td class="num">${esc(fDH(r.saidaEm))}</td><td class="num">${rotaAberta(r)?`<b class="run">em serviço</b>`:esc(fDH(r.devolvidoEm||r.fimEm))}</td><td class="r num">${rotaAberta(r)?"—":esc(fHrs(rotaHoras(r)||0))}</td><td>${esc(nomeVeic(r.veiculoId))}</td><td>${esc(nomeEquipe(r.equipeIds))}</td><td>${esc(r.tipoUso||"Segurança")}</td><td class="r num">${fNum(r.kmSaida)}</td><td class="r num">${r.kmDevolucao!=null?fNum(r.kmDevolucao):"—"}</td><td class="r num">${rotaKmSusp(r)?`<span class="km-ac">a conferir</span>`:k!=null?fNum(k):"—"}${rotaAberta(r)?` <button class="btn sm pri" type="button" data-sgret="${esc(r.id)}">Registrar retorno</button>`:""}</td></tr>`}).join("")}</tbody></table>`:`<p class="fr-none">Nenhuma saída da segurança no período.</p>`}</div></section>
     ${Object.keys(pessoas).length?`<section class="card"><div class="card-h"><h2>Por pessoa</h2></div><div class="card-b tbl-wrap"><table class="t"><thead><tr><th>Pessoa</th><th class="r">Saídas</th><th class="r">Horas</th><th class="r">Km</th></tr></thead><tbody>${Object.values(pessoas).sort((a,b)=>b.h-a.h).map(p=>`<tr><td>${esc((byId(S.equipe,p.id)||{}).nome||"—")}</td><td class="r num">${p.n}</td><td class="r num">${fNum(p.h,1)}</td><td class="r num">${fNum(p.km)}</td></tr>`).join("")}</tbody></table></div></section>`:""}`;
   app.innerHTML=h;
   $("#sgPer").onchange=e=>{S.segPer=e.target.value;renderSegUsos()};
+  $("#sgNova").onclick=()=>{S.segF={k:"nova",vid:"",eq:[],tipo:"Segurança",hS:toInput(nowISO()),kmS:"",volta:false,hR:"",kmR:""};renderSegUsos();setTimeout(()=>{const f=$("#sgForm");if(f)f.scrollIntoView({block:"start"})},30)};
+  $$("[data-sgret]").forEach(b=>b.onclick=()=>{S.segF={k:"ret",rid:b.dataset.sgret,hR:toInput(nowISO()),kmR:""};renderSegUsos();setTimeout(()=>{const f=$("#sgForm");if(f)f.scrollIntoView({block:"start"})},30)});
+  bindSegForm();
   $("#sgCsv").onclick=()=>baixarCSV("seguranca.csv",[["Saída","Retorno","Horas","Veículo","Equipe","Tipo","Km saída","Km retorno","Km"]].concat(L.map(r=>[fDH(r.saidaEm),rotaAberta(r)?"em serviço":fDH(r.devolvidoEm||r.fimEm),rotaAberta(r)?"":String(Math.round((rotaHoras(r)||0)*10)/10).replace(".",","),nomeVeic(r.veiculoId),nomeEquipe(r.equipeIds),r.tipoUso||"Segurança",r.kmSaida,r.kmDevolucao!=null?r.kmDevolucao:"",rotaKm(r)!=null?rotaKm(r):""])))}
 function baixarCSV(nome,rows){const q=v=>{v=v==null?"":String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const csv="﻿"+rows.map(r=>r.map(q).join(";")).join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
