@@ -728,3 +728,10 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - A tela de "OS concluída" mostra "Devolver o veículo" mesmo quando a OS não ficou ligada ao uso.
 - Corrigido: editar uma OS de Traslado estando na área Logística (ou o contrário) podia tentar criar a OS de novo.
 - Quando o veículo ainda tem um uso aberto de outro dia, a mensagem explica e pede para a coordenação registrar a devolução em Rotas › Arrumar.
+
+## Atualização 80 · Relatório em PDF mais enxuto e organizado
+- Relatório mais compacto (cerca de metade das páginas), com letras, cards e gráficos menores, sem perder a leitura.
+- Blocos organizados por assunto, cada grupo com uma faixa de abertura (Ordens, Prazos e tempos, Custos e eficiência, Equipe, Veículos). Os cards de meia largura ficam em pares; a lista das ordens vai sempre no fim.
+- Nenhum card é cortado entre uma folha e outra (inclusive no iPhone).
+- Capa corrigida: o enfeite não cobre mais o título, e títulos longos quebram linha.
+- No celular e no tablet, "Gerar PDF" abre o relatório numa aba própria, com o botão "Salvar PDF / Imprimir".

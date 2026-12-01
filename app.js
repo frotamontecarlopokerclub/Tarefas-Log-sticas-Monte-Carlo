@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=79;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=80;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -2161,7 +2161,7 @@ const rpCorte=(s,n)=>{s=String(s||"");return s.length>n?s.slice(0,n-1)+"…":s};
 function rpNice(m){if(!(m>0))return 1;const p=Math.pow(10,Math.floor(Math.log10(m)));const f=m/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
 // barras horizontais: rows [{n,v,lab,c}]
 function rpHBar(rows,o){o=o||{};rows=rows.filter(r=>r.v>0).slice(0,o.max||10);if(!rows.length)return `<p class="vz">Sem dados no período.</p>`;
-  const W=o.W||640,meio=W<500,lw=o.lw||(meio?118:190),vw=o.vw?(meio?Math.min(o.vw,96):o.vw):(meio?64:96),rh=28,bh=16,H=rows.length*rh+6,mx=Math.max(...rows.map(r=>r.v)),bw=W-lw-vw-12,cor=o.c||"#A8322A";
+  const W=o.W&&!RP_CHEIO?o.W:640,meio=W<500,lw=o.lw||(meio?118:190),vw=o.vw?(meio?Math.min(o.vw,96):o.vw):(meio?64:96),rh=meio?24:22,bh=meio?13:12,H=rows.length*rh+6,mx=Math.max(...rows.map(r=>r.v)),bw=W-lw-vw-12,cor=o.c||"#A8322A";
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${rpE(o.t||"Gráfico de barras")}">${rows.map((r,i)=>{const y=i*rh+4,w=Math.max(3,r.v/mx*bw);
     return `<g><title>${rpE(r.n)}: ${rpE(r.lab||r.v)}</title><text x="${lw-10}" y="${y+bh-3}" text-anchor="end" class="tl">${rpE(rpCorte(r.n,meio?17:30))}</text>
     <rect x="${lw}" y="${y}" width="${bw}" height="${bh}" rx="4" fill="#F3EFEA"/><rect x="${lw}" y="${y}" width="${w}" height="${bh}" rx="4" fill="${r.c||cor}"/>
@@ -2172,11 +2172,11 @@ function rpDonut(parts,o){o=o||{};parts=parts.filter(p=>p.v>0);const tot=parts.r
   const arcs=parts.map(p=>{const a0=ang,da=p.v/tot*Math.PI*2;ang+=da;if(parts.length===1)return `<g><title>${rpE(p.n)}: 100%</title><circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${p.c}" stroke-width="${R-r}"/></g>`;
     const s=a0+gap/2,e=a0+da-gap/2;if(e<=s)return "";const big=e-s>Math.PI?1:0,P=(rr,t)=>`${(cx+rr*Math.cos(t)).toFixed(2)} ${(cy+rr*Math.sin(t)).toFixed(2)}`;
     return `<path d="M${P(R,s)}A${R} ${R} 0 ${big} 1 ${P(R,e)}L${P(r,e)}A${r} ${r} 0 ${big} 0 ${P(r,s)}Z" fill="${p.c}"><title>${rpE(p.n)}: ${Math.round(p.v/tot*100)}%</title></path>`}).join("");
-  return `<div class="dn"><svg viewBox="0 0 180 180" width="170" height="170" role="img" aria-label="${rpE(o.t||"Gráfico de rosca")}">${arcs}<text x="${cx}" y="${cy-2}" text-anchor="middle" class="dv">${rpE(o.centro!=null?o.centro:fNum(tot))}</text><text x="${cx}" y="${cy+16}" text-anchor="middle" class="dl">${rpE(o.sub||"total")}</text></svg>
+  return `<div class="dn"><svg viewBox="0 0 180 180" width="118" height="118" role="img" aria-label="${rpE(o.t||"Gráfico de rosca")}">${arcs}<text x="${cx}" y="${cy-2}" text-anchor="middle" class="dv">${rpE(o.centro!=null?o.centro:fNum(tot))}</text><text x="${cx}" y="${cy+16}" text-anchor="middle" class="dl">${rpE(o.sub||"total")}</text></svg>
     <ul class="lg">${parts.map(p=>`<li><i style="background:${p.c}"></i><span>${rpE(p.n)}</span><b>${rpE(o.fmt?o.fmt(p.v):fNum(p.v))}</b><small>${Math.round(p.v/tot*100)}%</small></li>`).join("")}</ul></div>`}
 // colunas (empilhadas por série): cats [rótulos], series [{n,c,v:[]}]
 function rpCols(cats,series,o){o=o||{};const tot=cats.map((_,i)=>series.reduce((s,x)=>s+(x.v[i]||0),0));const mx=Math.max(0,...tot);if(!mx)return `<p class="vz">Sem dados no período.</p>`;
-  const W=640,H=200,l=46,rt=8,tp=10,bt=28,pw=W-l-rt,ph=H-tp-bt,top=rpNice(mx),n=cats.length,bw=Math.max(3,Math.min(34,pw/n*0.62)),step=pw/n,fmt=o.fmt||(v=>fNum(v));
+  const W=640,H=165,l=46,rt=8,tp=10,bt=24,pw=W-l-rt,ph=H-tp-bt,top=rpNice(mx),n=cats.length,bw=Math.max(3,Math.min(34,pw/n*0.62)),step=pw/n,fmt=o.fmt||(v=>fNum(v));
   const ticks=[0,top/2,top];const lstep=Math.ceil(n/(o.maxLab||12));
   let g=ticks.map(t=>{const y=tp+ph-t/top*ph;return `<line x1="${l}" x2="${W-rt}" y1="${y}" y2="${y}" stroke="#E6E0DA" stroke-width="1"/><text x="${l-6}" y="${y+4}" text-anchor="end" class="ta">${rpE(o.eixo?o.eixo(t):fNum(t))}</text>`}).join("");
   g+=cats.map((c,i)=>{const x=l+i*step+(step-bw)/2;let y=tp+ph;const segs=series.map(s=>{const v=s.v[i]||0;if(!v)return "";const h=v/top*ph;y-=h;return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,h-(series.length>1?1.5:0)).toFixed(1)}" rx="${series.length>1?1.5:4}" fill="${s.c}"/>`}).join("");
@@ -2184,7 +2184,8 @@ function rpCols(cats,series,o){o=o||{};const tot=cats.map((_,i)=>series.reduce((
   const lg=series.length>1?`<ul class="lg in">${series.filter(s=>s.v.some(Boolean)).map(s=>`<li><i style="background:${s.c}"></i><span>${rpE(s.n)}</span></li>`).join("")}</ul>`:"";
   return lg+`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${rpE(o.t||"Gráfico de colunas")}">${g}<line x1="${l}" x2="${W-rt}" y1="${tp+ph}" y2="${tp+ph}" stroke="#B7B7B7"/></svg>`}
 function rpKpis(L){return `<div class="kp">${L.map(([n,v,s])=>`<div><small>${rpE(n)}</small><b>${v}</b>${s?`<span>${rpE(s)}</span>`:""}</div>`).join("")}</div>`}
-const rpCard=(t,sub,body,larg,quebra)=>`<section class="cd${larg?" lg2":""}${quebra?" qb":""}"><h2>${rpE(t)}</h2>${sub?`<p class="sb">${rpE(sub)}</p>`:""}${body}</section>`;
+let RP_CHEIO=false;// v80: card de meia largura que sobrou sozinho é desenhado na largura inteira
+const rpCard=(t,sub,body,larg,quebra)=>`<section class="cd${larg||RP_CHEIO?" lg2":""}${quebra?" qb":""}"><h2>${rpE(t)}</h2>${sub?`<p class="sb">${rpE(sub)}</p>`:""}${body}</section>`;
 const rpTab=(cab,linhas,dir)=>`<table><thead><tr>${cab.map((c,i)=>`<th${(dir||[]).includes(i)?' class="r"':""}>${rpE(c)}</th>`).join("")}</tr></thead><tbody>${linhas.map(l=>`<tr>${l.map((c,i)=>`<td${(dir||[]).includes(i)?' class="r"':""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 function rpBaldes(a,b){const dias=Math.round((b-a)/DIA_MS);const B=[];
   if(dias<=35){for(let t=a;t<b;t+=DIA_MS){const d=new Date(t);B.push({a:t,b:t+DIA_MS,n:pad(d.getDate())+"/"+pad(d.getMonth()+1)})}return {B,un:"dia"}}
@@ -2246,33 +2247,46 @@ function rpBlocos(c,P){const ars=c.areas,A=ars.map(k=>Object.assign({id:k},RP_AR
 function rpDocHTML(c,P){const B=rpBlocos(c,P);const sk=rpSecOk().map(s=>s[0]);const secs=sk.filter(k=>c.secs.includes(k)&&B[k]);
   let tit=(c.tit||"").trim()||"Relatório de Facilities";const w=tit.split(" ");const tH=w.length>1?rpE(w.slice(0,-1).join(" "))+` <em>${rpE(w[w.length-1])}</em>`:`<em>${rpE(tit)}</em>`;
   const ars=c.areas.map(a=>RP_AREAS[a].n);
-  let corpo="";try{corpo=secs.map(k=>B[k]()).join("")}catch(e){console.error(e);corpo=`<p class="vz">Não foi possível montar um dos blocos: ${rpE(e.message)}</p>`}
+  // v80: blocos por grupo, com uma faixa de abertura; dentro do grupo, resumos primeiro e os cards de meia largura em pares
+  let corpo="";try{const SEC=Object.fromEntries(RP_SEC.map(x=>[x[0],x]));const TOPO=["resumo","quadro","custoKpi"];
+    RP_GRUPOS.forEach(g=>{const ks=secs.filter(k=>SEC[k][1]===g&&k!=="lista");if(!ks.length)return;const H=ks.map(k=>({k,h:B[k]()}));
+      const top=H.filter(x=>TOPO.includes(x.k)),meio=H.filter(x=>!TOPO.includes(x.k)&&!/class="cd lg2/.test(x.h)),cheio=H.filter(x=>!TOPO.includes(x.k)&&/class="cd lg2/.test(x.h));
+      // meia largura sobrando sozinha vira largura inteira
+      if(meio.length%2===1){const u=meio.pop();RP_CHEIO=true;try{cheio.unshift({k:u.k,h:B[u.k]()})}finally{RP_CHEIO=false}}
+      corpo+=`<div class="gh"><span>${rpE(g)}</span></div>`+top.concat(meio,cheio).map(x=>x.h).join("")});
+    if(secs.includes("lista"))corpo+=`<div class="gh"><span>Lista das ordens</span></div>`+B.lista()}
+  catch(e){console.error(e);corpo=`<p class="vz">Não foi possível montar um dos blocos: ${rpE(e.message)}</p>`}
   const obs=(c.obs||"").trim();
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${rpE(tit)} · ${rpE(P.txt)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
 <style>@page{size:A4;margin:11mm}*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;background:#F7F7F7;font-family:Montserrat,Arial,sans-serif;color:#140C0B;font-size:10pt}
+body{margin:0;background:#F7F7F7;font-family:Montserrat,Arial,sans-serif;color:#140C0B;font-size:8.6pt}
 .pg{max-width:820px;margin:0 auto;padding:16px}
-.cv{background:radial-gradient(120% 140% at 92% 0%,#5C0F08 0%,#420804 38%,#2A0303 70%,#1C0C0B 100%);color:#fff;border-radius:14px;padding:26px 26px 22px;position:relative;overflow:hidden}
-.cv:after{content:"";position:absolute;right:-30px;top:-30px;width:260px;height:160px;background:repeating-linear-gradient(135deg,rgba(199,147,45,.16) 0 1px,transparent 1px 22px);pointer-events:none}
-.cv h1{margin:0;font-size:24pt;font-weight:800;line-height:1.1;letter-spacing:-.01em}.cv h1 em{font-style:normal;color:#E0B230}
-.cv p{margin:8px 0 0;color:#E1D5BB;font-size:10.5pt;font-weight:500}
-.gr{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-.cd{background:#fff;border:1px solid #E6E0DA;border-radius:12px;padding:14px 16px;break-inside:avoid;page-break-inside:avoid;min-width:0}.cd.lg2{grid-column:1/-1}.cd.qb{break-inside:auto;page-break-inside:auto}td:first-child b{white-space:nowrap}
-.cd h2{margin:0;font-size:12pt;font-weight:700;color:#420804}.cd .sb{margin:2px 0 10px;color:#525252;font-size:8.5pt}
-.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:4px 0 8px}.kp div{border:1px solid #EDE7E1;border-radius:10px;padding:9px 11px;background:#FCFAF7}
-.kp small{display:block;color:#525252;font-size:8pt;font-weight:600}.kp b{display:block;font-size:17pt;font-weight:800;color:#140C0B;margin-top:2px;line-height:1.15;white-space:nowrap;overflow:hidden}.kp div{min-width:0}.kp span{display:block;color:#6B6360;font-size:7.5pt;margin-top:2px}
-table{width:100%;border-collapse:collapse;font-size:8.6pt;margin-top:4px}th{text-align:left;color:#525252;font-weight:600;border-bottom:1.5px solid #D9D1C9;padding:5px 6px}td{border-bottom:1px solid #EFEAE5;padding:5px 6px;vertical-align:top}
+.cv{background:radial-gradient(120% 140% at 92% 0%,#5C0F08 0%,#420804 38%,#2A0303 70%,#1C0C0B 100%);color:#fff;border-radius:12px;padding:18px 20px 16px;position:relative;overflow:hidden}
+.cv .dg{position:absolute;right:0;top:0;width:240px;height:130px;z-index:0;pointer-events:none}
+.cv h1,.cv p{position:relative;z-index:1}
+.cv h1{margin:0;font-size:19pt;font-weight:800;line-height:1.15;letter-spacing:-.01em;overflow-wrap:anywhere;max-width:100%}.cv h1 em{font-style:normal;color:#E0B230}
+.cv p{margin:6px 0 0;color:#E1D5BB;font-size:9pt;font-weight:500}
+.gh{grid-column:1/-1;margin:6px 0 0;padding:6px 12px;border-radius:8px;background:linear-gradient(90deg,#420804,#5C0F08 60%,#2A0303);color:#fff;font-weight:700;font-size:10pt;break-after:avoid;page-break-after:avoid}
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cd{background:#fff;border:1px solid #E6E0DA;border-radius:10px;padding:10px 12px;break-inside:avoid;page-break-inside:avoid;min-width:0}.cd.lg2{grid-column:1/-1}.cd.qb{break-inside:auto;page-break-inside:auto}td:first-child b{white-space:nowrap}
+.cd h2{margin:0;font-size:10.5pt;font-weight:700;color:#420804}.cd .sb{margin:1px 0 7px;color:#525252;font-size:7.5pt}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;margin:2px 0 6px}.kp div{border:1px solid #EDE7E1;border-radius:8px;padding:6px 8px;background:#FCFAF7}
+.kp small{display:block;color:#525252;font-size:7pt;font-weight:600}.kp b{display:block;font-size:13.5pt;font-weight:800;color:#140C0B;margin-top:2px;line-height:1.15;white-space:nowrap;overflow:hidden}.kp div{min-width:0}.kp span{display:block;color:#6B6360;font-size:6.6pt;margin-top:1px}
+table{width:100%;border-collapse:collapse;font-size:7.6pt;margin-top:2px}th{text-align:left;color:#525252;font-weight:600;border-bottom:1.5px solid #D9D1C9;padding:3px 5px}td{border-bottom:1px solid #EFEAE5;padding:3px 5px;vertical-align:top}
 .r{text-align:right;font-variant-numeric:tabular-nums}tr{break-inside:avoid}.sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:0}
 svg text{font-family:Montserrat,Arial,sans-serif}.tl{font-size:11px;fill:#3A3230;font-weight:500}.tv{font-size:11px;fill:#140C0B;font-weight:700}.ta{font-size:10px;fill:#6B6360}
 .dv{font-size:19px;font-weight:800;fill:#140C0B}.dl{font-size:10px;fill:#6B6360}
-.dn{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.lg{list-style:none;margin:0;padding:0;flex:1;min-width:170px}.lg li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #F1ECE7;font-size:9pt}
-.lg i{width:10px;height:10px;border-radius:3px;flex:none}.lg span{flex:1}.lg small{color:#6B6360;width:34px;text-align:right}.lg.in{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:6px}.lg.in li{border:0;padding:0;flex:none}
+.dn{display:flex;align-items:center;gap:10px}.dn svg{flex:none}.lg{list-style:none;margin:0;padding:0;flex:1;min-width:0}.lg li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid #F1ECE7;font-size:7.8pt}
+.lg i{width:10px;height:10px;border-radius:3px;flex:none}.lg span{flex:1}.lg small{color:#6B6360;width:28px;text-align:right}.lg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg.in{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:6px}.lg.in li{border:0;padding:0;flex:none}
 .vz{color:#6B6360;margin:6px 0}.ob p{margin:0 0 6px;line-height:1.5}
-@media print{body{background:#fff}.pg{padding:0;max-width:none}.cd{border-color:#E3DCD5}}
-@media (max-width:620px){.gr{grid-template-columns:1fr}.cv h1{font-size:19pt}}
+@media print{body{background:#fff}.pg{padding:0;max-width:none}.cd{border-color:#E3DCD5}
+  .gr{display:block;font-size:0;margin:8px -4px 0}.gr>.cd{display:inline-block;vertical-align:top;width:calc(50% - 8px);margin:0 4px 8px;font-size:10pt}
+  .gr>.cd.lg2{width:calc(100% - 8px)}.gr>.cd.qb{display:block}.cv{break-inside:avoid}.gr>.gh{display:block;margin:4px 4px 8px;font-size:10pt}}
+td:first-child{white-space:nowrap}
+@media screen and (max-width:620px){.gr{grid-template-columns:1fr}.cv h1{font-size:17pt}}
 </style></head><body><div class="pg">
-<header class="cv"><h1>${tH}</h1><p>${rpE(P.txt)} · ${rpE(ars.join(", "))}<br>Gerado em ${rpE(fDH(nowISO()))}${S.meName?" por "+rpE(S.meName):""}</p></header>
+<header class="cv"><svg class="dg" viewBox="0 0 240 130" aria-hidden="true">${[0,1,2,3,4,5,6,7,8].map(i=>`<line x1="${60+i*24}" y1="0" x2="${190+i*24}" y2="130" stroke="#C7932D" stroke-opacity=".22" stroke-width="1"/>`).join("")}</svg><h1>${tH}</h1><p>${rpE(P.txt)} · ${rpE(ars.join(", "))}<br>Gerado em ${rpE(fDH(nowISO()))}${S.meName?" por "+rpE(S.meName):""}</p></header>
 <div class="gr">${corpo||`<section class="cd lg2"><p class="vz">Escolha pelo menos um bloco para o relatório.</p></section>`}
 ${obs?rpCard("Observações","",`<div class="ob">${obs.split(/\n+/).map(p=>`<p>${rpE(p)}</p>`).join("")}</div>`,true):""}</div>
 <script>/* encolhe o número até caber no card */
@@ -2309,7 +2323,13 @@ function renderRelPdf(){const c=rpCfg();const ok=rpAreasOk(),secs=rpSecOk();
   $$("[data-rps]").forEach(b=>b.onclick=()=>{const k=b.dataset.rps;S.rp.secs=S.rp.secs.includes(k)?S.rp.secs.filter(x=>x!==k):S.rp.secs.concat(k);b.setAttribute("aria-pressed",S.rp.secs.includes(k));
     const f=b.closest(".field"),op=f&&f.querySelector("label .opc");if(op){const all=[...f.querySelectorAll("[data-rps]")];op.textContent=all.filter(x=>x.getAttribute("aria-pressed")==="true").length+" de "+all.length}prev()});
   $("#rpMod").onchange=e=>{const v=e.target.value;if(!v)return;const sk=rpSecOk().map(s=>s[0]);S.rp.secs=v==="nada"?[]:v==="completo"?sk:RP_MODELOS[v][1].filter(k=>sk.includes(k));reRender()};
-  $("#rpPdf").onclick=()=>{const fr=$("#rpFr");const go=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){toast("Não foi possível abrir a impressão. Tente de novo.")}};
+  $("#rpPdf").onclick=()=>{
+    // v80: no celular/tablet (Safari do iPhone) o relatório abre numa aba só dele para imprimir: a impressão de dentro da tela saía cortada
+    const movel=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+    if(movel){const html=rpDocHTML(S.rp,rpPeriodo(S.rp)).replace('<div class="pg">','<div class="nop" style="position:sticky;top:0;z-index:5;background:#2A0303;padding:10px 14px;display:flex;gap:10px;justify-content:space-between;align-items:center"><button onclick="window.print()" style="font:700 15px Montserrat,Arial;background:#E0B230;color:#2A0303;border:0;border-radius:10px;padding:11px 16px">Salvar PDF / Imprimir</button><button onclick="window.close()" style="font:600 14px Montserrat,Arial;background:none;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:10px;padding:10px 14px">Fechar</button></div><div class="pg">')
+        .replace("</style>","@media print{.nop{display:none!important}}</style>").replace("</body>",'<script>window.addEventListener("load",function(){var go=function(){setTimeout(function(){window.print()},400)};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go()});<\/script></body>');
+      const w=window.open("","_blank");if(w){w.document.open();w.document.write(html);w.document.close();return}}
+    const fr=$("#rpFr");const go=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){toast("Não foi possível abrir a impressão. Tente de novo.")}};
     try{const d=fr.contentDocument;if(d&&d.fonts&&d.fonts.ready)d.fonts.ready.then(()=>setTimeout(go,150));else go()}catch(e){go()}};
   prev();
 }
