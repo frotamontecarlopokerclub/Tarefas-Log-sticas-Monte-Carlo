@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=81;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=82;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -3510,7 +3510,7 @@ const tituloMs=x=>x.k==="log"?paradasDe(x.o).map(nomeP).join(" → "):tituloM(x.
 const subMs=x=>x.k==="log"?((ehCliente(x.o)?"Cliente: "+((x.o.itens||[])[0]||{}).desc:itensResumo(x.o))+(x.o.veiculoId?" · "+nomeVeic(x.o.veiculoId):"")):ondeM(x.o);
 function estadoMs(x){const o=x.o;
   if(o.status==="agendada"&&!cienteEm(o))return {cls:"new",txt:"Nova · confirme que está ciente",acao:"Ver e confirmar"};
-  if(x.k==="log"){if(voltando(o))return {cls:"run",txt:"Entregue · volte para "+baseNome(baseDe(o)),acao:o.rotaId?"Ver a rota":"Registrar chegada na base"};
+  if(x.k==="log"){if(voltando2(o))return {cls:"run",txt:"Voltando para "+nomeBaseVolta(o),acao:"Cheguei · concluir"};if(voltando(o))return {cls:"run",txt:"Entregue · volte para "+baseNome(baseDe(o)),acao:o.rotaId?"Ver a rota":"Registrar chegada na base"};
     if(o.status==="em_rota"){const ps=paradasDe(o),nx=proximaParada(o);return {cls:"run",txt:"Em andamento",acao:nx>=0?"Continuar · parada "+(nx+1)+" de "+ps.length:"Continuar · entrega final"}}
     return {cls:"wait",txt:o.status==="registrada"?"Aguardando confirmação":"Programada",acao:"Começar missão"}}
   if(o.status==="em_execucao")return {cls:"run",txt:"Em andamento",acao:"Continuar serviço"};
@@ -3608,7 +3608,12 @@ function renderMissao(){
     const tr=ehTraslado(o);const itens=(o.itens||[]).length?`<div class="ms-box"><span class="ms-lbl">${tr?"Passageiros · "+paxDe(o):"O que levar"}</span><ul class="ms-itens">${o.itens.map(i=>`<li><b class="num">${esc(i.qtd===""||i.qtd==null?"":String(i.qtd).replace(".",","))} ${esc(i.un||"")}</b> ${esc(i.desc||"")}</li>`).join("")}</ul></div>`:"";
     const obs=o.observacoes?`<div class="ms-box warn"><span class="ms-lbl">Atenção</span>${esc(o.observacoes)}</div>`:"";
     const mr0=minhaRota();
-    if(voltando(o)){
+    if(voltando2(o)){const u=o.veiculoId?ultimoKm(o.veiculoId,null):null;const kE=o.conclusao&&o.conclusao.kmEntrega;if(A.km==null)A.km="";horaAuto(A,o.entregueEm);
+      h+=`<h1 class="ms-h">Voltando para ${esc(nomeBaseVolta(o))}</h1><div class="ms-box"><span class="ms-lbl">${tr?"Desembarque feito":"Entrega feita"}</span><b>${esc(fHora(o.entregueEm))}</b>${kE!=null?` · ${esc(fKm(kE))}`:""}<p style="margin:6px 0 0;color:var(--mute)">A OS termina quando você chegar. O km e o tempo da volta entram nesta OS.</p></div>
+        ${o.veiculoId||o.kmInicial!=null?`<div class="ms-box"><label class="ms-lbl" for="msKm">Km no painel na chegada</label><input class="ms-in big num" id="msKm" type="number" inputmode="numeric" value="${esc(A.km||"")}" placeholder="${kE!=null?"Desembarque: "+kE:"Ex.: 124360"}"></div>`:""}
+        ${horaHTML(A,"Quando chegou?",o.entregueEm)}<p class="err" id="msErr" role="alert"></p><button class="ms-cta" id="msBase" type="button">${ic("ok","ic lg")}Cheguei · concluir a OS</button>
+        <p class="ms-sub" style="margin-top:12px">Vai direto para outra OS? É só começar a próxima: esta termina sozinha com o km de lá.</p>`}
+    else if(voltando(o)){
       h+=`<h1 class="ms-h">${tr?"Desembarque feito":"Entrega feita"}</h1><div class="ms-box"><p style="margin:0">Registrada às ${esc(fHora(o.entregueEm||ultimoFeito(o)))}. Agora a OS termina na entrega: toque para concluir. O km fica na devolução do veículo.</p></div>
         <p class="err" id="msErr" role="alert"></p><button class="ms-cta" id="msLeg" type="button">${ic("ok","ic lg")}Concluir a OS</button>`}
     else if(o.status==="agendada"&&rotaVelha(mr0)){const mr=mr0;
@@ -3650,7 +3655,8 @@ function renderMissao(){
         ${comKm?`<div class="ms-box"><label class="ms-lbl" for="msKm">Km no painel na chegada</label><input class="ms-in big num" id="msKm" type="number" inputmode="numeric" value="${esc(A.km||"")}" placeholder="${o.kmInicial!=null?"Começo: "+o.kmInicial:"Ex.: 124360"}"></div>`:""}
         <details class="ms-more"${A.obs?" open":""}><summary>${tr?"Teve algum problema? (atraso, alguém faltou)":"Teve algum problema? (avaria, falta)"}</summary><textarea class="ms-in" id="msObs" rows="3" placeholder="${tr?"Ex.: um funcionário não estava no ponto":"Ex.: faltou 1 caixa; embalagem avariada"}">${esc(A.obs||"")}</textarea>${tr?"":`<p class="ms-sub">Com problema relatado, a foto passa a ser obrigatória.</p>`}</details>
         ${horaHTML(A,tr?"Quando desembarcaram?":"Quando entregou?",o.iniciadoEm)}
-        <p class="err" id="msErr" role="alert"></p><button class="ms-cta" id="msOk" type="button"${A.busy?" disabled":""}>${ic("ok","ic lg")}${tr?"Finalizar traslado":"Concluir a OS"}</button>`;
+        ${comKm?(()=>{if(A.dep==null)A.dep="volta";return `<div class="ms-box"><label class="ms-lbl" for="msDep">E depois?</label><select class="ms-in" id="msDep"><option value="volta"${A.dep==="volta"?" selected":""}>Voltar para ${esc(nomeBaseVolta(o))} (a volta entra nesta OS)</option><option value="fim"${A.dep==="fim"?" selected":""}>Terminar aqui (vou seguir para outra OS)</option></select></div>`})():""}
+        <p class="err" id="msErr" role="alert"></p><button class="ms-cta" id="msOk" type="button"${A.busy?" disabled":""}>${ic("ok","ic lg")}${comKm&&A.dep==="volta"?(tr?"Confirmar desembarque":"Confirmar entrega"):(tr?"Finalizar traslado":"Concluir a OS")}</button>`;
     }
   } else {
     const eq=o.equipamentoId?byId(S.equipamentos,o.equipamentoId):null;
@@ -3715,6 +3721,17 @@ function bindMissao(x){
     mi.disabled=true;mi.textContent="Salvando…";
     try{await iniciarOSUso(r,o,km,Q);S.ms=null;toast("OS começada. Bom trabalho!");renderMissao()}
     catch(e){console.error(e);mi.disabled=false;mi.innerHTML=ic("van","ic lg")+"Começar a OS";err.textContent=/só registra a execução/i.test(e.message||"")?"Falta rodar o script 35 no Supabase (trocar o veículo da OS).":msgErroCampo(e)}};
+  const dp=$("#msDep");if(dp)dp.onchange=()=>{syncMs();A.dep=dp.value;redrawMs()};
+  const mb=$("#msBase");if(mb)mb.onclick=async()=>{syncMs();err.textContent="";const kE=o.conclusao&&o.conclusao.kmEntrega;let km=null;
+    if($("#msKm")){km=kmNum(A.km);if(km==null){err.textContent="Informe o km do painel na chegada.";return}if(isNaN(km)){err.textContent="Km inválido.";return}
+      const piso=kE!=null?kE:o.kmInicial;if(piso!=null&&km<piso){err.textContent="O km da chegada ("+fKm(km)+") não pode ser menor que o "+(kE!=null?"do desembarque/entrega":"do começo")+" ("+fKm(piso)+").";return}
+      if(kE!=null&&km-kE>400&&!A.kmOk){A.kmOk=true;err.textContent="Deu "+fKm(km-kE)+" só na volta. Confira o painel. Se estiver certo, toque de novo.";return}}
+    let Q;try{Q=horaISO(A,o.entregueEm)}catch(e){err.textContent=e.message;return}
+    mb.disabled=true;mb.textContent="Salvando…";
+    try{await saveOS(o.id,{status:"concluida",concluidoEm:Q.iso,retornoEm:Q.iso,kmFinal:km,atualizadoEm:nowISO(),historico:hist(o,"concluida","Chegou em "+nomeBaseVolta(o)+(km!=null?" · "+fKm(km):"")+", OS concluída (app de campo)"+Q.nota)});
+      const kmOS=km!=null&&o.kmInicial!=null?km-o.kmInicial:null;const r=o.rotaId?byId(S.rotas||[],o.rotaId):null;
+      S.ms={key:"fim",id:o.id,fim:"OS concluída",sub:kmOS!=null?fKm(kmOS)+" nesta OS, com a volta. A coordenação já está vendo.":"",rota:r&&rotaAberta(r)?r.id:(minhaRota()||{}).id||null,fotos:[],sig:[]};renderMissao()}
+    catch(e){console.error(e);mb.disabled=false;mb.innerHTML=ic("ok","ic lg")+"Cheguei · concluir a OS";err.textContent=msgErroCampo(e)}};
   const lg=$("#msLeg");if(lg)lg.onclick=async()=>{lg.disabled=true;const q=o.entregueEm||ultimoFeito(o)||nowISO();
     try{await saveOS(o.id,{status:"concluida",concluidoEm:q,atualizadoEm:nowISO(),historico:hist(o,"concluida","Concluída na entrega (app de campo)")});S.ms={key:"fim",id:o.id,fim:"OS concluída",rota:o.rotaId||(minhaRota()||{}).id||null,fotos:[],sig:[]};renderMissao()}
     catch(e){lg.disabled=false;err.textContent=msgErroCampo(e)}};
@@ -3756,6 +3773,10 @@ function bindMissao(x){
         ps.forEach((p,i)=>{if(p.status!=="feita"||i===li)Object.assign(p,{status:"feita",feitoEm:i===li?now:(p.feitoEm||now)})});
         if(ps[li])Object.assign(ps[li],{fotos:tr?[]:A.fotos,assinatura,pessoa:rec,obs:(A.obs||"").trim()},pax!=null?{pessoas:pax}:{});
         const pn=pax!=null?" · "+plural(pax,"pessoa","pessoas"):"";const f2=fluxo2(o);
+        if(comKm&&A.dep==="volta"&&temVolta()){
+          await saveOS(o.id,Object.assign({entregueEm:now,conclusao:Object.assign({fotos:tr?[]:A.fotos,assinatura,recebidoPor:rec||null,obs:(A.obs||"").trim(),pessoas:pax,voltaBase:true,kmEntrega:km},f2?{fluxo:2}:{}),atualizadoEm:agora,
+            historico:hist(o,"em_rota",(tr?"Desembarque confirmado"+pn:"Entrega confirmada")+(km!=null?" · "+fKm(km):"")+" · voltando para "+nomeBaseVolta(o)+" (app de campo)"+qn)},mesmo?{paradas:ps}:{}));
+          S.ms=null;toast((tr?"Desembarque":"Entrega")+" registrado. Ao chegar, toque em Cheguei.");renderMissao();return}
         await saveOS(o.id,Object.assign({status:"concluida",concluidoEm:now,kmFinal:km,conclusao:Object.assign({fotos:tr?[]:A.fotos,assinatura,recebidoPor:rec||null,obs:(A.obs||"").trim(),pessoas:pax},f2?{fluxo:2}:{}),atualizadoEm:agora,
           historico:hist(o,"concluida",(tr?"Traslado concluído"+pn:"Entrega confirmada, OS concluída")+(km!=null?" · "+fKm(km):"")+" (app de campo)"+qn)},mesmo?{paradas:ps}:{},temVolta()?{entregueEm:now}:{}));
         const kmOS=km!=null&&o.kmInicial!=null?km-o.kmInicial:null;
@@ -5982,7 +6003,11 @@ const temVolta=()=>{if(S.demo||S._tVolta)return true;const L=S.osAll||[];if(!L.l
 const voltaBase=o=>false;
 const entregue=o=>{if(!o)return false;if(o.entregueEm)return true;const ps=paradasDe(o);return o.status==="em_rota"&&ps.length>0&&ps[ps.length-1].status==="feita"};
 const voltando=o=>!!o&&o.status==="em_rota"&&temVolta()&&!!(o.veiculoId||o.rotaId)&&!fluxo2(o)&&entregue(o);   // OS antigas que ficaram "voltando à base"
-const stTxt=o=>voltando(o)?"Voltando à base":(ST[o.status]||o.status);
+// v82: depois da entrega/desembarque, a OS pode continuar até voltar à base (a volta entra no km e no tempo da OS)
+const voltando2=o=>!!o&&o.status==="em_rota"&&!!o.entregueEm&&!!(o.conclusao&&o.conclusao.voltaBase);
+const baseVolta=o=>baseDe(o)||((paradasDe(o)[0]||{}).localId)||"";
+const nomeBaseVolta=o=>baseNome(baseVolta(o));
+const stTxt=o=>voltando(o)||voltando2(o)?"Voltando à base":(ST[o.status]||o.status);
 function baseDePessoa(id){const p=byId(S.equipe,id);return p&&p.baseLocalId?p.baseLocalId:""}
 function baseDe(o){const r=o&&o.rotaId?byId(S.rotas||[],o.rotaId):null;if(r&&r.baseLocalId)return r.baseLocalId;for(const id of (o&&o.equipeIds)||[]){const b=baseDePessoa(id);if(b)return b}return ""}
 const baseNome=id=>id&&byId(S.locais,id)?nomeLocal(id):"a base";
@@ -6214,6 +6239,7 @@ async function carregarVStatus(){if(S.demo){S.vStatus={};return}
   catch(e){console.warn("veiculos_status",e);S.vStatus=S.vStatus||{}}}
 // começar uma OS dentro do uso aberto (no ponto de retirada)
 async function iniciarOSUso(r,o,km,Q){if(o.status==="agendada"&&!cienteEm(o))await marcarCiente({k:"log",o});
+  for(const v of osDaRota(r).filter(x=>x.id!==o.id&&voltando2(x)))await saveOS(v.id,{status:"concluida",concluidoEm:Q.iso,kmFinal:km,atualizadoEm:nowISO(),historico:hist(v,"concluida","Seguiu direto para "+codigo(o)+(km!=null?" · "+fKm(km):"")+", OS concluída (app de campo)")});
   const troca=r.veiculoId&&o.veiculoId!==r.veiculoId;const ps=JSON.parse(JSON.stringify(paradasDe(o)));
   const mesmo=Array.isArray(o.paradas)&&o.paradas.length===ps.length;if(mesmo&&ps[0]&&ps[0].status!=="feita")Object.assign(ps[0],{status:"feita",feitoEm:Q.iso});
   await saveOS(o.id,Object.assign({status:"em_rota",iniciadoEm:Q.iso,kmInicial:km,rotaId:r.id,atualizadoEm:nowISO(),
@@ -6231,7 +6257,7 @@ function rotaCardHTML(){const r=minhaRota();const id=meuEquipeId();
   if(!r){const c=minhas.filter(o=>o.veiculoId&&cienteEm(o)).sort((a,b)=>(T(a.agendadoPara)||9e15)-(T(b.agendadoPara)||9e15))[0];if(!c&&!minhas.some(o=>o.veiculoId))return "";
     return `<a class="ms-rota" href="#rota/nova">${ic("van","ic lg")}<span><b>Retirar o veículo</b><small>${c?esc(nomeVeic(c.veiculoId))+" reservado para você. ":""}Checklist rápido e km do painel.</small></span><span class="ms-go">›</span></a>`}
   if(rotaVelha(r))return `<a class="ms-rota on velha" href="#rota/${esc(r.id)}">${ic("van","ic lg")}<span><b>${esc(codR(r))} · ${esc(nomeVeic(r.veiculoId))}</b><small>Com você desde ${esc(fDH(r.saidaEm))}. Devolva antes de retirar de novo.</small></span><span class="ms-go">Devolver ›</span></a>`;
-  const L=osDaRota(r),and=L.filter(o=>o.status==="em_rota"&&!voltando(o)).length;
+  const L=osDaRota(r),and=L.filter(o=>o.status==="em_rota"&&!voltando(o)&&!voltando2(o)).length;
   if(r.status==="em_rota"&&temVolta())return `<a class="ms-rota on" href="#rota/${esc(r.id)}">${ic("van","ic lg")}<span><b>${esc(nomeVeic(r.veiculoId))} com você</b><small>Desde ${esc(fHora(r.saidaEm))} · ${esc(fKm(r.kmSaida))}${L.length?" · "+L.filter(o=>o.status==="concluida").length+" de "+L.length+" OS feitas":""}</small></span><span class="ms-go">${and?"Ver ›":"Devolver ›"}</span></a>`;
   const prox=r.status==="saida"?"Começar a rota":r.status==="em_rota"?(L.length&&L.every(o=>o.status==="concluida")?"Terminar a rota":"Ver a rota"):"Devolver o veículo";
   return `<a class="ms-rota on" href="#rota/${esc(r.id)}">${ic("van","ic lg")}<span><b>${esc(codR(r))} · ${esc(nomeVeic(r.veiculoId))}</b><small>${esc(ROTA_ST[r.status])} desde ${esc(fHora(r.saidaEm))}</small></span><span class="ms-go">${esc(prox)} ›</span></a>`}
@@ -6331,7 +6357,7 @@ function renderRota(){
     h+=`<h1 class="ms-h">Começar a rota</h1><div class="ms-box"><span class="ms-lbl">Quais OS vão juntas nesta rota?</span>${livres.length?livres.map(o=>`<label class="ms-chk"><input type="checkbox" data-rsel="${esc(o.id)}"${A.sel.includes(o.id)?" checked":""}><span><b>${esc(codigo(o))}</b> ${esc(paradasDe(o).map(nomeP).join(" → "))}<small>${esc(quandoTxt(o.agendadoPara))} · ${esc(itensResumo(o))}</small></span></label>`).join(""):`<p class="hint">Nenhuma OS programada para você. Fale com a coordenação.</p>`}</div>
       <div class="ms-box"><label class="ms-lbl" for="rtKm">Km no painel no início da rota</label><input class="ms-in big num" id="rtKm" type="number" inputmode="numeric" value="${esc(A.km)}"><span class="hint">Na saída: ${esc(fKm(r.kmSaida))}</span></div>
       ${(horaAuto(A,r.saidaEm),"")}${horaHTML(A,"Quando a rota começou?",r.saidaEm)}${err}<button class="ms-cta" id="rtOk" type="button">${ic("van","ic lg")}Começar a rota</button>`}
-  else if(r.status==="em_rota"&&nv){const andam=L.filter(o=>o.status==="em_rota"&&!voltando(o));const u=kmAtualUso(r);const ultF=[r.inicioEm||r.saidaEm].concat(L.map(o=>o.concluidoEm||o.entregueEm||o.iniciadoEm)).filter(Boolean).sort().pop();
+  else if(r.status==="em_rota"&&nv){const andam=L.filter(o=>o.status==="em_rota"&&!voltando(o)&&!voltando2(o));const u=kmAtualUso(r);const ultF=[r.inicioEm||r.saidaEm].concat(L.map(o=>o.concluidoEm||o.entregueEm||o.iniciadoEm)).filter(Boolean).sort().pop();
     h+=`<h1 class="ms-h">${esc(nomeVeic(r.veiculoId))} com você</h1><p class="ms-sub">Retirado ${dayKey(r.saidaEm)===dayKey(new Date())?"às "+esc(fHora(r.saidaEm)):"em "+esc(fDH(r.saidaEm))} · ${esc(fKm(r.kmSaida))}</p>
       <div class="ms-box"><span class="ms-lbl">OS deste uso · ${L.filter(o=>o.status==="concluida").length} de ${L.length} feitas</span>${L.map(linhaOS).join("")||`<p class="hint" style="margin:0">Nenhuma OS começada ainda. Abra a OS quando chegar no ponto de retirada.</p>`}</div>
       ${(()=>{const hj=livres.filter(o=>!o.agendadoPara||dayKey(o.agendadoPara)<=dayKey(new Date()));return hj.length&&!velha?`<details class="ms-more"><summary>Suas próximas OS de hoje (${hj.length})</summary>${hj.map(linhaOS).join("")}</details>`:""})()}
@@ -6370,8 +6396,9 @@ function renderRota(){
         for(const o of sel)await incluirNaRota(r,o,Q);
         toast("Rota começada com "+plural(sel.length,"OS","OS")+". Boa viagem!")}
       else if(r.status==="em_rota"&&nv){
-        if(L.some(o=>o.status==="em_rota"&&!voltando(o)))throw new Error("__andam");
+        if(L.some(o=>o.status==="em_rota"&&!voltando(o)&&!voltando2(o)))throw new Error("__andam");
         for(const o of L.filter(voltando))await saveOS(o.id,{status:"concluida",concluidoEm:Q.iso,retornoEm:Q.iso,atualizadoEm:nowISO(),historico:hist(o,"concluida","Veículo devolvido ("+codR(r)+", app de campo)"+Q.nota)});
+        for(const o of L.filter(voltando2))await saveOS(o.id,{status:"concluida",concluidoEm:Q.iso,retornoEm:Q.iso,kmFinal:km,atualizadoEm:nowISO(),historico:hist(o,"concluida","Chegou e devolveu o veículo ("+codR(r)+")"+(km!=null?" · "+fKm(km):"")+", app de campo"+Q.nota)});
         await salvarRota(r.id,Object.assign({status:"devolvida",kmFim:km,kmDevolucao:km,fimEm:Q.iso,devolvidoEm:Q.iso},r.kmInicio==null?{kmInicio:r.kmSaida}:{},ob));toast("Veículo devolvido. Obrigado!")}
       else if(r.status==="em_rota"){await salvarRota(r.id,Object.assign({status:"retorno",kmFim:km,fimEm:Q.iso},ob));toast("Rota terminada. Ao chegar, registre a devolução.")}
       else{await salvarRota(r.id,Object.assign({status:"devolvida",kmDevolucao:km,devolvidoEm:Q.iso},ob));toast("Veículo devolvido. Obrigado!")}

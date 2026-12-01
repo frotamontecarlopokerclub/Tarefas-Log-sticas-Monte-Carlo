@@ -739,3 +739,8 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 ## Atualização 81 · Custo por km do veículo automático e completo
 - O campo "Custo por km" do cadastro do veículo agora é preenchido sozinho (não precisa digitar). Ele soma: combustível (real pelos abastecimentos; sem abastecimento do veículo, usa o preço médio do litro da frota ÷ km por litro), óleo e filtro, pneus, revisão (valor da última revisão ÷ intervalo) e reparos e outros serviços (gastos dos últimos 12 meses ÷ km rodados).
 - O custo das OS, das rotas e da segurança passa a incluir revisão e reparos por km. Na Gestão e na Eficiência aparece a linha "Revisão e reparos".
+
+## Atualização 82 · Volta à base dentro da OS
+- Na tela de desembarque/entrega, nova caixa "E depois?": "Voltar para a base (a volta entra nesta OS)" — já vem marcada — ou "Terminar aqui (vou seguir para outra OS)".
+- Escolhendo voltar, a OS fica "Voltando para …" e só termina quando o motorista toca em "Cheguei · concluir a OS" com o km da chegada. O km e o tempo da volta entram na OS (não ficam como km fora da OS).
+- Se o motorista começar outra OS direto, a anterior termina sozinha com o km de onde ele começou a próxima. Se devolver o veículo direto, a OS termina com o km da devolução.
