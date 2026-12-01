@@ -722,3 +722,9 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - O combustível de cada OS agora usa a média real dos abastecimentos (soma dos valores ÷ soma dos km dos lançamentos dos últimos 120 dias), e não um lançamento só.
 - Lançamento de combustível com km que não bate com os litros (ex.: 1,7 km/l num carro de 12 km/l) fica marcado "km a conferir" na tela de Combustível e não entra no custo por km.
 - Cadastro do veículo: novo quadro "Custo por km calculado", que atualiza sozinho com o km por litro, o óleo, os pneus e o preço médio do litro dos abastecimentos. O campo "Custo por km manual" pode ficar vazio.
+
+## Atualização 79 · Devolução do veículo sempre aparece
+- Corrigido: em alguns casos (por exemplo, depois de criar uma OS pelo celular), o sistema voltava para o fluxo antigo de rota e o botão "Devolvi o veículo" sumia depois da entrega. Agora a devolução sempre aparece.
+- A tela de "OS concluída" mostra "Devolver o veículo" mesmo quando a OS não ficou ligada ao uso.
+- Corrigido: editar uma OS de Traslado estando na área Logística (ou o contrário) podia tentar criar a OS de novo.
+- Quando o veículo ainda tem um uso aberto de outro dia, a mensagem explica e pede para a coordenação registrar a devolução em Rotas › Arrumar.

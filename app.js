@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=78;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=79;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -349,7 +349,7 @@ async function sair(){ if(sb) await sb.auth.signOut(); else location.reload(); }
 function localUpsertOS(id,data){const L=S.osAll;const i=L.findIndex(o=>o.id===id); if(i>=0)L[i]=Object.assign({},L[i],data); else L.unshift(Object.assign({id},data));S.osMudou()}
 async function saveOS(id,data){
   if(S.demo){ localUpsertOS(id,data); render(); return Object.assign({id},data); }
-  const ex=S.os.some(o=>o.id===id);
+  const ex=S.osAll.some(o=>o.id===id);
   if(ex){ const {error}=await sb.from("os").update(toDb(data)).eq("id",id); if(error) throw error; localUpsertOS(id,data); render(); return byId(S.osAll,id); }
   const {data:row,error}=await sb.from("os").insert(toDb(Object.assign({id},data))).select().single(); if(error) throw error;
   const o=fromDb(row); localUpsertOS(id,o); render(); return o;
@@ -3696,7 +3696,7 @@ function bindMissao(x){
     try{await iniciarOSUso(r,o,km,Q);S.ms=null;toast("OS começada. Bom trabalho!");renderMissao()}
     catch(e){console.error(e);mi.disabled=false;mi.innerHTML=ic("van","ic lg")+"Começar a OS";err.textContent=/só registra a execução/i.test(e.message||"")?"Falta rodar o script 35 no Supabase (trocar o veículo da OS).":msgErroCampo(e)}};
   const lg=$("#msLeg");if(lg)lg.onclick=async()=>{lg.disabled=true;const q=o.entregueEm||ultimoFeito(o)||nowISO();
-    try{await saveOS(o.id,{status:"concluida",concluidoEm:q,atualizadoEm:nowISO(),historico:hist(o,"concluida","Concluída na entrega (app de campo)")});S.ms={key:"fim",id:o.id,fim:"OS concluída",rota:o.rotaId||null,fotos:[],sig:[]};renderMissao()}
+    try{await saveOS(o.id,{status:"concluida",concluidoEm:q,atualizadoEm:nowISO(),historico:hist(o,"concluida","Concluída na entrega (app de campo)")});S.ms={key:"fim",id:o.id,fim:"OS concluída",rota:o.rotaId||(minhaRota()||{}).id||null,fotos:[],sig:[]};renderMissao()}
     catch(e){lg.disabled=false;err.textContent=msgErroCampo(e)}};
   const mr=$("#msRota");if(mr)mr.onclick=async()=>{const r=minhaRota();if(!r)return;if(r.status==="saida"){location.hash="#rota/"+r.id;return}
     if(o.veiculoId&&r.veiculoId&&o.veiculoId!==r.veiculoId&&!A.trocaOk){A.trocaOk=true;err.textContent="Esta OS é da "+nomeVeic(o.veiculoId)+" e a sua rota é com "+nomeVeic(r.veiculoId)+". Se a OS vai mesmo neste veículo, toque de novo.";return}
@@ -3739,7 +3739,7 @@ function bindMissao(x){
         await saveOS(o.id,Object.assign({status:"concluida",concluidoEm:now,kmFinal:km,conclusao:Object.assign({fotos:tr?[]:A.fotos,assinatura,recebidoPor:rec||null,obs:(A.obs||"").trim(),pessoas:pax},f2?{fluxo:2}:{}),atualizadoEm:agora,
           historico:hist(o,"concluida",(tr?"Traslado concluído"+pn:"Entrega confirmada, OS concluída")+(km!=null?" · "+fKm(km):"")+" (app de campo)"+qn)},mesmo?{paradas:ps}:{},temVolta()?{entregueEm:now}:{}));
         const kmOS=km!=null&&o.kmInicial!=null?km-o.kmInicial:null;
-        S.ms={key:"fim",id:o.id,fim:tr?"Traslado concluído":"OS concluída",sub:kmOS!=null?fKm(kmOS)+" nesta OS. A coordenação já está vendo.":"",rota:r&&rotaAberta(r)?r.id:null,fotos:[],sig:[]};renderMissao();return;
+        S.ms={key:"fim",id:o.id,fim:tr?"Traslado concluído":"OS concluída",sub:kmOS!=null?fKm(kmOS)+" nesta OS. A coordenação já está vendo.":"",rota:r&&rotaAberta(r)?r.id:(minhaRota()||{}).id||null,fotos:[],sig:[]};renderMissao();return;
       }
       if(o.status==="agendada"){trava();
         await saveM(o.id,{status:"em_execucao",iniciadoEm:now,fotosAntes:(o.fotosAntes||[]).concat(A.fotos),atualizadoEm:agora,historico:mhist(o,"em_execucao","Serviço iniciado (app de campo)"+(A.fotos.length?" com foto do antes":"")+qn)});
@@ -5930,7 +5930,9 @@ const CK_SAIDA=["Pneus","Combustível","Limpeza","Luzes e setas","Avarias (latar
    quando o motorista registra a chegada na base, com o km e a hora.
    Assim o tempo e o km da volta entram no custo da missão.
    ===================================================================== */
-const temVolta=()=>S.demo||!S.os.length||("entregueEm" in S.os[0]);           // script 31 rodado
+// v79: olha todas as OS vindas do banco, não só a primeira da lista (uma OS recém-criada na tela não traz todas as colunas
+// e fazia o sistema voltar para o fluxo antigo, sem o botão de devolver o veículo)
+const temVolta=()=>{if(S.demo||S._tVolta)return true;const L=S.osAll||[];if(!L.length)return true;return S._tVolta=L.some(o=>"entregueEm" in o)};           // script 31 rodado
 // v66: a OS termina na entrega (com o km). A volta à base virou a devolução do veículo.
 const voltaBase=o=>false;
 const entregue=o=>{if(!o)return false;if(o.entregueEm)return true;const ps=paradasDe(o);return o.status==="em_rota"&&ps.length>0&&ps[ps.length-1].status==="feita"};
@@ -6175,7 +6177,7 @@ async function iniciarOSUso(r,o,km,Q){if(o.status==="agendada"&&!cienteEm(o))awa
 const kmNum=s=>{s=String(s==null?"":s).trim();if(s==="")return null;const k=Math.round(Number(s));return isFinite(k)&&k>=0?k:NaN};
 // coordenação: justificar km fora das OS
 async function justificarKm(r,motivo){const j=motivo?{motivo,por:S.meName||"Coordenação",em:nowISO()}:null;await salvarRota(r.id,{kmJustificativa:j})}
-const temJustKm=()=>S.demo||!(S.rotas||[]).length||("kmJustificativa" in S.rotas[0]);
+const temJustKm=()=>{if(S.demo||S._tJust)return true;const L=S.rotas||[];if(!L.length)return true;return S._tJust=L.some(r=>"kmJustificativa" in r)};
 
 /* ---------- equipe de campo ---------- */
 function rotaCardHTML(){const r=minhaRota();const id=meuEquipeId();
@@ -6198,7 +6200,7 @@ async function incluirNaRota(r,o,Q){const now=nowISO();const ini=Q&&Q.manual?Q.i
   if(o.status==="agendada"&&!cienteEm(o))await marcarCiente({k:"log",o});
   const troca=r.veiculoId&&o.veiculoId&&o.veiculoId!==r.veiculoId;
   await saveOS(o.id,Object.assign({status:"em_rota",iniciadoEm:o.iniciadoEm||ini,rotaId:r.id,atualizadoEm:now,historico:hist(o,"em_rota","Saiu na rota "+codR(r)+(r.veiculoId?" com "+nomeVeic(r.veiculoId):"")+(troca?" (estava marcada para "+nomeVeic(o.veiculoId)+")":"")+" (app de campo)"+((Q&&Q.nota)||""))},r.veiculoId&&o.veiculoId!==r.veiculoId?{veiculoId:r.veiculoId}:{}))}
-function erroRota(e){const m=(e&&e.message)||"";return falta37(e)?falta37(e):/rotas_veiculo_aberta/.test(m)?"Este veículo já está em outra rota aberta. Fale com a coordenação.":/rotas_check/.test(m)?"O km não pode ser menor que o anterior.":/schema cache|Could not find|does not exist/.test(m)?"Falta rodar o script 26 no Supabase.":/Failed to fetch|NetworkError|network/i.test(m)?"Sem internet. Confira a conexão e toque de novo.":"Não foi possível salvar. "+m}
+function erroRota(e){const m=(e&&e.message)||"";return falta37(e)?falta37(e):/rotas_veiculo_aberta/.test(m)?"Este veículo ainda tem um uso aberto (de outro dia ou de outra pessoa) que não foi devolvido. Peça para a coordenação registrar a devolução: Rotas › Arrumar.":/rotas_check/.test(m)?"O km não pode ser menor que o anterior.":/schema cache|Could not find|does not exist/.test(m)?"Falta rodar o script 26 no Supabase.":/Failed to fetch|NetworkError|network/i.test(m)?"Sem internet. Confira a conexão e toque de novo.":"Não foi possível salvar. "+m}
 function renderRota(){
   if(!podeDesenhar())return;
   const arg=S.routeArg||"";const meu=meuEquipeId();
