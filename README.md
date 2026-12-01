@@ -735,3 +735,7 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Nenhum card é cortado entre uma folha e outra (inclusive no iPhone).
 - Capa corrigida: o enfeite não cobre mais o título, e títulos longos quebram linha.
 - No celular e no tablet, "Gerar PDF" abre o relatório numa aba própria, com o botão "Salvar PDF / Imprimir".
+
+## Atualização 81 · Custo por km do veículo automático e completo
+- O campo "Custo por km" do cadastro do veículo agora é preenchido sozinho (não precisa digitar). Ele soma: combustível (real pelos abastecimentos; sem abastecimento do veículo, usa o preço médio do litro da frota ÷ km por litro), óleo e filtro, pneus, revisão (valor da última revisão ÷ intervalo) e reparos e outros serviços (gastos dos últimos 12 meses ÷ km rodados).
+- O custo das OS, das rotas e da segurança passa a incluir revisão e reparos por km. Na Gestão e na Eficiência aparece a linha "Revisão e reparos".

@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=80;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=81;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -3141,7 +3141,7 @@ function exportCSVM(list){
    CUSTOS E GESTÃO · Facilities
    ===================================================================== */
 const nOuNull=v=>v===""||v==null||!isFinite(Number(v))?null:Number(v);
-const custoKmVeic=id=>{const v=byId(S.veiculos,id);const x=v?nOuNull(v.custoKm):null;return x!=null?x:(Number(S.config.custoKmPadrao)||0)};
+const custoKmVeic=id=>{const v=byId(S.veiculos,id);const x=v?nOuNull(v.custoKm):null;if(x!=null)return x;const a=v?custoKmAutoVeic(v):null;return a!=null?a:(Number(S.config.custoKmPadrao)||0)};
 const custoHoraPessoa=id=>{const f=salarioDe(id);if(f&&nOuNull(f.salario)!=null&&Number(f.horasMes)>0)return Number(f.salario)*(1+(Number(f.encargosPct)||0)/100)/Number(f.horasMes);const p=byId(S.equipe,id);const x=p?nOuNull(p.custoHora):null;return x!=null?x:(Number(S.config.custoHoraPadrao)||0)};
 const somaExtras=arr=>(arr||[]).reduce((s,c)=>s+custoLinha(c),0);
 function custoLogDet(o){return custoMissao(o)}
@@ -3195,7 +3195,7 @@ function dadosArea(k,ar){
     const porV={},porP={};L.forEach((r,i)=>{const d=D[i];const v=porV[r.veiculoId||""]=porV[r.veiculoId||""]||{n:0,km:0,h:0,veic:0,eq:0,total:0};v.n++;v.km+=d.km;v.h+=d.h;v.veic+=d.veic;v.eq+=d.eq;v.total+=d.total;
       (r.equipeIds||[]).forEach(id=>{const p=porP[id]=porP[id]||{n:0,h:0,eq:0};p.n++;p.h+=d.h;p.eq+=d.h*custoHoraPessoa(id)})});
     return {k,ar,itens:L,D,total:sum("total"),n:L.length,pct:null,porU:{},porS:{},porV,porP,
-      comp:{eq:sum("eq"),veic:sum("veic"),comb:sum("comb"),oleo:sum("oleo"),pneu:sum("pneu"),cad:D.filter(d=>!d.detalhado).reduce((s,d)=>s+d.veic,0),km:sum("km"),h:sum("h")},tm:avg(L.map(r=>rotaHoras(r)*3600000))};
+      comp:{eq:sum("eq"),veic:sum("veic"),comb:sum("comb"),oleo:sum("oleo"),pneu:sum("pneu"),manut:sum("manut"),cad:D.filter(d=>!d.detalhado).reduce((s,d)=>s+d.veic,0),km:sum("km"),h:sum("h")},tm:avg(L.map(r=>rotaHoras(r)*3600000))};
   }
   // frota: OS da frota + serviços lançados no veículo + combustível
   const os=osFrota().filter(m=>m.status==="concluida"&&noMes(m.concluidoEm));
@@ -3285,7 +3285,7 @@ function resumoArea(A,B,P){
 }
 function compLinhas(A){
   if(A.ar==="log")return [[`Veículos (${Math.round(A.comp.km).toLocaleString("pt-BR")} km)`,A.comp.veic],[`Equipe (${A.comp.h.toFixed(1).replace(".",",")} h em rota)`,A.comp.eq],["Extras (pedágio, estacionamento…)",A.comp.ex]];
-  if(A.ar==="seg")return [[`Mão de obra (${fNum(A.comp.h,1)} h em serviço)`,A.comp.eq],[`Combustível (${fNum(A.comp.km)} km)`,A.comp.comb],["Óleo e filtro",A.comp.oleo],["Pneus",A.comp.pneu]].concat(A.comp.cad?[["Veículo (custo por km do cadastro)",A.comp.cad]]:[]);
+  if(A.ar==="seg")return [[`Mão de obra (${fNum(A.comp.h,1)} h em serviço)`,A.comp.eq],[`Combustível (${fNum(A.comp.km)} km)`,A.comp.comb],["Óleo e filtro",A.comp.oleo],["Pneus",A.comp.pneu]].concat(A.comp.manut?[["Revisão e reparos",A.comp.manut]]:[],A.comp.cad?[["Veículo (custo por km do cadastro)",A.comp.cad]]:[]);
   if(A.ar==="man")return [["Peças e material",A.comp.pecas],["Terceiros",A.comp.terc],["Mão de obra",A.comp.mo]].concat(A.comp.outros?[["Outros",A.comp.outros]]:[]);
   return [[`OS da frota (${A.n})`,A.cOs],[`Serviços lançados (${A.serv.length})`,A.cServ],[`Combustível${A.litros?" ("+Math.round(A.litros).toLocaleString("pt-BR")+" litros)":""}`,A.cComb]];
 }
@@ -4572,7 +4572,7 @@ async function abrirDocVeic(v){
 const V_CAMPOS=[
   ["Identificação",[["nome","Nome / apelido","text","Ex.: Fiorino branca",1],["placa","Placa","text","ABC1D23"],["tipo","Tipo","sel",TIPOS_VEIC],["uso","Uso","sel",USOS_VEIC,1],
     ["marca","Marca","text","Ex.: Fiat"],["modelo","Modelo","text","Ex.: Fiorino Endurance"],["cor","Cor","text","Ex.: Branca"],["ano","Ano","int","Ex.: 2022"],
-    ["combustivel","Combustível","sel",COMBUSTIVEIS],["renavam","RENAVAM","text","11 números"],["chassi","Chassi","text","17 letras e números"],["capacidade","Capacidade","text","Ex.: 650 kg"],["custoKm","Custo por km manual (R$)","money","Vazio = automático"]]],
+    ["combustivel","Combustível","sel",COMBUSTIVEIS],["renavam","RENAVAM","text","11 números"],["chassi","Chassi","text","17 letras e números"],["capacidade","Capacidade","text","Ex.: 650 kg"],["custoKm","Custo por km (R$) · automático","auto",""]]],
   ["Consumo e desgaste",[["kmLLeve","Km por litro vazio ou carga leve","money","Ex.: 9"],["kmLPesado","Km por litro com carga pesada","money","Ex.: 7"],["oleoCusto","Custo da troca de óleo e filtro (R$)","money","Ex.: 400,00"],["pneuCusto","Custo do jogo de pneus (R$)","money","Ex.: 2.400,00"],["pneuVidaKm","Os pneus rodam (km)","int","Ex.: 50000"]]],
   ["Quilometragem",[["kmInicial","Km no momento do cadastro","int","Ex.: 40250",1],["kmAtual","Km atual","int","Se já rodou desde o cadastro"]]],
   ["Troca de óleo",[["oleoIntervaloKm","Trocar a cada (km)","int","10000",1],["oleoMeses","ou a cada (meses)","int","Opcional"],["oleoUltimaKm","Km da última troca","int","Vazio = conta do km inicial"],["oleoUltimaEm","Data da última troca","date",""]]],
@@ -4581,28 +4581,50 @@ const V_CAMPOS=[
 /* v78: custo por km calculado sozinho com o que está no cadastro + abastecimentos */
 function precoLitroMedio(vid){if(!vid)return null;const lim=Date.now()-120*DIA_MS;const L=abastDe(vid).filter(x=>Number(x.litros)>0&&Number(x.valor)>0);if(!L.length)return null;
   let U=L.filter(x=>T(String(x.periodoFim).slice(0,10)+"T12:00:00")>=lim);if(!U.length)U=L.slice(0,3);const l=U.reduce((s2,x)=>s2+Number(x.litros),0),v=U.reduce((s2,x)=>s2+Number(x.valor),0);return l?{p:v/l,n:U.length}:null}
-function custoKmAuto(vid,c){const pl=precoLitroMedio(vid),rk=vid?rKmComb(vid):null;const oleoC=c.oleoCusto!=null?c.oleoCusto:(vid?custoOleo(byId(S.veiculos,vid)||{id:vid}):null);
+// preço médio do litro da frota (mesmo combustível), para veículo que ainda não tem abastecimento com litros
+function precoLitroFrota(comb){const lim=Date.now()-120*DIA_MS;let L=(S.veiculo_abastecimentos||[]).filter(x=>Number(x.litros)>0&&Number(x.valor)>0&&T(String(x.periodoFim).slice(0,10)+"T12:00:00")>=lim);
+  const mc=comb?L.filter(x=>(x.combustivel||(byId(S.veiculos,x.veiculoId)||{}).combustivel)===comb):[];if(mc.length)L=mc;if(!L.length)return null;
+  const l=L.reduce((s2,x)=>s2+Number(x.litros),0),v=L.reduce((s2,x)=>s2+Number(x.valor),0);return l?{p:v/l,n:L.length}:null}
+// v81: revisão e reparos por km = custo da última revisão ÷ intervalo + (outros serviços e OS da frota dos últimos 12 meses ÷ km rodados neles)
+const CKM={k:"",m:new Map()};
+function manutKm(vid,revIv){const key=[(S.veiculo_servicos||[]).length,(S.manutencoes||[]).length,(S.veiculo_abastecimentos||[]).length,(S.rotas||[]).length,(S.osAll||[]).length].join("|");if(CKM.k!==key){CKM.k=key;CKM.m=new Map()}
+  const mk=vid+"|"+(revIv||"");if(CKM.m.has(mk))return CKM.m.get(mk);const v=byId(S.veiculos,vid)||{};
+  const sv=servsDe(vid);const ur=sv.find(x=>x.tipo==="revisao"&&nOuNull(x.custo)!=null);const iv=revIv||Number(v.revisaoIntervaloKm)||10000;
+  const rev=ur?Number(ur.custo)/iv:null;
+  const b=Date.now(),a=b-365*DIA_MS;const dt=x=>T(String(x||"").slice(0,10)+"T12:00:00");
+  const outrosS=sv.filter(x=>x.tipo!=="oleo"&&x.tipo!=="revisao"&&nOuNull(x.custo)!=null&&dt(x.feitoEm)>=a).reduce((s2,x)=>s2+Number(x.custo),0);
+  const outrosO=osFrota().filter(m=>m.veiculoId===vid&&m.status==="concluida"&&T(m.concluidoEm)>=a).reduce((s2,m)=>s2+(custoManDet(m).total||0),0);
+  let km=null;const o=kmOdo(vid,a,b);if(o&&o.cob>=0.3)km=o.km/o.cob;if(!(km>0)&&v.kmAtual!=null&&v.kmInicial!=null)km=Number(v.kmAtual)-Number(v.kmInicial);
+  const gasto=outrosS+outrosO;const outros=gasto>0&&km>=300?gasto/km:(gasto>0?null:0);
+  const r={rev,outros,gasto,km,ur};CKM.m.set(mk,r);return r}
+function custoKmAuto(vid,c){const v=vid?byId(S.veiculos,vid)||{}:{};const pv=precoLitroMedio(vid),pf=pv?null:precoLitroFrota(c.combustivel||v.combustivel);const pl=pv||pf;const rk=vid?rKmComb(vid):null;
+  const oleoC=c.oleoCusto!=null?c.oleoCusto:(vid?custoOleo(v):null);
   const oleo=oleoC!=null&&c.oleoIntervaloKm>0?oleoC/c.oleoIntervaloKm:null,pneu=c.pneuCusto!=null&&c.pneuVidaKm>0?c.pneuCusto/c.pneuVidaKm:null;
   const combL=pl&&c.kmLLeve?pl.p/c.kmLLeve:null,combP=pl&&(c.kmLPesado||c.kmLLeve)?pl.p/(c.kmLPesado||c.kmLLeve):null;
-  const fix=(oleo||0)+(pneu||0);return {pl,rk,oleoC,oleo,pneu,combL,combP,totL:combL!=null?combL+fix:null,totP:combP!=null?combP+fix:null,totR:rk?rk.r+fix:null}}
+  const comb=rk?rk.r:combL;const mt=vid?manutKm(vid,c.revisaoIntervaloKm):{rev:null,outros:null};
+  const parte=[comb,oleo,pneu,mt.rev,mt.outros];const total=parte.some(x=>x!=null&&x>0)?parte.reduce((s2,x)=>s2+(x||0),0):null;
+  return {pl,pv,pf,rk,oleoC,oleo,pneu,combL,combP,comb,mt,total}}
+const custoKmAutoVeic=v=>{if(!v)return null;const a=custoKmAuto(v.id,{kmLLeve:nOuNull(v.kmLLeve),kmLPesado:nOuNull(v.kmLPesado),oleoCusto:nOuNull(v.oleoCusto),oleoIntervaloKm:Number(v.oleoIntervaloKm)||10000,pneuCusto:nOuNull(v.pneuCusto),pneuVidaKm:nOuNull(v.pneuVidaKm),revisaoIntervaloKm:Number(v.revisaoIntervaloKm)||10000,combustivel:v.combustivel});return a.total};
 function custoKmAutoHTML(vid,c){const a=custoKmAuto(vid,c);const f=v=>v==null?"—":fBRL(v);
   const lin=(n,v,obs)=>`<tr><td>${n}</td><td class="r num">${f(v)}</td><td class="ckm-o">${obs||""}</td></tr>`;
-  return `<h3>Custo por km calculado <small>atualiza sozinho com os dados acima e os abastecimentos</small></h3>
+  const combObs=a.rk?`real: valor ÷ km rodado em ${plural(a.rk.n,"abastecimento","abastecimentos")}`:a.pl?`preço médio ${fBRL(a.pl.p)}/litro ${a.pv?"deste veículo":"da frota (este veículo ainda não tem abastecimento com litros)"} ÷ ${c.kmLLeve?fNum(c.kmLLeve,1)+" km/l":"? km/l: preencha o km por litro"}`:"lance abastecimentos com litros na Frota";
+  const mt=a.mt;
+  return `<h3>Custo por km calculado <small>soma combustível, óleo, pneus, revisão e reparos · atualiza sozinho</small></h3>
   <table class="t ckm-t"><tbody>
-  ${lin("Combustível, carga leve",a.combL,a.pl?`preço médio ${fBRL(a.pl.p)}/litro (${plural(a.pl.n,"abastecimento","abastecimentos")}) ÷ ${c.kmLLeve?fNum(c.kmLLeve,1):"?"} km/l`:"falta lançar abastecimento com litros")}
-  ${lin("Combustível, carga pesada",a.combP,a.pl&&(c.kmLPesado||c.kmLLeve)?`preço médio ÷ ${fNum(c.kmLPesado||c.kmLLeve,1)} km/l`:"")}
+  ${lin("Combustível",a.comb,combObs)}
   ${lin("Óleo e filtro",a.oleo,a.oleo!=null?`${fBRL(a.oleoC)} ÷ ${fNum(c.oleoIntervaloKm)} km`:"preencha o custo da troca de óleo")}
   ${lin("Pneus",a.pneu,a.pneu!=null?`${fBRL(c.pneuCusto)} ÷ ${fNum(c.pneuVidaKm)} km`:"preencha o custo e a duração dos pneus")}
-  <tr class="tot"><td><b>Total por km</b></td><td class="r num"><b>${a.totL!=null?f(a.totL)+(a.totP!=null&&Math.abs(a.totP-a.totL)>0.005?" a "+f(a.totP):""):"—"}</b></td><td class="ckm-o">carga leve a pesada</td></tr>
-  ${a.rk?`<tr><td>Real pelos abastecimentos</td><td class="r num">${f(a.totR)}</td><td class="ckm-o">combustível ${fBRL(a.rk.r)}/km (valor ÷ km rodado, ${plural(a.rk.n,"lançamento","lançamentos")}) + óleo e pneus. É o que entra no custo das OS.</td></tr>`:""}
-  </tbody></table>
-  <p class="hint">${c.custoKm!=null?`Você preencheu o custo por km manual (${fBRL(c.custoKm)}). Ele só é usado quando o veículo não tem abastecimento nem consumo cadastrado.`:"O custo por km manual pode ficar vazio: o sistema usa este cálculo."}</p>`}
+  ${lin("Revisão",mt.rev,mt.ur?`última revisão ${fBRL(Number(mt.ur.custo))} ÷ ${fNum(c.revisaoIntervaloKm||10000)} km`:"lance a revisão com o valor em Serviços do veículo")}
+  ${lin("Reparos e outros serviços",mt.outros,mt.gasto>0?(mt.outros!=null?`${fBRL(mt.gasto)} nos últimos 12 meses ÷ ${fNum(Math.round(mt.km))} km rodados`:`${fBRL(mt.gasto)} lançados, mas ainda com poucos km rodados para dividir`):"nenhum reparo com valor nos últimos 12 meses")}
+  <tr class="tot"><td><b>Custo por km</b></td><td class="r num"><b>${f(a.total)}</b></td><td class="ckm-o">vai sozinho para o campo "Custo por km" ao salvar</td></tr>
+  </tbody></table>`}
 function renderVeiculoEditar(){
   if(!isFrota()){app.innerHTML=`<div class="empty"><h3>Somente quem cuida da frota edita veículos.</h3><p><a class="btn" href="#frota">Voltar</a></p></div>`;return}
   const novo=S.routeArg==="novo",v0=novo?{tipo:"Utilitário",uso:"Logística"}:byId(S.veiculos,S.routeArg);const v=v0&&Object.assign({},v0,{oleoIntervaloKm:v0.oleoIntervaloKm||10000,revisaoIntervaloKm:v0.revisaoIntervaloKm||10000,lavagemDias:v0.lavagemDias||7,higienizacaoDias:v0.higienizacaoDias||30});
   if(!v){app.innerHTML=`<div class="empty"><h3>Veículo não encontrado</h3><p><a class="btn" href="#frota">Voltar</a></p></div>`;return}
   S.vDoc=null;
   const campo=([k,l,t,o,req])=>{const val=v[k]==null?"":v[k];const id="vf-"+k;
+    if(t==="auto")return `<div class="field"><label for="${id}">${esc(l)}</label><input id="${id}" type="text" readonly tabindex="-1" class="ckm-campo" value=""></div>`;
     return `<div class="field"><label for="${id}"${req?' class="req"':""}>${esc(l)}</label>${t==="sel"?`<select id="${id}"><option value="">Selecione…</option>${optsS(o,val)}</select>`
       :`<input id="${id}" type="${t==="date"?"date":t==="int"?"number":"text"}"${t==="int"?' inputmode="numeric" min="0" step="1"':t==="money"?' inputmode="decimal"':""}${k==="placa"||k==="chassi"?' autocapitalize="characters"':""} placeholder="${esc(o||"")}" value="${esc(t==="money"&&val!==""?String(val).replace(".",","):String(val).slice(0,t==="date"?10:999))}">`}</div>`};
   app.innerHTML=`<p class="fr-back"><a href="${novo?"#frota":"#veiculo/"+esc(v.id)}">← ${novo?"Veículos":esc(v.nome)}</a></p><div class="head"><div><h1>${novo?"Cadastrar veículo":"Editar "+esc(v.nome)}</h1><p>Com o km e a última troca, o sistema calcula sozinho a próxima troca de óleo e a próxima revisão.</p></div></div>${banner()}
@@ -4613,13 +4635,15 @@ function renderVeiculoEditar(){
     <p class="err" id="vfErr" role="alert"></p><div class="actions fr-save"><button class="btn pri" type="submit" id="vfOk">${novo?"Cadastrar veículo":"Salvar alterações"}</button><a class="btn ghost" href="${novo?"#frota":"#veiculo/"+esc(v.id)}">Cancelar</a></div></form>`;
   const dc=$("#vDoc");if(dc)dc.onclick=()=>abrirDocVeic(v);
   const ckm=()=>{const el=$("#ckmAuto");if(!el)return;const n=id=>{const e=$("#vf-"+id);return e?nOuNull(e.value.trim().replace(/\./g,"").replace(",",".")):null};
-    el.innerHTML=custoKmAutoHTML(novo?null:v.id,{kmLLeve:n("kmLLeve"),kmLPesado:n("kmLPesado"),oleoCusto:n("oleoCusto"),oleoIntervaloKm:n("oleoIntervaloKm")||10000,pneuCusto:n("pneuCusto"),pneuVidaKm:n("pneuVidaKm"),custoKm:n("custoKm")})};
-  ["kmLLeve","kmLPesado","oleoCusto","oleoIntervaloKm","pneuCusto","pneuVidaKm","custoKm"].forEach(k=>{const e=$("#vf-"+k);if(e)e.addEventListener("input",ckm)});ckm();
+    const cv=$("#vf-combustivel");const cc={kmLLeve:n("kmLLeve"),kmLPesado:n("kmLPesado"),oleoCusto:n("oleoCusto"),oleoIntervaloKm:n("oleoIntervaloKm")||10000,pneuCusto:n("pneuCusto"),pneuVidaKm:n("pneuVidaKm"),revisaoIntervaloKm:n("revisaoIntervaloKm")||10000,combustivel:cv?cv.value:""};
+    el.innerHTML=custoKmAutoHTML(novo?null:v.id,cc);const t=custoKmAuto(novo?null:v.id,cc).total;S.vCkm=t!=null?Math.round(t*100)/100:null;const fc=$("#vf-custoKm");if(fc)fc.value=S.vCkm!=null?fBRL(S.vCkm):"Falta dado para calcular"};
+  ["kmLLeve","kmLPesado","oleoCusto","oleoIntervaloKm","pneuCusto","pneuVidaKm","revisaoIntervaloKm","combustivel"].forEach(k=>{const e=$("#vf-"+k);if(e){e.addEventListener("input",ckm);e.addEventListener("change",ckm)}});ckm();
   $("#vf-doc").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>10*1024*1024){toast("O arquivo passa de 10 MB.");e.target.value="";return}S.vDoc=f;$("#vf-docn").textContent="Vai anexar: "+f.name};
   $("#vF").onsubmit=async e=>{e.preventDefault();const er=$("#vfErr");er.textContent="";const d={};
     for(const [,cs] of V_CAMPOS)for(const [k,l,t,,req] of cs){const el=$("#vf-"+k);if(!el)continue;let x=el.value.trim();
       if(req&&x===""&&!(k==="nome"&&$("#vf-modelo").value.trim())){er.textContent="Preencha: "+l+".";el.focus();return}
       if(t==="int"){if(x===""){d[k]=null;continue}const n=Number(x);if(!(Number.isInteger(n)&&n>=0)){er.textContent=l+": use só números inteiros.";el.focus();return}d[k]=n;continue}
+      if(t==="auto"){d[k]=S.vCkm!=null?S.vCkm:null;continue}
       if(t==="money"){if(x===""){d[k]=null;continue}const n=numBR(x);if(n===""||n<0){er.textContent=l+": valor inválido.";el.focus();return}d[k]=n;continue}
       d[k]=x===""?null:x}
     if(!d.nome)d.nome=[d.modelo,d.placa].filter(Boolean).join(" · ");
@@ -5350,11 +5374,12 @@ function custoMissao(o){
     else{kml=kmLVeic(v,o.carga);pl=precoLitro(v.id,o.concluidoEm);if(kml&&pl!=null){comb=km/kml*pl;fc="esperado"}}
     const oc=custoOleo(v);if(oc!=null)oleo=km*oc/(Number(v.oleoIntervaloKm)||10000);
     if(nOuNull(v.pneuCusto)!=null&&Number(v.pneuVidaKm)>0)pneu=km*Number(v.pneuCusto)/Number(v.pneuVidaKm);}
+  const mtk=v?manutKm(v.id):null,manut=mtk&&((mtk.rev||0)+(mtk.outros||0))>0?km*((mtk.rev||0)+(mtk.outros||0)):null;
   const detalhado=comb!=null||oleo!=null||pneu!=null;
-  const veic=detalhado?(comb||0)+(oleo||0)+(pneu||0):(o.veiculoId?km*custoKmVeic(o.veiculoId):0);
+  const veic=detalhado?(comb||0)+(oleo||0)+(pneu||0)+(manut||0):(o.veiculoId?km*custoKmVeic(o.veiculoId):0);
   const eq=h*(o.equipeIds||[]).reduce((s,id)=>s+custoHoraPessoa(id),0);
   const ex=somaExtras(o.custosExtra);
-  return {km,h,comb,oleo,pneu,kml,pl,rkm,fc,rk,detalhado,veic,eq,ex,total:veic+eq+ex};
+  return {km,h,comb,oleo,pneu,manut,kml,pl,rkm,fc,rk,detalhado,veic,eq,ex,total:veic+eq+ex};
 }
 
 /* ---------- transporte da frota (levar e buscar na oficina) ---------- */
@@ -5595,7 +5620,7 @@ function renderEficiencia(){
         <p><b>Atraso:</b> conta só na saída. A OS fica atrasada quando a equipe sai depois do horário marcado (com a tolerância das Regras).</p></div></section>`}
   if(tab==="missoes"&&adm){const L=missoesPer(a,b);const C=L.map(x=>x.c);const sum=k=>C.reduce((s,c)=>s+(c[k]||0),0);const km=sum("km");
     h+=`<div class="kpis">${kpi("Custo total",fBRL(sum("total")),"",plural(L.length,"missão concluída","missões concluídas"),"money-k")}${kpi("Custo médio por missão",L.length?fBRL(sum("total")/L.length):"—","","","money-k")}${kpi("Custo por km",km?fBRL(sum("total")/km):"—","",fNum(km)+" km rodados","money-k")}${kpi("Equipe",fBRL(sum("eq")),"",sum("total")?fNum(sum("eq")/sum("total")*100)+"% do custo":"","money-k")}</div>
-      <div class="ef-comp">${[["Equipe (salário por hora)",sum("eq")],["Combustível",sum("comb")],["Óleo e filtro",sum("oleo")],["Pneus",sum("pneu")],["Veículo (custo por km do cadastro)",C.filter(c=>!c.detalhado).reduce((s,c)=>s+c.veic,0)],["Extras (pedágio, estacionamento…)",sum("ex")]].filter(x=>x[1]>0).map(([l,v])=>`<div><span>${esc(l)}</span><b class="num">${fBRL(v)}</b></div>`).join("")}</div>
+      <div class="ef-comp">${[["Equipe (salário por hora)",sum("eq")],["Combustível",sum("comb")],["Óleo e filtro",sum("oleo")],["Pneus",sum("pneu")],["Revisão e reparos",sum("manut")],["Veículo (custo por km do cadastro)",C.filter(c=>!c.detalhado).reduce((s,c)=>s+c.veic,0)],["Extras (pedágio, estacionamento…)",sum("ex")]].filter(x=>x[1]>0).map(([l,v])=>`<div><span>${esc(l)}</span><b class="num">${fBRL(v)}</b></div>`).join("")}</div>
       <section class="card"><div class="card-h"><h2>Custo de cada missão</h2><span class="sub">da mais recente para a mais antiga</span></div><div class="card-b tbl-wrap">${L.length?`<table class="t"><thead><tr><th>OS</th><th>Concluída</th><th>${temSeg?"Trajeto / serviço":"Trajeto"}</th><th>Carga</th><th>Rota</th><th class="r">Km</th><th class="r">Tempo</th><th class="r">Equipe</th><th class="r">Combustível</th><th class="r">Óleo</th><th class="r">Pneus</th><th class="r">Extras</th><th class="r">Total</th><th class="r">R$/km</th></tr></thead><tbody>
       ${L.map((x,i)=>{const c=C[i],o=x.o;const d=v=>v!=null&&v>0?fBRL(v):"—";return `<tr><td>${x.seg?`<a class="lnk" href="#seg-usos">${esc(codR(o))}</a>`:`<button type="button" class="lnk" data-efo="${esc(o.id)}">${esc(codigo(o))}</button>`}</td><td class="num">${esc(fData(x.fim))}</td><td>${esc(x.seg?segTit(o)+" · "+nomeVeic(o.veiculoId):rotaTxt(o))}</td><td>${x.seg?"—":o.carga==="pesada"?"Pesada":"Leve"}</td><td>${x.seg?"—":c.rota?esc(codR(c.rota))+" · "+fNum(c.share*100)+"%":"—"}</td><td class="r num">${c.km?fNum(c.km,1):"—"}</td><td class="r num">${fHrs(c.h)}</td><td class="r num">${d(c.eq)}</td><td class="r num">${c.detalhado?d(c.comb):`<small title="Veículo sem consumo cadastrado: usa o custo por km">${d(c.veic)}*</small>`}</td><td class="r num">${d(c.oleo)}</td><td class="r num">${d(c.pneu)}</td><td class="r num">${d(c.ex)}</td><td class="r num"><b>${fBRL(c.total)}</b></td><td class="r num">${c.km?fBRL(c.total/c.km):"—"}</td></tr>`}).join("")}</tbody></table>`:`<p class="fr-none">Nenhuma missão concluída no período.</p>`}</div></section>
       <section class="card"><div class="card-h"><h2>Como o custo é calculado</h2></div><div class="card-b ef-como">
@@ -6144,10 +6169,11 @@ function custoRota(r){const km=rotaKm(r)||0,h=rotaHoras(r);const v=r.veiculoId?b
     else{const kml=kmLVeic(v,pesada?"pesada":"leve"),pl=precoLitro(v.id,r.saidaEm);if(kml&&pl!=null){comb=km/kml*pl;fc="esperado"}}
     const oc=custoOleo(v);if(oc!=null)oleo=km*oc/(Number(v.oleoIntervaloKm)||10000);
     if(nOuNull(v.pneuCusto)!=null&&Number(v.pneuVidaKm)>0)pneu=km*Number(v.pneuCusto)/Number(v.pneuVidaKm)}
-  const detalhado=comb!=null||oleo!=null||pneu!=null;const veic=detalhado?(comb||0)+(oleo||0)+(pneu||0):(r.veiculoId?km*custoKmVeic(r.veiculoId):0);
+  const mtk=v?manutKm(v.id):null,manut=mtk&&((mtk.rev||0)+(mtk.outros||0))>0?km*((mtk.rev||0)+(mtk.outros||0)):null;
+  const detalhado=comb!=null||oleo!=null||pneu!=null;const veic=detalhado?(comb||0)+(oleo||0)+(pneu||0)+(manut||0):(r.veiculoId?km*custoKmVeic(r.veiculoId):0);
   const pessoas=[...new Set((r.equipeIds||[]).concat(...L.map(o=>o.equipeIds||[])))];const eq=h*pessoas.reduce((s,id)=>s+custoHoraPessoa(id),0);
   const ex=L.reduce((s,o)=>s+somaExtras(o.custosExtra),0);
-  return {km,h,comb,oleo,pneu,rkm,fc,rk,detalhado,veic,eq,ex,total:veic+eq+ex,pessoas,pesada}}
+  return {km,h,comb,oleo,pneu,manut,rkm,fc,rk,detalhado,veic,eq,ex,total:veic+eq+ex,pessoas,pesada}}
 function partRota(o){if(!o.rotaId)return null;const r=byId(S.rotas||[],o.rotaId);if(!r||rotaKm(r)==null)return null;const R=rateio(r);const s=R.out[o.id];return s==null?null:{r,s,metodo:R.metodo}}
 
 /* =====================================================================

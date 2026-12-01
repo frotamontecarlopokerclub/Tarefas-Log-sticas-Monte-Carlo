@@ -1471,3 +1471,7 @@ tr.sg-ab td{background:rgba(31,53,80,.06)}
 :root{--versao-css:"78"}
 :root{--versao-css:"79"}
 :root{--versao-css:"80"}
+
+/* v81 · custo por km automático */
+.ckm-campo{background:var(--bg2,#f6f2ec)!important;font-weight:700;color:var(--ink);cursor:default}
+:root{--versao-css:"81"}
