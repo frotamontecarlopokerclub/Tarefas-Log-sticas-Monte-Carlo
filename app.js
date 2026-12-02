@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=91;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=92;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -500,7 +500,7 @@ function areasPermitidas(){if(S.role==="campo")return [];if(S.role==="tv"||S.rol
 function isAdmin(){return S.role==="log"&&S.areaAcesso==="ambas"}
 function areaFixa(){if(S.role!=="log")return null;const a=areasPermitidas();return a.length===1?a[0]:null}
 const LABELS={painel:"Painel",ordens:"Ordens",pedidos:"Pedidos",agenda:"Agenda",relatorio:"Relatório","rel-pdf":"Relatório em PDF",cadastros:"Cadastros",nova:"Nova OS",solicitar:"Novo pedido",meus:"Meus pedidos",
-  gestao:"Gestão",eficiencia:"Controle de Eficiência",funcionario:"Por funcionário","rotas-dia":"Rotas","m-tv":"Painel TV","m-fila":"Ordens da manutenção","f-comb":"Combustível",missoes:"Minhas missões",missao:"Missão","campo-os":"Nova OS no caminho","seg-usos":"Segurança",seg:"Segurança","m-painel":"Painel","m-ordens":"Chamados e OS","m-prev":"Preventivas","m-equip":"Equipamentos","m-nova":"Nova OS","m-chamado":"Abrir chamado","m-meus":"Meus chamados","m-eq":"Equipamento",frota:"Veículos",veiculo:"Veículo","veiculo-editar":"Veículo",conferir:"Conferir veículo",lavar:"Lavagem",veiculos:"Veículos",emergencia:"Emergência","f-painel":"Painel","f-os":"OS da frota","f-conf":"Conferências","f-lav":"Lavagens","f-serv":"Serviços e custos"};
+  gestao:"Gestão",eficiencia:"Controle de Eficiência",funcionario:"Por funcionário","rotas-dia":"Rotas","m-tv":"Painel TV","m-fila":"Ordens da manutenção","f-comb":"Combustível","f-mon":"Monitoramento",missoes:"Minhas missões",missao:"Missão","campo-os":"Nova OS no caminho","seg-usos":"Segurança",seg:"Segurança","m-painel":"Painel","m-ordens":"Chamados e OS","m-prev":"Preventivas","m-equip":"Equipamentos","m-nova":"Nova OS","m-chamado":"Abrir chamado","m-meus":"Meus chamados","m-eq":"Equipamento",frota:"Veículos",veiculo:"Veículo","veiculo-editar":"Veículo",conferir:"Conferir veículo",lavar:"Lavagem",veiculos:"Veículos",emergencia:"Emergência","f-painel":"Painel","f-os":"OS da frota","f-conf":"Conferências","f-lav":"Lavagens","f-serv":"Serviços e custos"};
 const ICO={painel:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',ordens:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',pedidos:'<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
   relatorio:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 17v-4M12 17V8M16 17v-6"/>',"rel-pdf":'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 17v-3M12 17v-6M16 17v-2"/>',cadastros:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
@@ -512,6 +512,7 @@ ICO.frota='<path d="M3 13l2-6h14l2 6v5h-2.5M3 13v5h2.5M3 13h18"/><circle cx="7.5
 ICO.funcionario='<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';ICO.eficiencia='<path d="M12 14l4-4"/><path d="M3.3 17a9 9 0 1 1 17.4 0"/><circle cx="12" cy="14" r="1.5"/>';ICO["f-comb"]='<path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 7h5v4H7z"/><path d="M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/>';
 ICO["seg-usos"]='<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>';
 ICO["rotas-dia"]='<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/>';ICO["m-tv"]='<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>';ICO["m-fila"]=ICO.wrench||'';
+ICO["f-mon"]='<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>';
 Object.assign(ICO,{"f-painel":ICO.painel,"f-os":ICO.wrench,"f-conf":ICO.meus,"f-serv":ICO.wrench,conferir:ICO.meus,lavar:ICO["f-lav"],"m-painel":ICO.painel,"m-ordens":ICO.wrench,"m-prev":ICO.prev,"m-equip":ICO.equip,"m-meus":ICO.meus,"m-eq":ICO.equip});
 const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 function navCfg(){
@@ -519,7 +520,7 @@ function navCfg(){
   if(S.role==="tv")return {top:["m-tv"],cta:null,mob:[],more:[],home:"m-tv"};
   if(S.role==="oficina")return {top:["m-fila"],cta:null,mob:[],more:[],home:"m-fila"};
   if(S.area==="frota"){
-    if(S.role==="log")return {top:["f-painel","f-os","frota","f-comb","f-conf","f-lav","f-serv"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),cta:"conferir",mob:["f-painel","f-os","conferir","frota"],more:["f-comb","f-conf","f-lav","f-serv"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),home:"f-painel"};
+    if(S.role==="log")return {top:["f-painel","f-os","frota","f-mon","f-comb","f-conf","f-lav","f-serv"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),cta:"conferir",mob:["f-painel","f-os","conferir","frota"],more:["f-mon","f-comb","f-conf","f-lav","f-serv"].concat(isAdmin()?["gestao"]:[],["eficiencia","funcionario","cadastros"]),home:"f-painel"};
     return {top:["gestao","f-painel","f-os","frota","f-comb","f-conf","f-lav","f-serv","eficiencia","funcionario"],cta:null,mob:["gestao","f-painel","f-os","frota"],more:["f-comb","f-conf","f-lav","f-serv","eficiencia","funcionario"],home:"gestao"};
   }
   if(S.area==="man"){
@@ -544,7 +545,7 @@ function buildNav(){
     sw.classList.toggle("tres",ap.length>2);sw.classList.toggle("cinco",ap.length>4);
     $$("[data-area]",sw).forEach(b=>b.onclick=()=>{if(S.area===b.dataset.area)return;S.area=b.dataset.area;try{localStorage.setItem("mc-area",S.area)}catch(e){}const h="#"+navCfg().home;buildNav();if(location.hash===h)route();else location.hash=h;});}
   const dense=c.top.length>=10;$("#topnav").classList.toggle("dense",dense);
-  const LT=dense?Object.assign({},LABELS,{eficiencia:"Eficiência",funcionario:"Funcionários","f-serv":"Custos","f-conf":"Conferências",conferir:"Conferir"}):LABELS;
+  const LT=dense?Object.assign({},LABELS,{"f-mon":"Mapa",eficiencia:"Eficiência",funcionario:"Funcionários","f-serv":"Custos","f-conf":"Conferências",conferir:"Conferir"}):LABELS;
   $("#topnav").innerHTML=c.top.map(r=>`<a href="#${r}" data-r="${r}" title="${esc(LABELS[r])}">${LT[r]}${bd(r)}</a>`).join("")+(c.cta?`<a href="#${c.cta}" class="btn-new" data-r="${c.cta}">${LT[c.cta]}</a>`:"")+(S.demo?"":`<button class="who" id="sairTop" type="button" title="Sair do sistema">${esc(S.meName)} · Sair</button>`);
   const LM=Object.assign({},LABELS,{conferir:"Conferir","f-os":"OS","f-serv":"Custos",meus:"Pedidos",solicitar:"Pedir","m-ordens":"Chamados","m-equip":"Equip.","m-chamado":"Chamado","m-meus":"Chamados"});
   const mob=c.mob.map(r=>r===c.cta?`<a href="#${r}" data-r="${r}" class="new"><span class="c">${svgI("plus")}</span>${LM[r]}</a>`:`<a href="#${r}" data-r="${r}">${svgI(r)}${LM[r]}${bd(r)}</a>`);
@@ -562,7 +563,7 @@ function markNav(){const c=navCfg();$$("[data-r]").forEach(a=>a.setAttribute("ar
 
 /* ---------- Roteamento ---------- */
 const ROTAS_LOG=["painel","ordens","pedidos","agenda","relatorio","nova","solicitar","meus"];
-const ROTAS_FROTA=["f-os","f-painel","frota","veiculo","veiculo-editar","f-conf","f-lav","f-serv","f-comb","conferir","lavar"];
+const ROTAS_FROTA=["f-os","f-painel","frota","f-mon","veiculo","veiculo-editar","f-conf","f-lav","f-serv","f-comb","conferir","lavar"];
 function route(){
   dlog("route "+location.hash+(document.body.classList.contains("auth")?" (bloqueado: login)":"")+" · papel "+(S.role||"-"));
   const hh=(location.hash||"").slice(1);const [h0,arg]=hh.split("/");let h=h0||"";
@@ -595,10 +596,10 @@ function render(force){
   else if(S.route==="conferir"||S.route==="veiculo-editar"||S.route==="lavar"||S.route==="emergencia"||S.route==="abastecer"){ if(force||!formMounted){ ({conferir:renderConferir,lavar:renderLavar,emergencia:renderEmergencia,abastecer:renderAbastecer}[S.route]||renderVeiculoEditar)(); formMounted=true; } }
   else { formMounted=false;
     const fn={painel:renderPainel,ordens:renderOrdens,agenda:renderAgenda,cadastros:renderCadastros,pedidos:renderPedidos,meus:renderMeus,relatorio:renderRelatorio,"rel-pdf":renderRelPdf,
-      gestao:renderGestao,missoes:renderMissoes,veiculos:renderVeicCampo,seg:renderSeg,"seg-usos":renderSegUsos,"m-painel":renderMPainel,"m-ordens":renderMOrdens,"m-prev":renderMPrev,"m-equip":renderMEquip,"m-eq":renderMEq,"m-meus":renderMMeus,frota:renderFrota,veiculo:renderVeiculo,"f-painel":renderFPainel,"f-os":renderFOs,rota:renderRota,"campo-os":renderNovaCampo,"rotas-dia":renderRotasDia,"m-tv":renderMTv,"m-fila":renderMFila,"m-exec":renderMExec,"f-comb":renderFComb,eficiencia:renderEficiencia,funcionario:renderFuncionario,"f-conf":renderFConf,"f-lav":renderFLav,"f-serv":renderFServ}[S.route]||renderPainel;
+      gestao:renderGestao,missoes:renderMissoes,veiculos:renderVeicCampo,seg:renderSeg,"seg-usos":renderSegUsos,"m-painel":renderMPainel,"m-ordens":renderMOrdens,"m-prev":renderMPrev,"m-equip":renderMEquip,"m-eq":renderMEq,"m-meus":renderMMeus,frota:renderFrota,veiculo:renderVeiculo,"f-painel":renderFPainel,"f-os":renderFOs,rota:renderRota,"campo-os":renderNovaCampo,"rotas-dia":renderRotasDia,"m-tv":renderMTv,"m-fila":renderMFila,"m-exec":renderMExec,"f-comb":renderFComb,"f-mon":renderFMon,eficiencia:renderEficiencia,funcionario:renderFuncionario,"f-conf":renderFConf,"f-lav":renderFLav,"f-serv":renderFServ}[S.route]||renderPainel;
     // preserva foco em campos de busca
     const ae=document.activeElement, aid=ae&&ae.id, pos=ae&&ae.selectionStart;
-    if(!force&&((S.route==="cadastros"&&S.cadEdit)||(S.route==="pedidos"&&S.recusando)||(S.route==="m-equip"&&S.eqEdit)||(S.route==="m-prev"&&S.planEdit)||(S.route==="m-eq"&&S.editEq)||(S.route==="veiculo"&&S.vServ)||(S.route==="f-comb"&&S.ab)||(S.route==="m-exec"&&S.ox&&(S.ox.modo||S.ox.sel.length))||(S.route==="rota"&&S.rt&&(S.rt.k==="nova"||S.rt.km||S.rt.busy))||(S.route==="eficiencia"&&S.efTab==="salarios")||(S.route==="campo-os"&&S.nc&&!S.nc.fim))) { /* não redesenha durante edição */ }
+    if(!force&&((S.route==="cadastros"&&S.cadEdit)||(S.route==="pedidos"&&S.recusando)||(S.route==="m-equip"&&S.eqEdit)||(S.route==="m-prev"&&S.planEdit)||(S.route==="m-eq"&&S.editEq)||(S.route==="veiculo"&&S.vServ)||(S.route==="f-comb"&&S.ab)||(S.route==="f-mon"&&S._mapa)||(S.route==="m-exec"&&S.ox&&(S.ox.modo||S.ox.sel.length))||(S.route==="rota"&&S.rt&&(S.rt.k==="nova"||S.rt.km||S.rt.busy))||(S.route==="eficiencia"&&S.efTab==="salarios")||(S.route==="campo-os"&&S.nc&&!S.nc.fim))) { /* não redesenha durante edição */ }
     else fn();
     if(aid){const el=document.getElementById(aid); if(el&&el!==ae){el.focus(); try{if(pos!=null)el.setSelectionRange(pos,pos)}catch(e){}}}
   }
@@ -4927,6 +4928,87 @@ function renderFLav(){
   app.innerHTML=h;bindFiltrosFrota(renderFLav);bindZoom(app);
 }
 
+/* ---------- monitoramento: onde está cada veículo com rastreador Cobli ---------- */
+const MON_MS=60000;
+function carregarLeaflet(){if(window.L&&window.L.map)return Promise.resolve();if(S._lfP)return S._lfP;
+  S._lfP=new Promise((ok,no)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="assets/leaflet/leaflet.css?v="+VERSAO;document.head.appendChild(c);
+    const s=document.createElement("script");s.src="assets/leaflet/leaflet.js?v="+VERSAO;s.onload=()=>ok();s.onerror=()=>{S._lfP=null;no(new Error("Não foi possível abrir o mapa. Confira a internet e toque em Atualizar."))};document.head.appendChild(s)});return S._lfP}
+const haTempo=ms=>{if(!ms)return "sem horário";const m=Math.round((Date.now()-ms)/60000);if(m<1)return "agora";if(m<60)return "há "+m+" min";const h=Math.floor(m/60);if(h<24)return "há "+h+" h"+(m%60&&h<6?" "+(m%60)+" min":"");return "em "+fDH(new Date(ms).toISOString())};
+function monSt(p){if(!p.em||Date.now()-p.em>2*3600000)return {k:"off",t:"Sem sinal "+haTempo(p.em)};
+  if(p.ligado&&p.vel>3)return {k:"mov",t:"Em movimento · "+Math.round(p.vel)+" km/h"};
+  if(p.ligado)return {k:"lig",t:"Ligado, parado"};return {k:"des",t:"Desligado"}}
+const MON_ORD={mov:0,lig:1,des:2,off:3};
+const monVeics=()=>{const pos=new Set(((S.mon&&S.mon.pos)||[]).map(p=>p.veiculoId));return veicAtivos().filter(v=>v.cobliId||pos.has(v.id)).sort((a,b)=>nomeV(a).localeCompare(nomeV(b)))};
+const fKm1=n=>(Number(n)||0).toLocaleString("pt-BR",{maximumFractionDigits:1});
+const gmaps=(lat,lng)=>`https://www.google.com/maps?q=${lat},${lng}`;
+// modo demonstração: posições e viagens de exemplo perto do Monte Carlo
+function monDemoPos(){const base=[-23.6024,-46.6799];return veicAtivos().slice(0,6).map((v,i)=>{const k=i%4;return {veiculoId:v.id,nome:v.nome,placa:v.placa||"",lat:base[0]+(i-2)*0.012,lng:base[1]+((i*7)%5-2)*0.014,vel:k===0?42:0,rumo:90,ligado:k<2,em:Date.now()-(k===3?3*3600000:(i+1)*60000),motorista:k<2?"Motorista de exemplo":null}})}
+function monDemoViagens(vid){const v=byId(S.veiculos,vid)||{};const p=[[-23.6024,-46.6799],[-23.5934,-46.6868],[-23.5613,-46.6560],[-23.5874,-46.6576],[-23.6024,-46.6799]];const hs=["08:10","09:02","11:40","13:15","16:20","17:05","18:00","18:32"];
+  return [0,1,2,3].map(i=>({veiculoId:vid,placa:v.placa||"",ini:S.mon.dia+"T"+hs[i*2]+":00",fim:S.mon.dia+"T"+hs[i*2+1]+":00",de:{lat:p[i][0],lng:p[i][1]},para:{lat:p[i+1][0],lng:p[i+1][1]},km:[2.2,6.8,4.1,3.0][i],seg:[1320,2880,2700,1920][i],custo:[1.7,5.4,3.3,2.4][i],motorista:"Motorista de exemplo",cerca:i===0?"Monte Carlo":null}))}
+async function monBuscar(){const M=S.mon;if(!M||M.busy)return;M.busy=true;
+  try{if(S.demo){M.pos=monDemoPos();M.erro=""}else{const d=await cobliSync(1,false,{posicoes:true},true);if(!d||!d.ok)throw new Error((d&&(d.erro||d.detalhe))||"A Cobli não respondeu.");M.pos=d.posicoes||[];M.erro=""}M.em=Date.now()}
+  catch(e){console.warn("monitor",e);M.erro=e.message||"Não foi possível buscar as posições."}
+  M.busy=false;M.ini=true;if(S.route==="f-mon"){monSide();monDesenhar()}}
+async function monViagens(){const M=S.mon;const v=byId(S.veiculos,M.sel);if(!v)return;M.viagens=null;M.vErro="";M.vBusy=true;M.foco=null;monSide();
+  try{if(S.demo)M.viagens=M.dia>dayKey(new Date())?[]:monDemoViagens(v.id);else{const d=await cobliSync(1,false,{trajetos:true,data:M.dia,placa:v.placa||""},true);if(!d||!d.ok)throw new Error((d&&d.erro)||"A Cobli não respondeu.");M.viagens=(d.viagens||[]).filter(x=>x.veiculoId===v.id)}}
+  catch(e){M.vErro=e.message||"Não foi possível buscar as viagens.";M.viagens=[]}
+  M.vBusy=false;S._monFit=true;if(S.route==="f-mon"){monSide();monDesenhar()}}
+function monSide(){const el=$("#monSide");if(!el)return;const M=S.mon;const pos=M.pos||[];
+  if(!M.sel){const cont={mov:0,lig:0,des:0,off:0};const ls=pos.map(p=>[p,monSt(p)]).sort((a,b)=>MON_ORD[a[1].k]-MON_ORD[b[1].k]||String(a[0].nome).localeCompare(String(b[0].nome)));ls.forEach(([,s])=>cont[s.k]++);
+    const sem=monVeics().filter(v=>!pos.some(p=>p.veiculoId===v.id));
+    el.innerHTML=`<div class="card-h"><h2>Veículos</h2><span class="sub">${M.em?"atualizado "+esc(haTempo(M.em)):M.busy?"buscando…":""}</span></div><div class="card-b">
+      ${M.erro?`<p class="err" style="margin:0 0 10px">${esc(M.erro)}</p>`:""}
+      ${!M.ini&&!pos.length?`<p class="hint" style="margin:0">Buscando a posição dos veículos na Cobli…</p>`:""}
+      ${M.ini&&!pos.length&&!M.erro?`<p class="hint" style="margin:0">Nenhum veículo com rastreador encontrado. Os veículos aparecem aqui quando a placa do cadastro é igual à da Cobli.</p>`:""}
+      ${pos.length?`<p class="mon-cont">${[["mov","em movimento"],["lig","ligados parados"],["des","desligados"],["off","sem sinal"]].filter(([k])=>cont[k]).map(([k,t])=>`<span class="mon-k ${k}"><i></i><b class="num">${cont[k]}</b> ${t}</span>`).join("")}</p>`:""}
+      <ul class="mon-ls">${ls.map(([p,s])=>`<li><button type="button" class="mon-it" data-mv="${esc(p.veiculoId)}"><i class="mon-dot ${s.k}"></i><span><b>${esc(p.nome||p.placa)}</b><small>${esc(p.placa)}${p.motorista?" · "+esc(p.motorista):""}</small><small class="mon-s ${s.k}">${esc(s.t)}${s.k!=="off"?" · "+esc(haTempo(p.em)):""}</small></span><span class="mon-go">Viagens ›</span></button></li>`).join("")}</ul>
+      ${sem.length?`<p class="hint" style="margin:10px 0 0">Sem posição agora: ${esc(sem.map(v=>v.nome).join(", "))}.</p>`:""}
+      <p class="hint" style="margin:10px 0 0">Só aparecem os veículos com rastreador da Cobli. Carros particulares e da família ficam de fora.</p></div>`;
+  }else{const v=byId(S.veiculos,M.sel)||{};const p=pos.find(x=>x.veiculoId===M.sel);const s=p&&monSt(p);const V=M.viagens||[];
+    const km=V.reduce((a,x)=>a+(Number(x.km)||0),0),seg=V.reduce((a,x)=>a+(Number(x.seg)||0),0),cus=V.reduce((a,x)=>a+(Number(x.custo)||0),0);
+    el.innerHTML=`<div class="card-h"><h2>Viagens do dia</h2><button type="button" class="btn sm ghost" id="monVolta">‹ Todos os veículos</button></div><div class="card-b">
+      <div class="mon-f"><div class="field"><label for="monV">Veículo</label><select id="monV">${monVeics().map(x=>`<option value="${esc(x.id)}"${x.id===M.sel?" selected":""}>${esc(nomeV(x))}</option>`).join("")}</select></div>
+        <div class="field"><label for="monD">Dia</label><input type="date" id="monD" value="${esc(M.dia)}" max="${esc(dayKey(new Date()))}"></div></div>
+      ${p?`<div class="mon-agora"><i class="mon-dot ${s.k}"></i><span><b>Agora: ${esc(s.t)}</b><small>${esc(haTempo(p.em))}${p.motorista?" · "+esc(p.motorista):""} · <a class="lnk" href="${gmaps(p.lat,p.lng)}" target="_blank" rel="noopener">abrir no Google Maps</a></small></span></div>`:""}
+      ${M.vBusy?`<p class="hint">Buscando as viagens na Cobli…</p>`:M.vErro?`<p class="err">${esc(M.vErro)}</p>`:!V.length?`<p class="fr-none">Nenhuma viagem registrada pelo rastreador neste dia.</p>`:
+      `<div class="mon-tot"><div><b class="num">${V.length}</b><small>viage${V.length===1?"m":"ns"}</small></div><div><b class="num">${esc(fKm1(km))}</b><small>km rodados</small></div><div><b class="num">${esc(fDur(seg*1000))}</b><small>dirigindo</small></div><div><b class="num">${esc(fBRL(cus))}</b><small>combustível estimado</small></div></div>
+      <ol class="mon-vg">${V.map((x,i)=>`<li${M.foco===i?' class="on"':""}><button type="button" class="mon-vb" data-vg="${i}"><span class="mon-n">${i+1}</span><span><b>${esc(String(x.ini||"").slice(11,16))} – ${esc(String(x.fim||"").slice(11,16))}</b> · ${esc(fKm1(x.km))} km · ${esc(fDur(x.seg*1000))}${x.motorista?`<small>${esc(x.motorista)}</small>`:""}${x.cerca?`<small>Local: ${esc(x.cerca)}</small>`:""}</span></button>
+        <span class="mon-lk">${x.de&&x.de.lat!=null?`<a class="lnk" href="${gmaps(x.de.lat,x.de.lng)}" target="_blank" rel="noopener">saída</a>`:""}${x.para&&x.para.lat!=null?` · <a class="lnk" href="${gmaps(x.para.lat,x.para.lng)}" target="_blank" rel="noopener">chegada</a>`:""}</span></li>`).join("")}</ol>
+      <p class="hint" style="margin:10px 0 0">No mapa, a linha liga a saída e a chegada de cada viagem em ordem. O caminho exato pelas ruas fica no painel da Cobli. O combustível estimado é a conta da Cobli (consumo médio × preço), não o valor pago.</p>`}</div>`;
+    const vb=$("#monVolta");if(vb)vb.onclick=()=>{M.sel=null;M.viagens=null;S._monFit=true;monSide();monDesenhar()};
+    const sv=$("#monV");if(sv)sv.onchange=()=>{M.sel=sv.value;monViagens()};
+    const sd=$("#monD");if(sd)sd.onchange=()=>{if(!sd.value)return;M.dia=sd.value>dayKey(new Date())?dayKey(new Date()):sd.value;monViagens()};
+    el.querySelectorAll("[data-vg]").forEach(b=>b.onclick=()=>{M.foco=+b.dataset.vg;S._monFit=true;monSide();monDesenhar()});
+  }
+  el.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{M.sel=b.dataset.mv;M.dia=dayKey(new Date());monViagens()})}
+function monDesenhar(){const mp=S._mapa,ly=S._monLayer;if(!mp||!ly||!window.L)return;ly.clearLayers();const M=S.mon;const pts=[];
+  const mk=(p,lbl,cls,fn)=>{const m=L.marker([p.lat,p.lng],{icon:L.divIcon({className:"mon-mk",html:`<span class="mon-pin ${cls}">${esc(lbl)}</span>`,iconSize:null,iconAnchor:[14,14]}),keyboard:true,title:lbl,riseOnHover:true}).addTo(ly);if(fn)m.on("click",fn);return m};
+  if(!M.sel){(M.pos||[]).forEach(p=>{const s=monSt(p);mk(p,p.nome||p.placa,s.k,()=>{M.sel=p.veiculoId;M.dia=dayKey(new Date());monViagens()}).bindTooltip(`<b>${esc(p.nome||"")} · ${esc(p.placa)}</b><br>${esc(s.t)}<br>${esc(haTempo(p.em))}${p.motorista?"<br>"+esc(p.motorista):""}`);pts.push([p.lat,p.lng])})}
+  else{const V=(M.viagens||[]).filter(x=>x.de&&x.de.lat!=null&&x.para&&x.para.lat!=null);
+    V.forEach((x,i)=>{const on=M.foco===i;L.polyline([[x.de.lat,x.de.lng],[x.para.lat,x.para.lng]],{color:on?"#C7932D":"#7A1E1A",weight:on?5:3,opacity:M.foco==null||on?.9:.35,dashArray:on?null:"6 6"}).addTo(ly);
+      mk(x.de,String(i+1),"vg"+(on?" on":""),()=>{M.foco=i;monSide();monDesenhar()});if(on||M.foco==null){pts.push([x.de.lat,x.de.lng],[x.para.lat,x.para.lng])}});
+    if(V.length){const u=V[V.length-1];mk(u.para,"Fim","fim")}
+    const p=(M.pos||[]).find(x=>x.veiculoId===M.sel);if(p&&M.dia===dayKey(new Date())){const s=monSt(p);mk(p,p.nome||p.placa,s.k);if(!pts.length)pts.push([p.lat,p.lng])}}
+  if(S._monFit&&pts.length){S._monFit=false;if(pts.length===1)mp.setView(pts[0],15);else mp.fitBounds(pts,{paddingTopLeft:[30,30],paddingBottomRight:[120,30],maxZoom:16})}}
+function renderFMon(){
+  const M=S.mon||(S.mon={pos:[],em:0,erro:"",sel:null,dia:dayKey(new Date()),viagens:null});
+  const el=document.getElementById("monMap");const temMapa=S._mapa&&el&&S._mapa.getContainer()===el;
+  if(!temMapa){if(S._mapa){try{S._mapa.remove()}catch(e){}}S._mapa=null;S._monLayer=null;S._monFit=true;
+    app.innerHTML=headFrota("Monitoramento","Onde está cada veículo com rastreador Cobli e as viagens de cada dia. Atualiza sozinho a cada minuto.",`<button class="btn" type="button" id="monAt">Atualizar</button>`)
+      +`<div class="mon"><section class="card mon-map"><div id="monMap" role="region" aria-label="Mapa dos veículos"></div>
+        <p class="mon-leg"><span class="mon-k mov"><i></i>em movimento</span><span class="mon-k lig"><i></i>ligado parado</span><span class="mon-k des"><i></i>desligado</span><span class="mon-k off"><i></i>sem sinal há mais de 2 h</span></p></section>
+        <aside class="card mon-side" id="monSide"></aside></div>`;
+    $("#monAt").onclick=()=>{monBuscar();if(M.sel)monViagens()};
+    carregarLeaflet().then(()=>{const c=document.getElementById("monMap");if(S.route!=="f-mon"||!c||S._mapa)return;
+      S._mapa=L.map(c,{zoomControl:true,attributionControl:true}).setView([-23.6024,-46.6799],12);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(S._mapa);
+      S._monLayer=L.layerGroup().addTo(S._mapa);monDesenhar()}).catch(e=>{const c=document.getElementById("monMap");if(c)c.innerHTML=`<p class="err" style="padding:16px">${esc(e.message)}</p>`});
+    if(!S._monT)S._monT=setInterval(()=>{if(S.route!=="f-mon"){clearInterval(S._monT);S._monT=null;return}if(!document.hidden)monBuscar()},MON_MS);
+    if(!M.em||Date.now()-M.em>MON_MS-5000)monBuscar();
+  }
+  monSide();monDesenhar();
+}
+
 /* ---------- serviços e custos ---------- */
 function renderFServ(){
   const tp=S.ftipo||"";
@@ -5692,7 +5774,7 @@ const cobliUlt=()=>(S.integracao_cobli_log||[])[0]||null;
 function cobliHTML(){if(S.missing.integracao_cobli_log||S.demo&&!S.cobliDemo)return S.demo?`<section class="card cob"><div class="card-h"><h2>Cobli</h2><span class="sub">o km do rastreador entra sozinho no fechamento</span></div><div class="card-b"><p class="hint" style="margin:0">No modo demonstração a Cobli não é chamada. Com o sistema ligado ao Supabase, aqui aparecem a última sincronização e os veículos ligados.</p></div></section>`:"";
   const L=cobliUlt();const r=L&&L.resumo||{};const lig=(S.veiculos||[]).filter(v=>v.cobliId).length;const semPar=(r.semPar||[]);
   return `<section class="card cob"><div class="card-h"><h2>Cobli</h2><span class="sub">km do rastreador e combustível da Cobli entram sozinhos</span><div class="fch-ctl">${S.role==="log"?`<button class="btn sm" type="button" id="cbSync">Sincronizar agora</button><button class="btn sm pri" type="button" id="cbBack">Buscar desde ${esc(fDia(dayKey(new Date(mesIni(mesAnt(mesDe(nowISO())))))))}</button>`:""}</div></div>
-    <div class="card-b">${L?`<p style="margin:0"><span class="fch-st ${L.ok?"ok":"late"}">${L.ok?"Funcionando":"Com erro"}</span> · última sincronização ${esc(fDH(L.em))} · ${lig} veículo${lig===1?"":"s"} ligado${lig===1?"":"s"} pela placa · ${fNum(r.leituras||0)} leituras de km${r.modoDistancia?" ("+(r.modoDistancia==="paths"?"pelos trajetos":"pelo relatório por veículo")+")":""} · ${fNum(r.abastecimentos||0)} abastecimentos${r.repetidos?" · "+r.repetidos+" já lançados pela equipe":""}</p>
+    <div class="card-b">${L?`<p style="margin:0"><span class="fch-st ${L.ok?"ok":"late"}">${L.ok?"Funcionando":"Com erro"}</span> · última sincronização ${esc(fDH(L.em))} · ${lig} veículo${lig===1?"":"s"} ligado${lig===1?"":"s"} pela placa · ${fNum(r.leituras||0)} leituras de km${r.modoDistancia?" ("+({costs:"pelo km diário da Cobli",paths:"pelos trajetos",safety:"pelo relatório por veículo"}[r.modoDistancia]||r.modoDistancia)+")":""} · ${fNum(r.abastecimentos||0)} abastecimentos${r.repetidos?" · "+r.repetidos+" já lançados pela equipe":""}</p>
       ${r.semCalibragem?`<p class="hint" style="margin:6px 0 0">O odômetro não está calibrado na Cobli em ${r.semCalibragem} veículo${r.semCalibragem>1?"s":""}. Não atrapalha: o km do mês vem da distância que o rastreador mediu em cada dia.</p>`:""}
       ${(r.erros||[]).length?`<p class="err" style="margin:6px 0 0">${esc(r.erros.slice(0,2).join(" · "))}</p>`:""}
       ${(()=>{const M=manuaisCobli();return M.length&&S.role==="log"?`<p style="margin:8px 0 0">${plural(M.length,"lançamento manual","lançamentos manuais")} de combustível em ${new Set(M.map(x=>x.veiculoId)).size} veículos que já recebem o combustível da Cobli no mesmo mês. Eles já não entram na conta. <button type="button" class="btn sm" id="cbDelMan">Apagar esses lançamentos</button></p>`:""})()}
@@ -5711,15 +5793,15 @@ function bindCobli(){const go=async(b,dias,diag)=>{const er=$("#cbErr");if(er)er
     try{const d=await cobliSync(dias,diag);if(diag){const o=$("#cbOut");if(o)o.textContent=JSON.stringify(d,null,2).slice(0,6000);b.disabled=false;b.textContent=t;return}
       toast(d&&d.ok?"Cobli sincronizada: "+(d.leituras||0)+" leituras de km":"Cobli respondeu com erro");renderFComb()}
     catch(e){console.error(e);b.disabled=false;b.textContent=t;if(er)er.textContent=e.message||"Não foi possível falar com a Cobli."}};
-  const a=$("#cbSync");if(a)a.onclick=async()=>{const er=$("#cbErr");if(er)er.textContent="";const t0=a.textContent;a.disabled=true;let lei=0,ab=0,f=0;
-    for(let i=3;i>=1;i--){const d=dayKey(new Date(Date.now()-i*DIA_MS));a.textContent="Buscando "+fDia(d)+"…";try{const r=await cobliSync(1,false,{desde:d,ate:d,odo:i===1},true);lei+=(r&&r.leituras)||0;ab+=(r&&r.abastecimentos)||0}catch(e){f++;if(er)er.textContent=e.message||"Erro na Cobli"}}
-    await Promise.all(["veiculo_km_externo","integracao_cobli_log","veiculo_abastecimentos","veiculos"].map(carregar));S._fchV=(S._fchV||0)+1;toast("Cobli: "+lei+" leituras de km e "+ab+" abastecimentos"+(f?" · "+f+" dia(s) com erro":""));renderFComb();a.disabled=false;a.textContent=t0};
-  // busca do mês anterior em partes de 2 dias (a função do Supabase tem limite de tempo); se uma parte estourar, tenta dia a dia
+  const a=$("#cbSync");if(a)a.onclick=async()=>{const er=$("#cbErr");if(er)er.textContent="";const t0=a.textContent;a.disabled=true;a.textContent="Buscando na Cobli…";
+    try{const r=await cobliSync(1,false,{desde:dayKey(new Date(Date.now()-3*DIA_MS)),ate:dayKey(new Date(Date.now()-DIA_MS)),odo:true});toast("Cobli: "+((r&&r.leituras)||0)+" dias de km e "+((r&&r.abastecimentos)||0)+" abastecimentos")}
+    catch(e){if(er)er.textContent=e.message||"Erro na Cobli"}renderFComb()};
+  // busca do mês anterior em partes de 10 dias (a função do Supabase tem limite de tempo); se uma parte falhar, tenta dia a dia
   const bk=$("#cbBack");if(bk)bk.onclick=async()=>{const er=$("#cbErr");if(er)er.textContent="";const t0=bk.textContent;bk.disabled=true;
     const ini=mesIni(mesAnt(mesDe(nowISO()))),ontem=Date.now()-DIA_MS;const dk=t=>dayKey(new Date(t));let lei=0,ab=0,falhas=[];
     const parte=async(a,b,odo)=>{bk.textContent="Buscando "+fDia(dk(a))+" a "+fDia(dk(b))+"…";const d=await cobliSync(1,false,{desde:dk(a),ate:dk(b),odo},true);lei+=(d&&d.leituras)||0;ab+=(d&&d.abastecimentos)||0};
-    for(let t=ini;t<=ontem;t+=2*DIA_MS){const b=Math.min(t+DIA_MS,ontem);const ult=b>=ontem-1000;
-      try{await parte(t,b,ult)}catch(e){try{await parte(t,t,false);if(b>t)await parte(b,b,ult)}catch(e2){falhas.push(fDia(dk(t)));console.warn(e2)}}}
+    for(let t=ini;t<=ontem;t+=10*DIA_MS){const b=Math.min(t+9*DIA_MS,ontem);const ult=b>=ontem-1000;
+      try{await parte(t,b,ult)}catch(e){for(let u=t;u<=b;u+=DIA_MS){try{await parte(u,u,false)}catch(e2){falhas.push(fDia(dk(u)));console.warn(e2)}}}}
     await Promise.all(["veiculo_km_externo","integracao_cobli_log","veiculo_abastecimentos","veiculos"].map(carregar));S._fchV=(S._fchV||0)+1;
     toast("Cobli: "+lei+" leituras de km e "+ab+" abastecimentos"+(falhas.length?" · falhou em "+falhas.length+" dia(s)":""));renderFComb();
     const e2=$("#cbErr");if(e2&&falhas.length)e2.textContent="Não deu para buscar: "+falhas.join(", ")+". Toque em Buscar de novo para tentar só o que faltou.";bk.disabled=false;bk.textContent=t0};
@@ -5733,8 +5815,8 @@ function bindCobli(){const go=async(b,dias,diag)=>{const er=$("#cbErr");if(er)er
       if(!S.demo)await carregar("veiculo_abastecimentos");S._fchV=(S._fchV||0)+1;toast(plural(M.length,"lançamento apagado","lançamentos apagados"));renderFComb()}
     catch(e){console.error(e);dm.disabled=false;toast("Não foi possível apagar: "+(e.message||"erro"))}}}
 // sincroniza sozinho uma vez a cada 6 horas quando a coordenação abre o sistema
-function cobliAuto(){if(S.demo||!S.role==="log"||S.missing.integracao_cobli_log||S._cobliAuto)return;const L=cobliUlt();if(L&&Date.now()-T(L.em)<6*3600000)return;
-  if(L&&!L.ok&&Date.now()-T(L.em)<24*3600000)return;S._cobliAuto=true;const ont=dayKey(new Date(Date.now()-DIA_MS));cobliSync(1,false,{desde:ont,ate:ont,odo:true}).then(()=>{if(S.route==="f-comb")renderFComb()}).catch(e=>console.warn("cobli",e))}
+function cobliAuto(){if(S.demo||S.role!=="log"||S.missing.integracao_cobli_log||S._cobliAuto)return;const L=cobliUlt();if(L&&Date.now()-T(L.em)<6*3600000)return;
+  if(L&&!L.ok&&Date.now()-T(L.em)<24*3600000)return;S._cobliAuto=true;const ont=dayKey(new Date(Date.now()-DIA_MS)),d3=dayKey(new Date(Date.now()-3*DIA_MS));cobliSync(1,false,{desde:d3,ate:ont,odo:true}).then(()=>{if(S.route==="f-comb")renderFComb()}).catch(e=>console.warn("cobli",e))}
 function renderFComb(){
   if(!podeDesenhar())return;
   const vid0=S.routeArg&&byId(S.veiculos,S.routeArg)?S.routeArg:"";

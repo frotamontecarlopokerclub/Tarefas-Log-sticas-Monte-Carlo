@@ -796,3 +796,11 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 ## Atualização 91 · Cobli: explorar o que a API oferece
 - No quadro Cobli › Diagnóstico, novo botão "Explorar o que a Cobli oferece": consulta veículos, dispositivos, posição atual, distância por veículo, trajetos, transações e gastos de combustível e relatório de custos, e mostra o formato de cada resposta, com botão "Copiar o resultado". É a base para montar o monitoramento, os trajetos e o combustível da Cobli.
 - Republique a função `cobli-sync`.
+
+## Atualização 92 · Cobli completa: km, combustível e monitoramento
+- **Km rodado por dia**: agora vem do relatório diário da Cobli (uma consulta traz todos os dias de todos os veículos). Antes a resposta não era lida e o sistema gravava 0 km. Dia sem dado não grava nada.
+- **Combustível da Cobli**: lidos data (`transaction_time`), litros, valor, km do painel, posto e motorista. Antes não gravava por causa do índice do código externo (corrigido no script 41).
+- **Nova tela Frota › Monitoramento** (no menu: "Mapa"): mapa com a posição de cada veículo com rastreador (em movimento, ligado parado, desligado, sem sinal), atualizando a cada minuto. Toque num veículo para ver as **viagens do dia**: horário, km, tempo dirigindo, motorista, saída e chegada no Google Maps e o desenho no mapa. Pode escolher outro dia.
+- "Buscar desde 01/…" busca de 10 em 10 dias. "Sincronizar agora" faz uma consulta só.
+- O mapa usa o Leaflet (pasta `assets/leaflet`, licença BSD) e o mapa do OpenStreetMap.
+- Banco: rode `supabase/41_cobli_ajuste.sql`. Republique a função `cobli-sync`. Depois, em Combustível › Cobli, toque em **Buscar desde 01/…**.
