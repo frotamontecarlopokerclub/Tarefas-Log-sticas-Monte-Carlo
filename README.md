@@ -838,3 +838,8 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - A Cobli devolve no máximo cerca de 50 abastecimentos por consulta. Por isso só chegavam os de 01/10 a 18/10. Agora a função pede de 7 em 7 dias, dos últimos 2 meses até hoje, virando a página até não vir nada novo.
 - O quadro Cobli mostra quantos abastecimentos vieram em cada semana.
 - Republique a função `cobli-sync`.
+
+## Atualização 99 · Teste do combustível da Cobli
+- Quadro Cobli › Diagnóstico › "Testar busca de combustível": faz 11 consultas diferentes à Cobli (períodos, páginas, limite, fuso, placa) e mostra para cada uma o status, quantos abastecimentos, de que data a que data e a paginação que a Cobli devolveu.
+- A busca semana a semana passa a mostrar o status e a resposta da Cobli em cada semana.
+- Republique a função `cobli-sync`.

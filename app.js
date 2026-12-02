@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=98;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=99;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -5798,7 +5798,7 @@ function cobliHTML(){if(S.missing.integracao_cobli_log||S.demo&&!S.cobliDemo)ret
       ${(()=>{const M=manuaisCobli();return M.length&&S.role==="log"?`<p style="margin:8px 0 0">${plural(M.length,"lançamento manual","lançamentos manuais")} de combustível em ${new Set(M.map(x=>x.veiculoId)).size} veículos que já recebem o combustível da Cobli no mesmo mês. Eles já não entram na conta. <button type="button" class="btn sm" id="cbDelMan">Apagar esses lançamentos</button></p>`:""})()}
       ${semPar.length?`<p class="hint" style="margin:6px 0 0">Placas da Cobli sem veículo igual no cadastro: ${esc(semPar.slice(0,12).join(", "))}${semPar.length>12?"…":""}. Confira a placa no cadastro do veículo.</p>`:""}`
       :`<p class="hint" style="margin:0">Ainda não sincronizou. Toque em <b>Sincronizar agora</b>. Se der erro, confira se a função <b>cobli-sync</b> foi publicada e se o segredo <b>COBLI_API_KEY</b> foi cadastrado no Supabase.</p>`}
-      <p class="err" id="cbErr" role="alert"></p>${isAdmin()?`<details class="cob-diag"${S.cbOut?" open":""}><summary>Diagnóstico (para o suporte)</summary><div class="actions" style="margin:8px 0"><button class="btn sm pri" type="button" id="cbExp">Explorar o que a Cobli oferece</button><button class="btn sm ghost" type="button" id="cbDiag">Ver a última resposta</button>${S.cbOut?`<button class="btn sm" type="button" id="cbCopy">Copiar o resultado</button>`:""}</div><pre id="cbOut">${esc(S.cbOut||"")}</pre></details>`:""}</div></section>`}
+      <p class="err" id="cbErr" role="alert"></p>${isAdmin()?`<details class="cob-diag"${S.cbOut?" open":""}><summary>Diagnóstico (para o suporte)</summary><div class="actions" style="margin:8px 0"><button class="btn sm pri" type="button" id="cbExp">Explorar o que a Cobli oferece</button><button class="btn sm ghost" type="button" id="cbDiag">Ver a última resposta</button><button class="btn sm" type="button" id="cbTc">Testar busca de combustível</button>${S.cbOut?`<button class="btn sm" type="button" id="cbCopy">Copiar o resultado</button>`:""}</div><pre id="cbOut">${esc(S.cbOut||"")}</pre></details>`:""}</div></section>`}
 // lançamentos feitos à mão (pela coordenação ou planilha) em veículo/mês que já tem combustível vindo da Cobli
 function manuaisCobli(){const A=S.veiculo_abastecimentos||[];const tem=new Set(A.filter(x=>x.origem==="cobli").map(x=>x.veiculoId+"|"+mesDe(String(x.periodoFim).slice(0,10)+"T12:00:00")));
   return A.filter(x=>!x.origem&&tem.has(x.veiculoId+"|"+mesDe(String(x.periodoFim).slice(0,10)+"T12:00:00")))}
@@ -5823,6 +5823,11 @@ function bindCobli(){const go=async(b,dias,diag)=>{const er=$("#cbErr");if(er)er
   const ex=$("#cbExp");if(ex)ex.onclick=async()=>{const er=$("#cbErr");ex.disabled=true;ex.textContent="Consultando a Cobli… (uns 20 segundos)";
     try{const d=await cobliSync(1,false,{explorar:true},true);S.cbOut=JSON.stringify(d&&d.explorar||d,null,2);renderFComb();const o=$("#cbOut");if(o)o.scrollIntoView({block:"center"})}
     catch(e){ex.disabled=false;ex.textContent="Explorar o que a Cobli oferece";if(er)er.textContent=e.message||"Erro"}};
+  const tc=$("#cbTc");if(tc)tc.onclick=async()=>{const er=$("#cbErr");tc.disabled=true;tc.textContent="Testando na Cobli… (uns 20 segundos)";
+    try{const d=await cobliSync(1,false,{testeComb:true},true);const L=(d&&d.testeComb)||[];
+      S.cbOut="TESTE DO COMBUSTÍVEL DA COBLI\n\n"+L.map(x=>x.teste+"\n  "+(x.erro?"erro: "+x.erro:"status "+x.status+" · "+x.itens+" itens"+(x.datas?" · datas "+x.datas:"")+(x.paginacao?"\n  paginação: "+x.paginacao:"")+(x.chaves?"\n  campos: "+x.chaves:"")+(x.resposta?"\n  resposta: "+x.resposta:""))).join("\n\n");
+      renderFComb();const o=$("#cbOut");if(o)o.scrollIntoView({block:"center"})}
+    catch(e){tc.disabled=false;tc.textContent="Testar busca de combustível";if(er)er.textContent=e.message||"Erro"}};
   const cp=$("#cbCopy");if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(S.cbOut||"");toast("Copiado. Cole na conversa.")}catch(e){toast("Selecione o texto e copie com Ctrl+C")}};
   const dm=$("#cbDelMan");if(dm)dm.onclick=async()=>{const M=manuaisCobli();if(dm.dataset.c!=="1"){dm.dataset.c="1";dm.textContent="Confirmar: apagar "+M.length+"?";return}dm.disabled=true;
     try{for(let i=0;i<M.length;i+=50){const ids=M.slice(i,i+50).map(x=>x.id);if(S.demo)S.veiculo_abastecimentos=S.veiculo_abastecimentos.filter(x=>!ids.includes(x.id));else{const {error}=await sb.from("veiculo_abastecimentos").delete().in("id",ids);if(error)throw error}}
