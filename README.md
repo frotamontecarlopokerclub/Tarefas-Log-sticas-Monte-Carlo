@@ -787,3 +787,8 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - "Nenhuma transação no período" (404 da Cobli) não aparece mais como erro.
 - O botão "Buscar desde 01/…" do quadro Cobli ficou em destaque e mostra que pode levar 1 minuto.
 - Republique a função `cobli-sync`.
+
+## Atualização 90 · Cobli em partes e lixeira do combustível
+- Corrigido o erro 546 (a função da Cobli passava do limite de tempo do Supabase). Agora "Buscar desde" busca de 2 em 2 dias, mostrando o andamento, e tenta dia a dia se uma parte falhar. "Sincronizar agora" busca os 3 últimos dias, um de cada vez.
+- Lixeira: todo lançamento de combustível apagado fica guardado por 90 dias e pode ser restaurado na tela Combustível ("Apagados recentemente" › Restaurar).
+- Banco: rode `supabase/40_lixeira_combustivel.sql`. Republique a função `cobli-sync`.
