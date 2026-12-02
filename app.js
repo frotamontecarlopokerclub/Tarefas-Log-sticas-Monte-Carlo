@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=88;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=89;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -5681,7 +5681,7 @@ function fechHTML(){const k=fchMesAtual();const L=fechLista(k);const ms=[];let m
 const cobliUlt=()=>(S.integracao_cobli_log||[])[0]||null;
 function cobliHTML(){if(S.missing.integracao_cobli_log||S.demo&&!S.cobliDemo)return S.demo?`<section class="card cob"><div class="card-h"><h2>Cobli</h2><span class="sub">o km do rastreador entra sozinho no fechamento</span></div><div class="card-b"><p class="hint" style="margin:0">No modo demonstração a Cobli não é chamada. Com o sistema ligado ao Supabase, aqui aparecem a última sincronização e os veículos ligados.</p></div></section>`:"";
   const L=cobliUlt();const r=L&&L.resumo||{};const lig=(S.veiculos||[]).filter(v=>v.cobliId).length;const semPar=(r.semPar||[]);
-  return `<section class="card cob"><div class="card-h"><h2>Cobli</h2><span class="sub">km do rastreador e combustível da Cobli entram sozinhos</span><div class="fch-ctl">${S.role==="log"?`<button class="btn sm" type="button" id="cbSync">Sincronizar agora</button><button class="btn sm ghost" type="button" id="cbBack">Buscar desde ${esc(fDia(dayKey(new Date(mesIni(mesAnt(mesDe(nowISO())))))))}</button>`:""}</div></div>
+  return `<section class="card cob"><div class="card-h"><h2>Cobli</h2><span class="sub">km do rastreador e combustível da Cobli entram sozinhos</span><div class="fch-ctl">${S.role==="log"?`<button class="btn sm" type="button" id="cbSync">Sincronizar agora</button><button class="btn sm pri" type="button" id="cbBack">Buscar desde ${esc(fDia(dayKey(new Date(mesIni(mesAnt(mesDe(nowISO())))))))}</button>`:""}</div></div>
     <div class="card-b">${L?`<p style="margin:0"><span class="fch-st ${L.ok?"ok":"late"}">${L.ok?"Funcionando":"Com erro"}</span> · última sincronização ${esc(fDH(L.em))} · ${lig} veículo${lig===1?"":"s"} ligado${lig===1?"":"s"} pela placa · ${fNum(r.leituras||0)} leituras de km · ${fNum(r.abastecimentos||0)} abastecimentos${r.repetidos?" · "+r.repetidos+" já lançados pela equipe":""}</p>
       ${r.semCalibragem?`<p class="hint" style="margin:6px 0 0">O odômetro não está calibrado na Cobli em ${r.semCalibragem} veículo${r.semCalibragem>1?"s":""}. Não atrapalha: o km do mês vem da distância que o rastreador mediu em cada dia.</p>`:""}
       ${(r.erros||[]).length?`<p class="err" style="margin:6px 0 0">${esc(r.erros.slice(0,2).join(" · "))}</p>`:""}
@@ -5696,7 +5696,7 @@ async function cobliSync(dias,diag){const {data,error}=await sb.functions.invoke
   if(error){let m=error.message||"";try{const j=await error.context.json();m=j.detalhe||j.erro||m}catch(e){}throw new Error(/Failed to send|not found|404/i.test(m)?"A função cobli-sync ainda não foi publicada no Supabase.":m)}
   if(data&&data.erro==="nao_configurado")throw new Error("Falta cadastrar o segredo COBLI_API_KEY nas Edge Functions do Supabase.");
   await Promise.all(["veiculo_km_externo","integracao_cobli_log","veiculo_abastecimentos","veiculos"].map(carregar));S._fchV=(S._fchV||0)+1;return data}
-function bindCobli(){const go=async(b,dias,diag)=>{const er=$("#cbErr");if(er)er.textContent="";const t=b.textContent;b.disabled=true;b.textContent="Buscando na Cobli…";
+function bindCobli(){const go=async(b,dias,diag)=>{const er=$("#cbErr");if(er)er.textContent="";const t=b.textContent;b.disabled=true;b.textContent=dias>3?"Buscando "+dias+" dias na Cobli… (pode levar 1 minuto)":"Buscando na Cobli…";
     try{const d=await cobliSync(dias,diag);if(diag){const o=$("#cbOut");if(o)o.textContent=JSON.stringify(d,null,2).slice(0,6000);b.disabled=false;b.textContent=t;return}
       toast(d&&d.ok?"Cobli sincronizada: "+(d.leituras||0)+" leituras de km":"Cobli respondeu com erro");renderFComb()}
     catch(e){console.error(e);b.disabled=false;b.textContent=t;if(er)er.textContent=e.message||"Não foi possível falar com a Cobli."}};

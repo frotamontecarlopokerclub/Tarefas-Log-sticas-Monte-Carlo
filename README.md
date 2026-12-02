@@ -782,3 +782,8 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Veículo ligado à Cobli: no mês em que a Cobli tiver abastecimento dele, os lançamentos manuais (coordenação ou planilha) desse veículo não entram mais na conta, para não contar em dobro. No quadro Cobli aparece o botão para apagar esses lançamentos.
 - Ao lançar combustível à mão num veículo da Cobli, o sistema avisa antes de salvar. Os veículos fora da Cobli continuam com o lançamento manual normal.
 - Republique a função `cobli-sync`.
+
+## Atualização 89 · Cobli: ajustes
+- "Nenhuma transação no período" (404 da Cobli) não aparece mais como erro.
+- O botão "Buscar desde 01/…" do quadro Cobli ficou em destaque e mostra que pode levar 1 minuto.
+- Republique a função `cobli-sync`.
