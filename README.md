@@ -750,3 +750,10 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Tela Combustível: novo quadro "Fechamento do mês" por veículo, com valor, litros, km rodados, km/l, combustível por km, quanto foi nas OS e quanto foi fora das OS, e a situação (mês fechado, falta lançar dias X a Y, km a conferir). Tem CSV.
 - O custo de combustível de cada OS usa o valor por km do mês dela. Quando a última quinzena é lançada, as OS do mês são recalculadas sozinhas. Sem lançamento no mês ainda, usa o do mês anterior.
 - Relatório em PDF: o bloco "Combustível por veículo" mostra o fechamento do mês.
+
+## Atualização 84 · Conciliação automática do combustível
+- Lançamento repetido (mesmo veículo, período, valor e litros) conta uma vez só, e aparece o botão "Apagar repetidos". Vários abastecimentos na mesma quinzena continuam valendo (não são mais tratados como erro).
+- Km do mês calculado pelas leituras confiáveis do veículo: o sistema monta a sequência de leituras em que o km só sobe e nunca passa de 800 km por dia; um km digitado errado (para mais ou para menos) fica de fora sozinho. O km do painel lançado pela coordenação e as conferências valem mais que as leituras do dia a dia.
+- Se as leituras cobrem só parte do período, o km é projetado e aparece como "estimado". Se não houver leitura, aparece "Informar km": basta digitar o km do painel no início e no fim do período e tudo é recalculado.
+- Conferência do resultado: km por dia acima de 600, km por litro fora do normal ou R$ por km fora do normal ficam marcados e não entram no custo das OS até serem corrigidos.
+- Aviso de lançamentos sem litros.

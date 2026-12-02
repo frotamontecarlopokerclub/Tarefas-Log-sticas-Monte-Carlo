@@ -1481,3 +1481,8 @@ tr.sg-ab td{background:rgba(31,53,80,.06)}
 .fch .card-h{flex-wrap:wrap;gap:6px 12px}.fch-ctl{margin-left:auto;display:flex;gap:8px;align-items:center}
 .fch-st{font-size:13px;font-weight:600;color:var(--mute)}.fch-st.ok{color:#2E7D4F}.fch-st.warn{color:#9A6A00}.fch-st.late{color:#B3261E}
 :root{--versao-css:"83"}
+
+/* v84 · conciliação do combustível */
+.fch-km{display:grid;gap:8px;min-width:220px}.fch-km label{display:grid;gap:3px;font-size:12.5px;font-weight:600;color:var(--mute)}.fch-km input{padding:7px 9px;border:1px solid var(--line-strong);border-radius:8px;font:inherit;font-size:14px}
+.fch td:last-child{min-width:230px}
+:root{--versao-css:"84"}
