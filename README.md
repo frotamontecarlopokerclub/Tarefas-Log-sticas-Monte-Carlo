@@ -792,3 +792,7 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Corrigido o erro 546 (a função da Cobli passava do limite de tempo do Supabase). Agora "Buscar desde" busca de 2 em 2 dias, mostrando o andamento, e tenta dia a dia se uma parte falhar. "Sincronizar agora" busca os 3 últimos dias, um de cada vez.
 - Lixeira: todo lançamento de combustível apagado fica guardado por 90 dias e pode ser restaurado na tela Combustível ("Apagados recentemente" › Restaurar).
 - Banco: rode `supabase/40_lixeira_combustivel.sql`. Republique a função `cobli-sync`.
+
+## Atualização 91 · Cobli: explorar o que a API oferece
+- No quadro Cobli › Diagnóstico, novo botão "Explorar o que a Cobli oferece": consulta veículos, dispositivos, posição atual, distância por veículo, trajetos, transações e gastos de combustível e relatório de custos, e mostra o formato de cada resposta, com botão "Copiar o resultado". É a base para montar o monitoramento, os trajetos e o combustível da Cobli.
+- Republique a função `cobli-sync`.
