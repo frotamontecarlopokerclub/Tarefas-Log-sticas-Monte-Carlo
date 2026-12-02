@@ -776,3 +776,9 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - O odômetro continua sendo lido quando estiver calibrado; sem calibragem aparece só um aviso.
 - Lançamento de combustível com km do painel incoerente (mais de 600 km por dia) não é mais usado: vale o km da Cobli ou das leituras confiáveis.
 - Republique a função `cobli-sync` (Edge Functions → cobli-sync → Code → colar o novo `index.ts` → Deploy).
+
+## Atualização 88 · Combustível dos veículos da Cobli vem só da Cobli
+- Corrigido: a Cobli aceita no máximo 200 transações de combustível por página (erro 400 "Page size must be less than or equal to 200").
+- Veículo ligado à Cobli: no mês em que a Cobli tiver abastecimento dele, os lançamentos manuais (coordenação ou planilha) desse veículo não entram mais na conta, para não contar em dobro. No quadro Cobli aparece o botão para apagar esses lançamentos.
+- Ao lançar combustível à mão num veículo da Cobli, o sistema avisa antes de salvar. Os veículos fora da Cobli continuam com o lançamento manual normal.
+- Republique a função `cobli-sync`.
