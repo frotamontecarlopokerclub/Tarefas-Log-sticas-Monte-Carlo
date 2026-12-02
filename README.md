@@ -757,3 +757,10 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Se as leituras cobrem só parte do período, o km é projetado e aparece como "estimado". Se não houver leitura, aparece "Informar km": basta digitar o km do painel no início e no fim do período e tudo é recalculado.
 - Conferência do resultado: km por dia acima de 600, km por litro fora do normal ou R$ por km fora do normal ficam marcados e não entram no custo das OS até serem corrigidos.
 - Aviso de lançamentos sem litros.
+
+## Atualização 85 · Abastecimento registrado pela equipe no celular
+- Novo botão "Abasteci" no celular (motorista, traslado e segurança): veículo (todos os ativos, inclusive particulares), km do painel, litros, valor, combustível, foto do cupom (obrigatória), hora e posto. Mostra o preço do litro na hora e confere km e valores.
+- Cada abastecimento vira uma leitura exata do km, o que deixa o fechamento do mês certo mesmo nos veículos sem rastreador.
+- A coordenação vê os cupons na tela Combustível (com quem lançou e a foto). Cupom dentro de uma quinzena já lançada serve de conferência e não soma de novo; se a soma dos cupons não bater com a quinzena, aparece o aviso.
+- A equipe vê e pode apagar (em até 24 h) só os próprios lançamentos.
+- Banco: rode `supabase/38_abastecimento_campo.sql` (a conferência deve dizer OK nas 3 linhas).

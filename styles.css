@@ -1486,3 +1486,11 @@ tr.sg-ab td{background:rgba(31,53,80,.06)}
 .fch-km{display:grid;gap:8px;min-width:220px}.fch-km label{display:grid;gap:3px;font-size:12.5px;font-weight:600;color:var(--mute)}.fch-km input{padding:7px 9px;border:1px solid var(--line-strong);border-radius:8px;font:inherit;font-size:14px}
 .fch td:last-child{min-width:230px}
 :root{--versao-css:"84"}
+
+/* v85 · abastecimento pelo celular */
+.ms-mbtn.ab .ic{color:#B8801A}
+.ac-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ac-it{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.ac-it:last-child{border-bottom:0}
+.ac-it small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.ms-box.ok{border-color:#2E7D4F;background:#EEF7F1;color:#1F5A38}
+:root{--versao-css:"85"}

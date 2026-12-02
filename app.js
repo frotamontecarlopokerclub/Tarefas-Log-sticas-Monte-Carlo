@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=84;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=85;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -569,7 +569,7 @@ function route(){
   let bloq=false;{const ap=areasPermitidas();if(novaArea&&ap.length&&!ap.includes(novaArea)){novaArea=null;h="";bloq=true}}
   if(novaArea&&novaArea!==S.area){S.area=novaArea;try{localStorage.setItem("mc-area",S.area)}catch(e){}buildNav()}
   if(h==="m-chamado"&&isMan())h="m-nova";
-  const c=navCfg();const ok=c.top.concat(c.more,c.mob,c.cta?[c.cta]:[],S.role==="campo"?["missao","conferir","lavar","veiculos","emergencia","rota","campo-os","seg"]:S.role==="oficina"?["m-exec"]:S.role==="tv"?[]:["m-eq"].concat(S.role==="log"||S.role==="ver"?["veiculo"]:[],S.role==="log"?["veiculo-editar","conferir","lavar","emergencia"]:[]));
+  const c=navCfg();const ok=c.top.concat(c.more,c.mob,c.cta?[c.cta]:[],S.role==="campo"?["missao","conferir","lavar","veiculos","emergencia","rota","campo-os","seg","abastecer"]:S.role==="oficina"?["m-exec"]:S.role==="tv"?[]:["m-eq"].concat(S.role==="log"||S.role==="ver"?["veiculo"]:[],S.role==="log"?["veiculo-editar","conferir","lavar","emergencia"]:[]));
   S.route=ok.includes(h)?h:c.home; S.routeArg=ok.includes(h)?(arg||null):null;
   if(bloq){try{history.replaceState(null,"","#"+S.route)}catch(e){}}
   $("#sheetL").innerHTML="";
@@ -589,7 +589,7 @@ function render(force){
   if(S.route==="nova"||S.route==="solicitar"){ if(force||!formMounted){ S.route==="nova"?(wizardLog()?renderWizard("log"):renderForm()):renderSolicitar(); formMounted=true; } else (S.route==="nova"?refreshFormOptions:refreshPedOptions)(); }
   else if(S.route==="m-nova"||S.route==="m-chamado"){ if(force||!formMounted){ S.route==="m-nova"?(wizardMan()?renderWizard("man"):renderMNova()):renderMChamado(); formMounted=true; } else refreshPickers(); }
   else if(S.route==="missao"){ if(force||!formMounted){ renderMissao(); formMounted=true; } }
-  else if(S.route==="conferir"||S.route==="veiculo-editar"||S.route==="lavar"||S.route==="emergencia"){ if(force||!formMounted){ ({conferir:renderConferir,lavar:renderLavar,emergencia:renderEmergencia}[S.route]||renderVeiculoEditar)(); formMounted=true; } }
+  else if(S.route==="conferir"||S.route==="veiculo-editar"||S.route==="lavar"||S.route==="emergencia"||S.route==="abastecer"){ if(force||!formMounted){ ({conferir:renderConferir,lavar:renderLavar,emergencia:renderEmergencia,abastecer:renderAbastecer}[S.route]||renderVeiculoEditar)(); formMounted=true; } }
   else { formMounted=false;
     const fn={painel:renderPainel,ordens:renderOrdens,agenda:renderAgenda,cadastros:renderCadastros,pedidos:renderPedidos,meus:renderMeus,relatorio:renderRelatorio,"rel-pdf":renderRelPdf,
       gestao:renderGestao,missoes:renderMissoes,veiculos:renderVeicCampo,seg:renderSeg,"seg-usos":renderSegUsos,"m-painel":renderMPainel,"m-ordens":renderMOrdens,"m-prev":renderMPrev,"m-equip":renderMEquip,"m-eq":renderMEq,"m-meus":renderMMeus,frota:renderFrota,veiculo:renderVeiculo,"f-painel":renderFPainel,"f-os":renderFOs,rota:renderRota,"campo-os":renderNovaCampo,"rotas-dia":renderRotasDia,"m-tv":renderMTv,"m-fila":renderMFila,"m-exec":renderMExec,"f-comb":renderFComb,eficiencia:renderEficiencia,funcionario:renderFuncionario,"f-conf":renderFConf,"f-lav":renderFLav,"f-serv":renderFServ}[S.route]||renderPainel;
@@ -3501,6 +3501,7 @@ const ICON={mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a
   pause:'<path d="M9 5v14M15 5v14"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',plus:'<path d="M12 5v14M5 12h14"/>',play:'<path d="M7 5l12 7-12 7z"/>'};
 ICON.play='<path d="M7 4l13 8-13 8z"/>';
 ICON.bell='<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>';
+ICON.fuel='<path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16"/><path d="M3 21h13M7 7h5v4H7z"/><path d="M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>';
 const ic=(k,cls)=>`<svg class="${cls||"ic"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const cienteEm=o=>{const id=meuEquipeId();return id&&o&&o.cientes?o.cientes[id]||null:null};
 const meuEquipeId=()=>S.demo?S.demoEquipeId:((S.equipe.find(p=>p.perfilId===S.uid)||{}).id||null);
@@ -5057,7 +5058,7 @@ function emgBoxDrawer(k,o){
 function menuCampoHTML(){
   const vs=veicCampo(),pc=vs.filter(v=>prazoConf(v).nivel!=="ok").length,pl=vs.filter(v=>prazoLimpeza(v).nivel!=="ok").length;
   const sub=[pc?plural(pc,"para conferir"):"",pl?plural(pl,"para lavar"):""].filter(Boolean).join(" · ")||"Ver os disponíveis";
-  return `<div class="ms-menu">${ncBtnHTML()}<a class="ms-mbtn emg" href="#emergencia">${ic("alert","ic lg")}<span><b>Demanda emergencial</b><small>Registrar o que surgiu fora do programado</small></span></a>
+  return `<div class="ms-menu"><a class="ms-mbtn ab" href="#abastecer">${ic("fuel","ic lg")}<span><b>Abasteci</b><small>Registre valor, litros, km do painel e a foto do cupom</small></span></a>${ncBtnHTML()}<a class="ms-mbtn emg" href="#emergencia">${ic("alert","ic lg")}<span><b>Demanda emergencial</b><small>Registrar o que surgiu fora do programado</small></span></a>
     ${vs.length?`<a class="ms-mbtn" href="#veiculos">${ic("frota","ic lg")}<span><b>Veículos</b><small>${esc(sub)}</small></span>${pc||pl?`<i class="bdg">${pc+pl}</i>`:""}</a>`:""}</div>`;
 }
 const veicCampo=()=>(typeof veicAtivos==="function"?veicAtivos():S.veiculos.filter(v=>v.ativo!==false)).filter(v=>v.uso!=="Particular do chefe");
@@ -5139,6 +5140,59 @@ if(SR){let micRaf=0;new MutationObserver(()=>{if(micRaf)return;micRaf=requestAni
 const dicaMic=()=>SR?`<p class="mic-dica">${ic("mic","ic sm")}<span>Não quer escrever? Toque em <b>Falar</b> e diga o que aconteceu.</span></p>`:`<p class="mic-dica">${ic("mic","ic sm")}<span>Não quer escrever? Toque no <b>microfone do teclado</b> do celular e fale.</span></p>`;
 
 /* ---------- celular: registrar emergência ---------- */
+/* ---------- v85: celular · registrar abastecimento ---------- */
+const ehCupom=x=>!!x&&(x.origem==="campo"||!!x.abastecidoEm);
+function meusAbast(){return (S.veiculo_abastecimentos||[]).filter(x=>ehCupom(x)&&(S.demo?x.origem==="campo":x.criadoPor===S.uid)).sort((a,b)=>T(b.abastecidoEm||b.criadoEm)-T(a.abastecidoEm||a.criadoEm))}
+function renderAbastecer(){
+  const bar=`<div class="ms-bar"><a class="ms-back" href="#missoes">${ic("back","ic")}Minhas missões</a><span class="ms-cod">Abastecimento</span></div>`;
+  if(!S.abc){const r=minhaRota()||minhaSeg();S.abc={vid:r&&r.veiculoId?r.veiculoId:"",km:"",litros:"",valor:"",comb:"",obs:"",fotos:[],sig:[]}}
+  const A=S.abc;const vs=veicAtivos().slice().sort(sortNome);const v=byId(S.veiculos,A.vid);const ult=v?kmVeic(v):null;
+  const l=numBR(A.litros),r=numBR(A.valor);const pl=l>0&&r>0?r/l:null;
+  let h=`<div class="ms-wrap">${bar}${A.ok?`<div class="ms-box ok"><b>Abastecimento registrado.</b> A coordenação já está vendo. Obrigado!</div>`:""}
+    <h1 class="ms-h">Registrar abastecimento</h1><p class="ms-sub">Faça logo depois de abastecer, com o cupom na mão.</p>
+    <div class="ms-box"><label class="ms-lbl" for="acV">Veículo</label><select class="ms-in" id="acV"><option value="">Escolha o veículo…</option>${vs.map(x=>`<option value="${esc(x.id)}"${x.id===A.vid?" selected":""}>${esc(nomeV(x))}</option>`).join("")}</select></div>
+    <div class="ms-box"><label class="ms-lbl" for="acKm">Km no painel agora</label><input class="ms-in big num" id="acKm" type="number" inputmode="numeric" value="${esc(A.km||"")}" placeholder="${ult!=null?"Último registrado: "+ult:"Ex.: 48230"}"></div>
+    <div class="ms-box ac-2"><div><label class="ms-lbl" for="acL">Litros</label><input class="ms-in big num" id="acL" type="text" inputmode="decimal" value="${esc(A.litros||"")}" placeholder="Ex.: 42,5"></div>
+      <div><label class="ms-lbl" for="acR">Valor pago (R$)</label><input class="ms-in big num" id="acR" type="text" inputmode="decimal" value="${esc(A.valor||"")}" placeholder="Ex.: 250,00"></div>
+      <p class="ms-sub" id="acPl" style="grid-column:1/-1;margin:0">${pl?"Preço do litro: "+fBRL(pl):""}</p></div>
+    <div class="ms-box"><label class="ms-lbl" for="acC">Combustível</label><select class="ms-in" id="acC"><option value="">—</option>${optsS(COMBUSTIVEIS,A.comb||(v&&v.combustivel)||"")}</select></div>
+    ${fotoCtl("c",A.fotos,true,"Foto do cupom")}
+    ${horaHTML(A,"Quando abasteceu?")}
+    <details class="ms-more"${A.obs?" open":""}><summary>Posto ou observação (opcional)</summary><input class="ms-in" id="acO" type="text" value="${esc(A.obs||"")}" placeholder="Ex.: Posto Shell da Marginal"></details>
+    <p class="err" id="acErr" role="alert"></p><button class="ms-cta" id="acOk" type="button"${A.busy?" disabled":""}>${ic("ok","ic lg")}Salvar abastecimento</button>`;
+  const M=meusAbast().slice(0,8);
+  if(M.length)h+=`<div class="ms-box" style="margin-top:18px"><span class="ms-lbl">Seus últimos abastecimentos</span>${M.map(x=>{const pode=Date.now()-T(x.criadoEm||x.abastecidoEm)<24*3600000;
+    return `<div class="ac-it"><div><b>${esc(nomeVeic(x.veiculoId))}</b><small>${esc(fDH(x.abastecidoEm||x.criadoEm))} · ${esc(fNum(Number(x.litros),1))} l · ${esc(fBRL(Number(x.valor)))} · ${esc(fKm(x.kmFinal))}</small></div>${pode?`<button type="button" class="ms-link" data-acdel="${esc(x.id)}">Apagar</button>`:""}</div>`}).join("")}</div>`;
+  app.innerHTML=h+`</div>`;
+  const sync=()=>{const g=id=>{const e=$(id);return e?e.value:undefined};A.vid=g("#acV")??A.vid;A.km=g("#acKm")??A.km;A.litros=g("#acL")??A.litros;A.valor=g("#acR")??A.valor;A.comb=g("#acC")??A.comb;A.obs=g("#acO")??A.obs};
+  const redraw=()=>{sync();renderAbastecer()};
+  bindZoom(app);bindHora(A,redraw);
+  $("#acV").onchange=()=>{sync();A.comb="";A.ok=false;renderAbastecer()};
+  ["#acL","#acR"].forEach(id=>$(id).oninput=()=>{sync();const l2=numBR(A.litros),r2=numBR(A.valor);$("#acPl").textContent=l2>0&&r2>0?"Preço do litro: "+fBRL(r2/l2):""});
+  $$("[data-msrm]").forEach(b=>b.onclick=()=>{sync();A.fotos.splice(+b.dataset.msrm,1);renderAbastecer()});
+  $$("[data-msup]").forEach(up=>up.onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;sync();up.parentElement.querySelector("span").textContent="Enviando…";$$("[data-msup]").forEach(z=>z.disabled=true);
+    A.busy=true;const rr=await uploadFiles(fs.slice(0,Math.max(0,3-A.fotos.length)),$("#acErr"));A.busy=false;A.fotos.push(...rr);renderAbastecer()});
+  $$("[data-acdel]").forEach(b=>b.onclick=async()=>{if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Confirmar?";return}b.disabled=true;
+    try{if(S.demo)S.veiculo_abastecimentos=S.veiculo_abastecimentos.filter(x=>x.id!==b.dataset.acdel);else{const {error}=await sb.from("veiculo_abastecimentos").delete().eq("id",b.dataset.acdel);if(error)throw error;await carregar("veiculo_abastecimentos")}toast("Abastecimento apagado");renderAbastecer()}
+    catch(e){b.disabled=false;toast("Não foi possível apagar: "+(e.message||"erro"))}});
+  $("#acOk").onclick=async()=>{sync();const er=$("#acErr");er.textContent="";if(A.busy){er.textContent="Aguarde a foto terminar de enviar.";return}
+    const ve=byId(S.veiculos,A.vid);if(!ve){er.textContent="Escolha o veículo.";return}
+    const km=kmNum(A.km);if(km==null){er.textContent="Informe o km do painel.";return}if(isNaN(km)){er.textContent="Km inválido.";return}
+    const lt=numBR(A.litros),vl=numBR(A.valor);if(!(lt>0)){er.textContent="Informe os litros. Use vírgula, por exemplo 42,5.";return}if(!(vl>0)){er.textContent="Informe o valor pago. Use vírgula, por exemplo 250,00.";return}
+    const p=vl/lt;if(p<2||p>15){er.textContent="O preço do litro deu "+fBRL(p)+". Confira o valor e os litros.";return}
+    const uk=kmVeic(ve);if(uk!=null&&km>uk+3000){er.textContent="O km ("+fKm(km)+") está muito acima do último registrado ("+fKm(uk)+"). Confira o painel.";return}
+    if(uk!=null&&km<uk-50&&!A.kmOk){A.kmOk=true;er.textContent="O km está menor que o último registrado ("+fKm(uk)+"). Confira o painel. Se estiver certo, toque de novo.";return}
+    if(!A.fotos.length){er.textContent="Tire a foto do cupom.";return}
+    let Q;try{Q=horaISO(A)}catch(e){er.textContent=e.message;return}
+    const dia=dayKey(new Date(Q.iso));
+    const row={veiculoId:ve.id,periodoIni:dia,periodoFim:dia,combustivel:A.comb||ve.combustivel||null,litros:lt,valor:vl,kmInicial:null,kmFinal:km,obs:(A.obs||"").trim()||null,abastecidoEm:Q.iso,fotos:A.fotos,origem:"campo",lancadoPorNome:S.meName||null};
+    const b=$("#acOk");b.disabled=true;b.textContent="Salvando…";
+    try{if(S.demo){S.veiculo_abastecimentos.push(Object.assign({id:novoId(),criadoEm:nowISO(),criadoPor:S.uid||null},row));if(ve.kmAtual==null||km>ve.kmAtual)ve.kmAtual=km}
+      else{const {error}=await sb.from("veiculo_abastecimentos").insert(toDb(Object.assign({criadoPor:S.uid},row)));if(error)throw error;await Promise.all(["veiculo_abastecimentos","veiculos"].map(carregar))}
+      S.abc={vid:ve.id,km:"",litros:"",valor:"",comb:"",obs:"",fotos:[],sig:[],ok:true};toast("Abastecimento registrado");renderAbastecer();window.scrollTo(0,0)}
+    catch(e){console.error(e);b.disabled=false;b.innerHTML=ic("ok","ic lg")+"Salvar abastecimento";
+      er.textContent=/abastecido_em|origem|fotos|schema cache|row-level security|violates/i.test(e.message||"")&&!/Informe|preço|km informado/i.test(e.message||"")?"Falta rodar o script 38 no Supabase (abastecimento pela equipe).":msgErroCampo(e)}};
+}
 function renderEmergencia(){
   pararMic();
   const voltar=S.role==="campo"?"#missoes":"#"+navCfg().home;
@@ -5343,7 +5397,7 @@ function leiturasKm(vid){
   servsDe(vid).forEach(x=>add(x.km,x.feitoEm?dtServ(x):x.criadoEm,"serviço"));
   (S.rotas||[]).forEach(r=>{if(r.veiculoId!==vid)return;add(r.kmSaida,r.saidaEm,"rota");add(r.kmInicio,r.inicioEm,"rota");add(r.kmFim,r.fimEm,"rota");add(r.kmDevolucao,r.devolvidoEm,"rota")});
   S.osAll.forEach(o=>{if(o.veiculoId!==vid)return;add(o.kmInicial,o.iniciadoEm,"OS");add(o.kmFinal,o.concluidoEm,"OS")});
-  (S.veiculo_abastecimentos||[]).forEach(x=>{if(x.veiculoId!==vid)return;add(x.kmInicial,String(x.periodoIni).slice(0,10)+"T00:00:00","abastecimento");add(x.kmFinal,String(x.periodoFim).slice(0,10)+"T23:59:00","abastecimento")});
+  (S.veiculo_abastecimentos||[]).forEach(x=>{if(x.veiculoId!==vid)return;if(x.abastecidoEm){add(x.kmFinal,x.abastecidoEm,"abastecimento");return}add(x.kmInicial,String(x.periodoIni).slice(0,10)+"T00:00:00","abastecimento");add(x.kmFinal,String(x.periodoFim).slice(0,10)+"T23:59:00","abastecimento")});
   L.sort((a,b)=>a.t-b.t||a.km-b.km);_lkB.set(vid,L.slice());
   // maior sequência de leituras que só sobem: um km digitado errado fica de fora
   const tails=[],prev=new Array(L.length);
@@ -5399,16 +5453,22 @@ function fechMes(vid,k){const key=[(S.veiculo_abastecimentos||[]).length,(S.rota
   const a=mesIni(k),b=mesFim(k),hoje=Date.now();const dI=x=>T(String(x.periodoIni).slice(0,10)+"T00:00:00"),dF=x=>T(String(x.periodoFim).slice(0,10)+"T23:59:59");
   const v=byId(S.veiculos,vid)||{};
   // 1) lançamentos do mês; o mesmo lançamento repetido (mesmo período, valor e litros) conta uma vez só
-  const T0=abastDe(vid).filter(x=>abMes(x,k)).sort((p,q)=>dI(p)-dI(q)||String(p.id).localeCompare(String(q.id)));const vistos=new Set(),L=[],dupl=[];
-  T0.forEach(x=>{const ch=[String(x.periodoIni).slice(0,10),String(x.periodoFim).slice(0,10),(Number(x.valor)||0).toFixed(2),(Number(x.litros)||0).toFixed(1)].join("|");if(vistos.has(ch))dupl.push(x);else{vistos.add(ch);L.push(x)}});
+  const T0=abastDe(vid).filter(x=>abMes(x,k)).sort((p,q)=>dI(p)-dI(q)||String(p.id).localeCompare(String(q.id)));const vistos=new Set(),L0=[],dupl=[];
+  T0.forEach(x=>{const ch=[String(x.periodoIni).slice(0,10),String(x.periodoFim).slice(0,10),(Number(x.valor)||0).toFixed(2),(Number(x.litros)||0).toFixed(1),x.abastecidoEm?String(x.abastecidoEm).slice(0,16):""].join("|");if(vistos.has(ch))dupl.push(x);else{vistos.add(ch);L0.push(x)}});
+  // v85: cupons da equipe (um por abastecimento) x lançamentos da coordenação (por quinzena).
+  // Cupom dentro de um período já lançado pela coordenação serve de conferência e não soma de novo.
+  const Qz=L0.filter(x=>!ehCupom(x)),Cp=L0.filter(ehCupom);const dentroQ=c=>{const t=T(c.abastecidoEm||String(c.periodoIni).slice(0,10)+"T12:00:00");return Qz.some(q=>t>=dI(q)&&t<=dF(q))};
+  const cupDentro=Cp.filter(dentroQ),cupFora=Cp.filter(c=>!dentroQ(c));const L=Qz.concat(cupFora).sort((p,q)=>dI(p)-dI(q));
+  const diverg=[];Qz.forEach(q=>{const cs=cupDentro.filter(c=>{const t=T(c.abastecidoEm||String(c.periodoIni).slice(0,10)+"T12:00:00");return t>=dI(q)&&t<=dF(q)});if(!cs.length)return;const sc=cs.reduce((s2,c)=>s2+(Number(c.valor)||0),0),qv=Number(q.valor)||0;
+    if(Math.abs(sc-qv)>Math.max(5,qv*0.03))diverg.push({q,sc,qv,n:cs.length})});
   const valor=L.reduce((s2,x)=>s2+(Number(x.valor)||0),0),litros=L.reduce((s2,x)=>s2+(Number(x.litros)||0),0);
   // 2) dias cobertos pelos lançamentos (vários abastecimentos na mesma quinzena é normal)
   const nDias=Math.round((b-a)/DIA_MS),diasAte=Math.max(0,Math.min(nDias,Math.ceil((Math.min(b,hoje)-a)/DIA_MS)));const cob=new Array(nDias).fill(false);
   L.forEach(x=>{for(let t=Math.max(a,dI(x));t<=Math.min(b-1,dF(x));t+=DIA_MS){const i=Math.floor((t-a)/DIA_MS+1e-6);if(i>=0&&i<nDias)cob[i]=true}});
-  const falta=[];let i0=-1;for(let i=0;i<diasAte;i++){if(!cob[i]&&i0<0)i0=i;if((cob[i]||i===diasAte-1)&&i0>=0){const i1=cob[i]?i-1:i;falta.push([i0+1,i1+1]);i0=-1}}
+  const falta=[];let i0=-1;if(!Cp.length)for(let i=0;i<diasAte;i++){if(!cob[i]&&i0<0)i0=i;if((cob[i]||i===diasAte-1)&&i0>=0){const i1=cob[i]?i-1:i;falta.push([i0+1,i1+1]);i0=-1}}
   // 3) km rodados no período dos lançamentos, pelas leituras confiáveis (painel dos lançamentos, retiradas, devoluções, OS, conferências)
   let km=null,fonte="",est=false,s0=null,s1=null,cobKm=null;const C=L.length?leiturasLimpas(vid,a,b):[];
-  if(L.length){s0=Math.max(a,dI(L[0]));s1=Math.min(b-1,hoje,Math.max(...L.map(dF)));
+  if(L.length){s0=Math.max(a,dI(L[0]));s1=Math.min(b-1,hoje,Math.max(...L.map(dF)));if(cupFora.length){s0=a;s1=Math.min(b-1,hoje)}
     if(C.length>=2){const r0=Math.max(s0,C[0].t),r1=Math.min(s1,C[C.length-1].t);
       if(r1-r0>=DIA_MS*0.5){const kmR=odoEm(C,r1)-odoEm(C,r0);cobKm=Math.min(1,(r1-r0)/Math.max(DIA_MS,s1-s0));
         if(kmR>0){if(cobKm>=0.95){km=Math.round(kmR);fonte="leituras de km"}else if(cobKm>=0.25){km=Math.round(kmR/cobKm);fonte="estimado: leituras de "+fDia(dayKey(new Date(r0)))+" a "+fDia(dayKey(new Date(r1)));est=true}}}}}
@@ -5421,7 +5481,7 @@ function fechMes(vid,k){const key=[(S.veiculo_abastecimentos||[]).length,(S.rota
   let kmOS=0;if(s0!=null){(S.osAll||[]).forEach(o=>{if(o.veiculoId!==vid||o.status!=="concluida")return;const t=T(o.concluidoEm);if(t>=s0&&t<=s1)kmOS+=kmRodados(o)||0});
     (S.rotas||[]).forEach(rr=>{if(rr.veiculoId!==vid||areaRota(rr)!=="seguranca"||rr.status!=="devolvida")return;const t=T(segFim(rr));if(t>=s0&&t<=s1)kmOS+=rotaKm(rr)||0})}
   const ok=!!r&&!susp;const completo=b<=hoje&&!falta.length&&ok&&!est;
-  const R={vid,k,L,dupl,n:L.length,valor,litros,km,fonte,est,cobKm,r,kmL,susp,ref,kmOS,nasOS:ok?Math.min(valor,kmOS*r):null,fora:ok?Math.max(0,valor-kmOS*r):null,falta,completo,s0,s1,diasAte,nDias};
+  const R={vid,k,L,dupl,Cp,cupDentro,cupFora,diverg,n:L.length,valor,litros,km,fonte,est,cobKm,r,kmL,susp,ref,kmOS,nasOS:ok?Math.min(valor,kmOS*r):null,fora:ok?Math.max(0,valor-kmOS*r):null,falta,completo,s0,s1,diasAte,nDias};
   FCH.m.set(mk,R);return R}
 // combustível por km para uma data: o fechamento do mês; sem lançamento no mês ainda, o do mês anterior; depois a média dos lançamentos
 function rKmData(vid,iso){const k=mesDe(iso||nowISO());for(const kk of [k,mesAnt(k)]){const F=fechMes(vid,kk);if(F.r&&!F.susp)return {r:F.r,mes:kk,F,x:{periodoIni:dayKey(new Date(F.s0)),periodoFim:dayKey(new Date(F.s1))},n:F.n}}
@@ -5579,6 +5639,8 @@ function fechSit(F){const dd=x=>x[0]===x[1]?"dia "+x[0]:"dias "+x[0]+" a "+x[1];
   else if(F.susp)L.push({c:"late",t:F.susp,act:"km"});
   else if(F.est)L.push({c:"warn",t:"Km "+F.fonte,act:"km"});
   if(F.falta.length)L.push({c:"warn",t:"Falta lançar: "+F.falta.map(dd).join(", ")});
+  F.diverg.forEach(d=>L.push({c:"warn",t:"Cupons da equipe somam "+fBRL(d.sc)+" ("+d.n+") e o lançamento de "+fDia(String(d.q.periodoIni).slice(0,10))+" a "+fDia(String(d.q.periodoFim).slice(0,10))+" tem "+fBRL(d.qv)}));
+  if(F.Cp.length&&!F.diverg.length)L.push({c:"",t:plural(F.Cp.length,"cupom da equipe","cupons da equipe")+(F.cupDentro.length?" · "+F.cupDentro.length+" conferido"+(F.cupDentro.length>1?"s":"")+" com a quinzena":"")});
   if(!(F.litros>0))L.push({c:"warn",t:"Sem litros nos lançamentos: preencha para o sistema conferir o km por litro"});
   if(!L.length)L.push(F.completo?{c:"ok",t:"Mês fechado"}:{c:"",t:"Em andamento"});
   return L}
@@ -5627,8 +5689,8 @@ function renderFComb(){
   h+=`<div class="kpis">${kpi("Gasto com combustível",fBRL(tot("valor")),"",plural(ls.length,"lançamento"),"money-k")}${kpi("Litros",fNum(tot("litros"),1),"l","no período")}${kpi("Km rodados",fNum(cs.reduce((s,c)=>s+(c.km||0),0)),"km",cs.some(c=>c.km)?"pelo odômetro ou painel":"Falta o km da conferência semanal")}${(()=>{const kk=cs.filter(c=>c.km),kmK=kk.reduce((s,c)=>s+c.km,0);return kpi("Custo por km",kmK?fBRL(kk.reduce((s,c)=>s+c.valor,0)/kmK):"—","",lT&&kmT?fNum(kmT/lT,1)+" km/l":"só combustível","money-k")})()}</div>
   ${fechHTML()}
   <section class="card"><div class="card-h"><h2>Lançamentos</h2><span class="sub">${plural(ls.length,"registro")}</span></div><div class="card-b tbl-wrap">${ls.length?`<table class="t"><thead><tr><th>Período</th><th>Veículo</th><th>Combustível</th><th class="r">Litros</th><th class="r">Valor</th><th class="r">Km</th><th class="r">Km/l real</th><th class="r">Esperado</th><th class="r">R$/km</th><th></th></tr></thead><tbody>${ls.map((x,i)=>{const c=cs[i],v=byId(S.veiculos,x.veiculoId)||{};const ref=kmLVeic(v);const pc=c.kmL&&ref?c.kmL/ref*100:null;
-      return `<tr><td class="num">${esc(fDia(String(x.periodoIni).slice(0,10)))} a ${esc(fDia(String(x.periodoFim).slice(0,10)))}</td><td><a href="#veiculo/${esc(x.veiculoId)}">${esc(nomeV(v))}</a></td><td>${esc(x.combustivel||v.combustivel||"—")}</td><td class="r num">${x.litros!=null&&x.litros!==""?fNum(c.litros,1):"—"}</td><td class="r num">${fBRL(c.valor)}</td><td class="r num">${c.km?(c.est?"≈ ":"")+fNum(c.km)+(c.fonte==="odometro"?`<br><small title="${esc(fonteKmTxt(c))}">odômetro</small>`:""):c.kmOS?`—<br><small class="late" title="Só ${esc(fNum(c.kmOS))} km em OS no período. Falta o km do odômetro (conferência semanal) para calcular o custo real.">falta km</small>`:"—"}</td><td class="r num">${esc(fKmL(c.kmL))}${pc!=null?`<br><small class="${pc>=95?"ok":pc>=85?"":"late"}">${fNum(pc)}% do esperado</small>`:""}</td><td class="r num">${esc(fKmL(ref))}</td><td class="r num">${c.rKm!=null?(c.susp?`<s style="color:var(--faint)">${fBRL(c.rKm)}</s><br><small class="late" title="O km do período não bate com os litros (${esc(fKmL(c.kmL))}). Esse lançamento não entra no custo por km. Confira o km inicial e final.">km a conferir</small>`:fBRL(c.rKm)):"—"}</td><td>${isFrota()?`<button class="lnk" type="button" data-abdel="${esc(x.id)}">Apagar</button>`:""}</td></tr>`}).join("")}</tbody></table>`:`<p class="fr-none">Nenhum lançamento no período.${isFrota()?" Toque em Lançar combustível.":""}</p>`}</div></section>`;
-  app.innerHTML=h;bindFiltrosFrota(renderFComb);
+      return `<tr><td class="num">${ehCupom(x)?`${esc(fDH(x.abastecidoEm||x.criadoEm))}<br><small style="color:var(--faint)">cupom${x.lancadoPorNome?" · "+esc(x.lancadoPorNome):""}${x.kmFinal!=null?" · "+esc(fKm(x.kmFinal)):""}</small>${(x.fotos||[]).length?` <button type="button" class="lnk" data-zoom="${esc(x.fotos[0].url)}">ver cupom</button>`:""}`:`${esc(fDia(String(x.periodoIni).slice(0,10)))} a ${esc(fDia(String(x.periodoFim).slice(0,10)))}`}</td><td><a href="#veiculo/${esc(x.veiculoId)}">${esc(nomeV(v))}</a></td><td>${esc(x.combustivel||v.combustivel||"—")}</td><td class="r num">${x.litros!=null&&x.litros!==""?fNum(c.litros,1):"—"}</td><td class="r num">${fBRL(c.valor)}</td><td class="r num">${c.km?(c.est?"≈ ":"")+fNum(c.km)+(c.fonte==="odometro"?`<br><small title="${esc(fonteKmTxt(c))}">odômetro</small>`:""):c.kmOS?`—<br><small class="late" title="Só ${esc(fNum(c.kmOS))} km em OS no período. Falta o km do odômetro (conferência semanal) para calcular o custo real.">falta km</small>`:"—"}</td><td class="r num">${esc(fKmL(c.kmL))}${pc!=null?`<br><small class="${pc>=95?"ok":pc>=85?"":"late"}">${fNum(pc)}% do esperado</small>`:""}</td><td class="r num">${esc(fKmL(ref))}</td><td class="r num">${c.rKm!=null?(c.susp?`<s style="color:var(--faint)">${fBRL(c.rKm)}</s><br><small class="late" title="O km do período não bate com os litros (${esc(fKmL(c.kmL))}). Esse lançamento não entra no custo por km. Confira o km inicial e final.">km a conferir</small>`:fBRL(c.rKm)):"—"}</td><td>${isFrota()?`<button class="lnk" type="button" data-abdel="${esc(x.id)}">Apagar</button>`:""}</td></tr>`}).join("")}</tbody></table>`:`<p class="fr-none">Nenhum lançamento no período.${isFrota()?" Toque em Lançar combustível.":""}</p>`}</div></section>`;
+  app.innerHTML=h;bindFiltrosFrota(renderFComb);bindZoom(app);
   const fm=$("#fchMes");if(fm)fm.onchange=()=>{S.fchMes=fm.value;renderFComb()};
   const fc=$("#fchCsv");if(fc)fc.onclick=()=>{const n2=v=>v==null?"":(Math.round(v*100)/100).toFixed(2).replace(".",",");const k=fchMesAtual();const L=fechLista(k);baixarCSV("combustivel-"+k+".csv",[["Veículo","Lançamentos","Valor (R$)","Litros","Km rodados","Fonte do km","Km/l","Combustível por km (R$)","Nas OS (R$)","Fora das OS (R$)","Situação"]].concat(L.map(F=>[nomeVeic(F.vid),F.n,n2(F.valor),n2(F.litros),F.km!=null?F.km:"",F.fonte,F.kmL!=null?n2(F.kmL):"",F.r!=null?n2(F.r):"",F.nasOS!=null?n2(F.nasOS):"",F.fora!=null?n2(F.fora):"",fechSit(F).map(x=>x.t).join("; ")])))};
   $$("[data-fchkm]").forEach(b=>b.onclick=()=>{S.fchKm=b.dataset.fchkm;renderFComb();const e=$("#fchKi");if(e)e.focus()});
