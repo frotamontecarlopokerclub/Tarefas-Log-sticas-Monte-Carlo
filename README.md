@@ -833,3 +833,8 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - A 2ª forma de consulta (a do "Explorar") trouxe 51 abastecimentos, mas o sistema descartava os que estavam fora de 01/11 até hoje. Agora entra tudo o que a Cobli devolveu no período pedido a ela (cerca de 2 meses), cada um no dia em que foi abastecido.
 - O quadro Cobli mostra de que data a que data são os abastecimentos que a Cobli devolveu.
 - Republique a função `cobli-sync`.
+
+## Atualização 98 · Combustível da Cobli semana a semana
+- A Cobli devolve no máximo cerca de 50 abastecimentos por consulta. Por isso só chegavam os de 01/10 a 18/10. Agora a função pede de 7 em 7 dias, dos últimos 2 meses até hoje, virando a página até não vir nada novo.
+- O quadro Cobli mostra quantos abastecimentos vieram em cada semana.
+- Republique a função `cobli-sync`.
