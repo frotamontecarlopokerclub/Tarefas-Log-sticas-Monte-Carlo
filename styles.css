@@ -1476,3 +1476,8 @@ tr.sg-ab td{background:rgba(31,53,80,.06)}
 .ckm-campo{background:var(--bg2,#f6f2ec)!important;font-weight:700;color:var(--ink);cursor:default}
 :root{--versao-css:"81"}
 :root{--versao-css:"82"}
+
+/* v83 · fechamento do mês do combustível */
+.fch .card-h{flex-wrap:wrap;gap:6px 12px}.fch-ctl{margin-left:auto;display:flex;gap:8px;align-items:center}
+.fch-st{font-size:13px;font-weight:600;color:var(--mute)}.fch-st.ok{color:#2E7D4F}.fch-st.warn{color:#9A6A00}.fch-st.late{color:#B3261E}
+:root{--versao-css:"83"}

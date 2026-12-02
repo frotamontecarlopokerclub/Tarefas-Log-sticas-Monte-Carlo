@@ -744,3 +744,9 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Na tela de desembarque/entrega, nova caixa "E depois?": "Voltar para a base (a volta entra nesta OS)" — já vem marcada — ou "Terminar aqui (vou seguir para outra OS)".
 - Escolhendo voltar, a OS fica "Voltando para …" e só termina quando o motorista toca em "Cheguei · concluir a OS" com o km da chegada. O km e o tempo da volta entram na OS (não ficam como km fora da OS).
 - Se o motorista começar outra OS direto, a anterior termina sozinha com o km de onde ele começou a próxima. Se devolver o veículo direto, a OS termina com o km da devolução.
+
+## Atualização 83 · Fechamento do mês do combustível
+- Regra única: combustível por km do mês = total lançado no mês ÷ km que o veículo rodou no mês (do km do painel do primeiro lançamento ao do último; sem o painel, pelo odômetro).
+- Tela Combustível: novo quadro "Fechamento do mês" por veículo, com valor, litros, km rodados, km/l, combustível por km, quanto foi nas OS e quanto foi fora das OS, e a situação (mês fechado, falta lançar dias X a Y, km a conferir). Tem CSV.
+- O custo de combustível de cada OS usa o valor por km do mês dela. Quando a última quinzena é lançada, as OS do mês são recalculadas sozinhas. Sem lançamento no mês ainda, usa o do mês anterior.
+- Relatório em PDF: o bloco "Combustível por veículo" mostra o fechamento do mês.
