@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=86;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=87;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -5419,8 +5419,10 @@ function abastCalc(x){
   const a=T(String(x.periodoIni).slice(0,10)+"T00:00:00"),b=T(String(x.periodoFim).slice(0,10)+"T23:59:59");
   const kmP=x.kmInicial!=null&&x.kmFinal!=null&&x.kmFinal>x.kmInicial&&x.kmFinal-x.kmInicial<=Math.max(KM_VIAGEM_MAX(),(b-a)/DIA_MS*600)?x.kmFinal-x.kmInicial:null;
   let km=null,fonte="",est=false,cob=null;
-  if(kmP!=null){km=kmP;fonte="painel"}
-  else{const o=kmOdo(x.veiculoId,a,b);if(o&&o.cob>=0.3){km=Math.round(o.km/o.cob);fonte="odometro";cob=o.cob;est=o.cob<0.97}}
+  const cdA=x.abastecidoEm?null:kmCobliDias(x.veiculoId,a,b);
+  if(cdA){km=cdA.km;fonte="cobli";est=cdA.est;cob=cdA.cob}
+  else if(kmP!=null&&kmP/Math.max(1,(b-a)/DIA_MS)<=600){km=kmP;fonte="painel"}
+  else if(!x.abastecidoEm){const C=leiturasLimpas(x.veiculoId,a,b);if(C.length>=2){const r0=Math.max(a,C[0].t),r1=Math.min(b,C[C.length-1].t);if(r1-r0>=DIA_MS*0.5){const k2=odoEm(C,r1)-odoEm(C,r0),cv=Math.min(1,(r1-r0)/(b-a));if(k2>0&&cv>=0.3){km=Math.round(k2/cv);fonte="odometro";cob=cv;est=cv<0.97}}}}
   // km só das OS: NÃO entra no R$/km (o veículo pode ter rodado em serviços que não são lançados)
   const kmOS=km==null?(kmOSVeic(x.veiculoId,String(x.periodoIni).slice(0,10),String(x.periodoFim).slice(0,10))||null):null;
   const l=Number(x.litros)||0,val=Number(x.valor)||0;
@@ -5445,6 +5447,12 @@ const mesFim=k=>{const [y,m]=k.split("-").map(Number);return new Date(y,m,1).get
 const mesAnt=k=>{const [y,m]=k.split("-").map(Number);const d=new Date(y,m-2,1);return d.getFullYear()+"-"+pad(d.getMonth()+1)};
 // leituras de km confiáveis: a maior sequência em que o km só sobe e nunca passa de 800 km por dia entre duas leituras
 // (um km digitado errado, para mais ou para menos, fica de fora sozinho)
+// v87: distância de cada dia medida pela Cobli (rastreador). Usa quando cobre ao menos 90% dos dias do período.
+function kmCobliDias(vid,a,b){const fim=Math.min(b,Date.now()-DIA_MS);if(!(fim>a))return null;
+  const D=(S.veiculo_km_externo||[]).filter(x=>x.veiculoId===vid&&x.fonte==="cobli_dia");if(!D.length)return null;
+  const m=new Map();D.forEach(x=>{const k=dayKey(new Date(T(x.lidoEm)));if(!m.has(k))m.set(k,Number(x.km)||0)});
+  let n=0,tem=0,km=0;for(let t=new Date(new Date(a).toDateString()).getTime();t<=fim;t+=DIA_MS){const k=dayKey(new Date(t+12*3600000));n++;if(m.has(k)){tem++;km+=m.get(k)}}
+  if(!n||tem/n<0.9)return null;const cob=tem/n;return {km:Math.round(km/cob),fonte:"Cobli (rastreador)",est:cob<1,cob}}
 function leiturasLimpas(vid,a,b){const L=leiturasBrutas(vid).filter(x=>x.t>=a-45*DIA_MS&&x.t<=b+45*DIA_MS);const n=L.length;if(n<2)return L.slice();
   // o km do painel lançado pela coordenação e as conferências valem mais que as leituras do dia a dia
   const w=x=>x.de==="cobli"?8:x.de==="abastecimento"||x.de==="conferência"||x.de==="correção"?5:1;
@@ -5472,7 +5480,8 @@ function fechMes(vid,k){const key=[(S.veiculo_abastecimentos||[]).length,(S.rota
   // 3) km rodados no período dos lançamentos, pelas leituras confiáveis (painel dos lançamentos, retiradas, devoluções, OS, conferências)
   let km=null,fonte="",est=false,s0=null,s1=null,cobKm=null;const C=L.length?leiturasLimpas(vid,a,b):[];
   if(L.length){s0=Math.max(a,dI(L[0]));s1=Math.min(b-1,hoje,Math.max(...L.map(dF)));if(cupFora.length){s0=a;s1=Math.min(b-1,hoje)}
-    if(C.length>=2){const r0=Math.max(s0,C[0].t),r1=Math.min(s1,C[C.length-1].t);
+    const cd=kmCobliDias(vid,s0,s1);if(cd){km=cd.km;fonte=cd.fonte;est=cd.est;cobKm=cd.cob}
+    else if(C.length>=2){const r0=Math.max(s0,C[0].t),r1=Math.min(s1,C[C.length-1].t);
       if(r1-r0>=DIA_MS*0.5){const kmR=odoEm(C,r1)-odoEm(C,r0);cobKm=Math.min(1,(r1-r0)/Math.max(DIA_MS,s1-s0));
         const temCobli=C.some(x=>x.de==="cobli"&&x.t>=r0-DIA_MS&&x.t<=r1+DIA_MS);
         if(kmR>0){if(cobKm>=0.95){km=Math.round(kmR);fonte=temCobli?"Cobli (rastreador)":"leituras de km"}else if(cobKm>=0.25){km=Math.round(kmR/cobKm);fonte="estimado: leituras de "+fDia(dayKey(new Date(r0)))+" a "+fDia(dayKey(new Date(r1)));est=true}}}}}
@@ -5672,6 +5681,7 @@ function cobliHTML(){if(S.missing.integracao_cobli_log||S.demo&&!S.cobliDemo)ret
   const L=cobliUlt();const r=L&&L.resumo||{};const lig=(S.veiculos||[]).filter(v=>v.cobliId).length;const semPar=(r.semPar||[]);
   return `<section class="card cob"><div class="card-h"><h2>Cobli</h2><span class="sub">km do rastreador e combustível da Cobli entram sozinhos</span><div class="fch-ctl">${S.role==="log"?`<button class="btn sm" type="button" id="cbSync">Sincronizar agora</button><button class="btn sm ghost" type="button" id="cbBack">Buscar desde ${esc(fDia(dayKey(new Date(mesIni(mesAnt(mesDe(nowISO())))))))}</button>`:""}</div></div>
     <div class="card-b">${L?`<p style="margin:0"><span class="fch-st ${L.ok?"ok":"late"}">${L.ok?"Funcionando":"Com erro"}</span> · última sincronização ${esc(fDH(L.em))} · ${lig} veículo${lig===1?"":"s"} ligado${lig===1?"":"s"} pela placa · ${fNum(r.leituras||0)} leituras de km · ${fNum(r.abastecimentos||0)} abastecimentos${r.repetidos?" · "+r.repetidos+" já lançados pela equipe":""}</p>
+      ${r.semCalibragem?`<p class="hint" style="margin:6px 0 0">O odômetro não está calibrado na Cobli em ${r.semCalibragem} veículo${r.semCalibragem>1?"s":""}. Não atrapalha: o km do mês vem da distância que o rastreador mediu em cada dia.</p>`:""}
       ${(r.erros||[]).length?`<p class="err" style="margin:6px 0 0">${esc(r.erros.slice(0,2).join(" · "))}</p>`:""}
       ${semPar.length?`<p class="hint" style="margin:6px 0 0">Placas da Cobli sem veículo igual no cadastro: ${esc(semPar.slice(0,12).join(", "))}${semPar.length>12?"…":""}. Confira a placa no cadastro do veículo.</p>`:""}`
       :`<p class="hint" style="margin:0">Ainda não sincronizou. Toque em <b>Sincronizar agora</b>. Se der erro, confira se a função <b>cobli-sync</b> foi publicada e se o segredo <b>COBLI_API_KEY</b> foi cadastrado no Supabase.</p>`}

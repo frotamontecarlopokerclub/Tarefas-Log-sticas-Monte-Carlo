@@ -770,3 +770,9 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Quadro "Cobli" na tela Combustível: situação, última sincronização, veículos ligados, placas sem par, "Sincronizar agora" e "Buscar desde 01/…". Sincroniza sozinho a cada 6 horas quando a coordenação abre o sistema.
 - Abastecimento que já foi lançado pela equipe no celular não é importado de novo.
 - Passo a passo em `COBLI.md`: rodar `supabase/39_cobli.sql`, cadastrar o segredo `COBLI_API_KEY` e publicar a função `supabase/functions/cobli-sync`.
+
+## Atualização 87 · Cobli: km pela distância de cada dia
+- O odômetro da Cobli só responde quando está calibrado lá (erro "Active checkpoint not found"). Agora a função busca a distância que o rastreador mediu em cada dia, para a frota toda (relatório por veículo da Cobli; se não houver, pelos trajetos), e o fechamento soma esses dias.
+- O odômetro continua sendo lido quando estiver calibrado; sem calibragem aparece só um aviso.
+- Lançamento de combustível com km do painel incoerente (mais de 600 km por dia) não é mais usado: vale o km da Cobli ou das leituras confiáveis.
+- Republique a função `cobli-sync` (Edge Functions → cobli-sync → Code → colar o novo `index.ts` → Deploy).
