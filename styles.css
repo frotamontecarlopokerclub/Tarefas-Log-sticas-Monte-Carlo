@@ -1538,3 +1538,4 @@ tr.sg-ab td{background:rgba(31,53,80,.06)}
 .mon-pin.fim{background:#140C0B;color:#fff;border-color:#fff}
 @media (max-width:900px){.mon{grid-template-columns:minmax(0,1fr)}#monMap{height:52vh;min-height:300px}.mon-ls,.mon-vg{max-height:none}}
 :root{--versao-css:"92"}
+:root{--versao-css:"93"}

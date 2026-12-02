@@ -804,3 +804,11 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - "Buscar desde 01/…" busca de 10 em 10 dias. "Sincronizar agora" faz uma consulta só.
 - O mapa usa o Leaflet (pasta `assets/leaflet`, licença BSD) e o mapa do OpenStreetMap.
 - Banco: rode `supabase/41_cobli_ajuste.sql`. Republique a função `cobli-sync`. Depois, em Combustível › Cobli, toque em **Buscar desde 01/…**.
+
+## Atualização 93 · Mapa e Cobli: correções
+- Mapa: se a pasta `assets/leaflet` não estiver no site, o mapa é carregado da cópia pública do Leaflet (unpkg/jsdelivr).
+- O sistema lia no máximo 1000 linhas de cada tabela (limite do Supabase). Agora lê em páginas; os km da Cobli e os abastecimentos antigos não ficam mais de fora.
+- Combustível: o card "Km rodados" soma o km medido pela Cobli em cada dia mais o km dos outros veículos.
+- Quadro Cobli mostra o que já está gravado no sistema (dias de km, km total, abastecimentos e valor) e quantos abastecimentos a Cobli tinha no período.
+- Se ainda não tiver o mês anterior, a coordenação busca sozinha desde o dia 1º do mês anterior ao abrir o sistema.
+- Republique a função `cobli-sync`.
