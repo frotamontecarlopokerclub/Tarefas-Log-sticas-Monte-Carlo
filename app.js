@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=93;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=94;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -5553,7 +5553,7 @@ function leiturasLimpas(vid,a,b){const L=leiturasBrutas(vid).filter(x=>x.t>=a-45
   const best=L.map(w),prev=new Array(n).fill(-1);
   for(let i=0;i<n;i++)for(let j=0;j<i;j++){const d=L[i].km-L[j].km,dias=Math.max(1,(L[i].t-L[j].t)/DIA_MS);if(d>=0&&d<=800*dias&&best[j]+w(L[i])>best[i]){best[i]=best[j]+w(L[i]);prev[i]=j}}
   let m=0;for(let i=1;i<n;i++)if(best[i]>best[m]||(best[i]===best[m]&&L[i].t>L[m].t))m=i;const R=[];for(let i=m;i>=0;i=prev[i])R.unshift(L[i]);return R}
-function fechMes(vid,k){const key=[(S.veiculo_abastecimentos||[]).length,(S.rotas||[]).length,(S.osAll||[]).length,(S.veiculo_conferencias||[]).length,(S.veiculo_servicos||[]).length,S._fchV||0].join("|");
+function fechMes(vid,k){const key=[(S.veiculo_abastecimentos||[]).length,(S.veiculo_km_externo||[]).length,(S.rotas||[]).length,(S.osAll||[]).length,(S.veiculo_conferencias||[]).length,(S.veiculo_servicos||[]).length,S._fchV||0].join("|");
   if(FCH.k!==key){FCH.k=key;FCH.m=new Map()}const mk=vid+"|"+k;if(FCH.m.has(mk))return FCH.m.get(mk);
   const a=mesIni(k),b=mesFim(k),hoje=Date.now();const dI=x=>T(String(x.periodoIni).slice(0,10)+"T00:00:00"),dF=x=>T(String(x.periodoFim).slice(0,10)+"T23:59:59");
   const v=byId(S.veiculos,vid)||{};
@@ -5580,6 +5580,8 @@ function fechMes(vid,k){const key=[(S.veiculo_abastecimentos||[]).length,(S.rota
       if(r1-r0>=DIA_MS*0.5){const kmR=odoEm(C,r1)-odoEm(C,r0);cobKm=Math.min(1,(r1-r0)/Math.max(DIA_MS,s1-s0));
         const temCobli=C.some(x=>x.de==="cobli"&&x.t>=r0-DIA_MS&&x.t<=r1+DIA_MS);
         if(kmR>0){if(cobKm>=0.95){km=Math.round(kmR);fonte=temCobli?"Cobli (rastreador)":"leituras de km"}else if(cobKm>=0.25){km=Math.round(kmR/cobKm);fonte="estimado: leituras de "+fDia(dayKey(new Date(r0)))+" a "+fDia(dayKey(new Date(r1)));est=true}}}}}
+  // sem combustível no mês: mostra o km que a Cobli mediu (para ver que o km já está no sistema)
+  if(!L.length&&v.cobliId){const s1b=Math.min(b-1,hoje);const cd=kmCobliDias(vid,a,s1b);if(cd&&cd.km>0){km=cd.km;fonte=cd.fonte;est=cd.est;cobKm=cd.cob;s0=a;s1=s1b}}
   // 4) conferência: o resultado faz sentido?
   const r=km>0&&valor>0?valor/km:null,kmL=km>0&&litros>0?km/litros:null;const ref=kmLVeic(v),refP=nOuNull(v.kmLPesado);let susp="";
   const dias=s0!=null?Math.max(1,(s1-s0)/DIA_MS):1;
@@ -5738,10 +5740,10 @@ function bindImport(){const I=S.imp;if(!I)return;const er=()=>$("#impErr");
 
 // v83: quadro de fechamento do mês na tela de Combustível
 const fchMesAtual=()=>S.fchMes||(new Date().getDate()<=5?mesAnt(mesDe(nowISO())):mesDe(nowISO()));
-const fechLista=k=>veicAtivos().filter(v=>fVeicOk(v.id)).map(v=>fechMes(v.id,k)).filter(F=>F.n||F.kmOS).sort((p,q)=>q.valor-p.valor);
+const fechLista=k=>veicAtivos().filter(v=>fVeicOk(v.id)).map(v=>fechMes(v.id,k)).filter(F=>F.n||F.kmOS||(F.km&&byId(S.veiculos,F.vid)&&byId(S.veiculos,F.vid).cobliId)).sort((p,q)=>q.valor-p.valor||q.km-p.km);
 // v84: tudo o que precisa de atenção no mês do veículo, com o botão para resolver
 function fechSit(F){const dd=x=>x[0]===x[1]?"dia "+x[0]:"dias "+x[0]+" a "+x[1];const L=[];
-  if(!F.n){L.push({c:"late",t:"Sem lançamento de combustível no mês"});return L}
+  if(!F.n){L.push({c:"late",t:F.km?"Km do mês já veio da Cobli. Falta o combustível do mês (da Cobli ou lançado)":"Sem lançamento de combustível no mês"});return L}
   if(F.dupl.length)L.push({c:"warn",t:plural(F.dupl.length,"lançamento repetido","lançamentos repetidos")+" (mesmo período e valor): não "+(F.dupl.length>1?"foram contados":"foi contado"),act:"dup"});
   if(!F.km)L.push({c:"late",t:"Sem leituras de km no período: informe o km do painel",act:"km"});
   else if(F.susp)L.push({c:"late",t:F.susp,act:"km"});
@@ -5788,6 +5790,7 @@ function cobliHTML(){if(S.missing.integracao_cobli_log||S.demo&&!S.cobliDemo)ret
     <div class="card-b">${L?`<p style="margin:0"><span class="fch-st ${L.ok?"ok":"late"}">${L.ok?"Funcionando":"Com erro"}</span> · última sincronização ${esc(fDH(L.em))} · ${lig} veículo${lig===1?"":"s"} ligado${lig===1?"":"s"} pela placa · ${fNum(r.leituras||0)} leituras de km${r.modoDistancia?" ("+({costs:"pelo km diário da Cobli",paths:"pelos trajetos",safety:"pelo relatório por veículo"}[r.modoDistancia]||r.modoDistancia)+")":""} · ${fNum(r.abastecimentos||0)} abastecimentos${r.transacoesCobli!=null?" (a Cobli tinha "+fNum(r.transacoesCobli)+" no período"+(r.periodo?" "+esc(fDia(r.periodo[0]))+" a hoje":"")+")":""}${r.repetidos?" · "+r.repetidos+" já lançados pela equipe":""}${r.incompletos?" · "+r.incompletos+" sem litros ou valor":""}</p>
       ${(()=>{const D=(S.veiculo_km_externo||[]).filter(x=>x.fonte==="cobli_dia");const A=(S.veiculo_abastecimentos||[]).filter(x=>x.origem==="cobli");const dias=new Set(D.map(x=>dayKey(new Date(T(x.lidoEm)))));const ds=[...dias].sort();
         return `<p style="margin:6px 0 0"><b>Gravado no sistema:</b> km de ${fNum(dias.size)} dia${dias.size===1?"":"s"}${ds.length?" ("+esc(fDia(ds[0]))+" a "+esc(fDia(ds[ds.length-1]))+")":""} · ${fNum(D.reduce((s,x)=>s+(Number(x.km)||0),0))} km · ${plural(A.length,"abastecimento")} da Cobli (${esc(fBRL(A.reduce((s,x)=>s+(Number(x.valor)||0),0)))})</p>${!cobliTemHistorico()&&S.role==="log"?`<p class="late" style="margin:6px 0 0">Ainda falta buscar o mês anterior. Toque em <b>Buscar desde ${esc(fDia(dayKey(new Date(mesIni(mesAnt(mesDe(nowISO())))))))}</b>.</p>`:""}`})()}
+      ${S.cbRes?`<p style="margin:6px 0 0"><b>Busca desde ${esc(fDia(S.cbRes.de))}:</b> ${fNum(S.cbRes.lei)} leituras de km · a Cobli tinha <b>${fNum(S.cbRes.tc)}</b> abastecimento${S.cbRes.tc===1?"":"s"} · <b>${fNum(S.cbRes.ab)}</b> gravado${S.cbRes.ab===1?"":"s"} agora${S.cbRes.rep?" · "+S.cbRes.rep+" já lançados pela equipe":""}${S.cbRes.inc?" · "+S.cbRes.inc+" sem litros ou valor":""}${S.cbRes.ja?" · "+S.cbRes.ja+" já estavam gravados":""}</p>${S.cbRes.erros.length?`<p class="err" style="margin:4px 0 0">${esc(S.cbRes.erros.join(" · "))}</p>`:""}`:""}
       ${r.semCalibragem?`<p class="hint" style="margin:6px 0 0">O odômetro não está calibrado na Cobli em ${r.semCalibragem} veículo${r.semCalibragem>1?"s":""}. Não atrapalha: o km do mês vem da distância que o rastreador mediu em cada dia.</p>`:""}
       ${(r.erros||[]).length?`<p class="err" style="margin:6px 0 0">${esc(r.erros.slice(0,2).join(" · "))}</p>`:""}
       ${(()=>{const M=manuaisCobli();return M.length&&S.role==="log"?`<p style="margin:8px 0 0">${plural(M.length,"lançamento manual","lançamentos manuais")} de combustível em ${new Set(M.map(x=>x.veiculoId)).size} veículos que já recebem o combustível da Cobli no mesmo mês. Eles já não entram na conta. <button type="button" class="btn sm" id="cbDelMan">Apagar esses lançamentos</button></p>`:""})()}
@@ -5825,10 +5828,12 @@ function bindCobli(){const go=async(b,dias,diag)=>{const er=$("#cbErr");if(er)er
     catch(e){console.error(e);dm.disabled=false;toast("Não foi possível apagar: "+(e.message||"erro"))}}}
 // busca do 1º dia do mês anterior até ontem, em partes de 10 dias; se uma parte falhar, tenta dia a dia
 async function cobliBuscarDesde(prog){const ini=mesIni(mesAnt(mesDe(nowISO()))),ontem=Date.now()-DIA_MS;const dk=t=>dayKey(new Date(t));let lei=0,ab=0,falhas=[],msg="";
-  const parte=async(a,b,odo)=>{if(prog)prog("Buscando "+fDia(dk(a))+" a "+fDia(dk(b))+"…");const d=await cobliSync(1,false,{desde:dk(a),ate:dk(b),odo},true);lei+=(d&&d.leituras)||0;ab+=(d&&d.abastecimentos)||0;if(d&&(d.erros||[]).length&&!msg)msg=d.erros[0]};
+  const R={em:nowISO(),de:dk(ini),tc:0,ab:0,lei:0,rep:0,inc:0,ja:0,erros:[]};
+  const parte=async(a,b,odo)=>{if(prog)prog("Buscando "+fDia(dk(a))+" a "+fDia(dk(b))+"…");const d=await cobliSync(1,false,{desde:dk(a),ate:dk(b),odo},true);lei+=(d&&d.leituras)||0;ab+=(d&&d.abastecimentos)||0;if(d&&(d.erros||[]).length&&!msg)msg=d.erros[0];
+    if(d){R.lei+=d.leituras||0;R.ab+=d.abastecimentos||0;R.rep+=d.repetidos||0;R.inc+=d.incompletos||0;R.ja+=d.jaGravados||0;R.tc=Math.max(R.tc,d.transacoesCobli||0);(d.erros||[]).forEach(e=>{if(R.erros.length<4&&!R.erros.includes(e))R.erros.push(e)})}};
   for(let t=ini;t<=ontem;t+=10*DIA_MS){const b=Math.min(t+9*DIA_MS,ontem);const ult=b>=ontem-1000;
     try{await parte(t,b,ult)}catch(e){for(let u=t;u<=b;u+=DIA_MS){try{await parte(u,u,false)}catch(e2){falhas.push(fDia(dk(u)));msg=msg||e2.message;console.warn(e2)}}}}
-  await Promise.all(["veiculo_km_externo","integracao_cobli_log","veiculo_abastecimentos","veiculos"].map(carregar));S._fchV=(S._fchV||0)+1;return {lei,ab,falhas,msg}}
+  await Promise.all(["veiculo_km_externo","integracao_cobli_log","veiculo_abastecimentos","veiculos"].map(carregar));S._fchV=(S._fchV||0)+1;S.cbRes=R;return {lei,ab,falhas,msg}}
 // a Cobli já trouxe o mês anterior? (km de pelo menos um dia nos primeiros dias do mês anterior)
 const cobliTemHistorico=()=>{const ini=mesIni(mesAnt(mesDe(nowISO())));return (S.veiculo_km_externo||[]).some(x=>x.fonte==="cobli_dia"&&T(x.lidoEm)<ini+3*DIA_MS)};
 // sincroniza sozinho uma vez a cada 6 horas quando a coordenação abre o sistema

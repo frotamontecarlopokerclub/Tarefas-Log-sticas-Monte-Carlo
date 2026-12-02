@@ -812,3 +812,9 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Quadro Cobli mostra o que já está gravado no sistema (dias de km, km total, abastecimentos e valor) e quantos abastecimentos a Cobli tinha no período.
 - Se ainda não tiver o mês anterior, a coordenação busca sozinha desde o dia 1º do mês anterior ao abrir o sistema.
 - Republique a função `cobli-sync`.
+
+## Atualização 94 · Combustível da Cobli grava sem depender do índice
+- A função `cobli-sync` agora confere pelo código da Cobli o que já está gravado e insere só os abastecimentos novos (não depende mais do script 41 para gravar).
+- "Buscar desde" mostra no quadro Cobli o resultado da busca inteira: leituras de km, quantos abastecimentos a Cobli tinha, quantos foram gravados, quantos já estavam e os erros, se houver.
+- Fechamento do mês: veículo da Cobli sem combustível no mês aparece com o km medido pelo rastreador e o aviso "Falta o combustível do mês".
+- Republique a função `cobli-sync`.
