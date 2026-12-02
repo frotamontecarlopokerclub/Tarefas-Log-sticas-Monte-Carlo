@@ -818,3 +818,8 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - "Buscar desde" mostra no quadro Cobli o resultado da busca inteira: leituras de km, quantos abastecimentos a Cobli tinha, quantos foram gravados, quantos já estavam e os erros, se houver.
 - Fechamento do mês: veículo da Cobli sem combustível no mês aparece com o km medido pelo rastreador e o aviso "Falta o combustível do mês".
 - Republique a função `cobli-sync`.
+
+## Atualização 95 · Combustível da Cobli: sempre do mês anterior até hoje
+- Toda sincronização (inclusive "Sincronizar agora" e a automática) busca os abastecimentos da Cobli do dia 1º do mês anterior até hoje. Os que já estão gravados não entram de novo.
+- Se a Cobli não devolver nada com o filtro de datas, a função busca sem filtro e separa as datas ela mesma.
+- Republique a função `cobli-sync`.
