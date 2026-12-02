@@ -764,3 +764,9 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - A coordenação vê os cupons na tela Combustível (com quem lançou e a foto). Cupom dentro de uma quinzena já lançada serve de conferência e não soma de novo; se a soma dos cupons não bater com a quinzena, aparece o aviso.
 - A equipe vê e pode apagar (em até 24 h) só os próprios lançamentos.
 - Banco: rode `supabase/38_abastecimento_campo.sql` (a conferência deve dizer OK nas 3 linhas).
+
+## Atualização 86 · Integração com a Cobli
+- Os veículos que estão na Cobli (ligados pela placa) passam a ter o km do rastreador no fim de cada dia e as transações de combustível importadas sozinhas. O fechamento do mês usa esse km (fonte "Cobli (rastreador)") e ele vale mais que qualquer outra leitura.
+- Quadro "Cobli" na tela Combustível: situação, última sincronização, veículos ligados, placas sem par, "Sincronizar agora" e "Buscar desde 01/…". Sincroniza sozinho a cada 6 horas quando a coordenação abre o sistema.
+- Abastecimento que já foi lançado pela equipe no celular não é importado de novo.
+- Passo a passo em `COBLI.md`: rodar `supabase/39_cobli.sql`, cadastrar o segredo `COBLI_API_KEY` e publicar a função `supabase/functions/cobli-sync`.

@@ -1494,3 +1494,7 @@ tr.sg-ab td{background:rgba(31,53,80,.06)}
 .ac-it small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .ms-box.ok{border-color:#2E7D4F;background:#EEF7F1;color:#1F5A38}
 :root{--versao-css:"85"}
+
+/* v86 · Cobli */
+.cob .card-h{flex-wrap:wrap;gap:6px 12px}.cob-diag{margin-top:10px}.cob-diag pre{max-height:320px;overflow:auto;background:#1c1c1c;color:#eee;font-size:12px;padding:10px;border-radius:8px;white-space:pre-wrap}
+:root{--versao-css:"86"}

@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=85;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=86;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -218,10 +218,10 @@ async function startSession(session){
   buildNav(); if(!location.hash||location.hash.length<2) location.replace("#"+navCfg().home); route();
   dlog("menu montado, rota "+location.hash+" · classe "+(document.body.className||"-"));
   let lento=false;
-  await Promise.all(["locais","setores","equipe","veiculos","config","os","pedidos","relatorios","perfis","recorrencias","solicitantes","manutencoes","equipamentos","prestadores","planos","veiculo_conferencias","veiculo_servicos","veiculo_abastecimentos","rotas","distancias"].concat(isAdmin()?["funcionario_custos"]:[])
+  await Promise.all(["locais","setores","equipe","veiculos","config","os","pedidos","relatorios","perfis","recorrencias","solicitantes","manutencoes","equipamentos","prestadores","planos","veiculo_conferencias","veiculo_servicos","veiculo_abastecimentos","rotas","distancias"].concat(isAdmin()?["funcionario_custos"]:[],S.role==="campo"?[]:["veiculo_km_externo","integracao_cobli_log"])
     .map(t=>comTempo(carregar(t),30000).catch(e=>{console.warn("carregar",t,e);lento=true})));
   dlog("dados carregados"+(lento?" (lento)":"")+" · classe "+(document.body.className||"-"));
-  buildNav(); render();
+  buildNav(); render(); setTimeout(cobliAuto,4000);
   if(lento) toast("A conexão está lenta: parte dos dados não carregou. Puxe a tela para baixo ou recarregue.");
   try{ if(isLog()) gerarRecorrentes(); if(isMan()) gerarPreventivas(); }catch(e){ console.warn(e); }
   assinarTempoReal();
@@ -235,6 +235,8 @@ async function carregar(t){
   if(t==="pedidos") q=q.order("criado_em",{ascending:false}).limit(1000);
   if(t==="manutencoes") q=q.order("criado_em",{ascending:false}).limit(3000);
   if(t==="veiculo_conferencias") q=q.order("feito_em",{ascending:false}).limit(3000);
+  if(t==="veiculo_km_externo") q=q.gte("lido_em",new Date(Date.now()-200*DIA_MS).toISOString()).order("lido_em",{ascending:false}).limit(20000);
+  if(t==="integracao_cobli_log") q=q.order("em",{ascending:false}).limit(10);
   const {data,error}=await q;
   if(error){ console.warn(t,error); if(error.code==="42P01"||error.code==="PGRST205"||/does not exist|schema cache|Could not find the table/i.test(error.message||"")) S.missing[t]=true; return; }
   S.missing[t]=false;
@@ -5397,6 +5399,7 @@ function leiturasKm(vid){
   servsDe(vid).forEach(x=>add(x.km,x.feitoEm?dtServ(x):x.criadoEm,"serviço"));
   (S.rotas||[]).forEach(r=>{if(r.veiculoId!==vid)return;add(r.kmSaida,r.saidaEm,"rota");add(r.kmInicio,r.inicioEm,"rota");add(r.kmFim,r.fimEm,"rota");add(r.kmDevolucao,r.devolvidoEm,"rota")});
   S.osAll.forEach(o=>{if(o.veiculoId!==vid)return;add(o.kmInicial,o.iniciadoEm,"OS");add(o.kmFinal,o.concluidoEm,"OS")});
+  (S.veiculo_km_externo||[]).forEach(x=>{if(x.veiculoId===vid)add(x.km,x.lidoEm,"cobli")});
   (S.veiculo_abastecimentos||[]).forEach(x=>{if(x.veiculoId!==vid)return;if(x.abastecidoEm){add(x.kmFinal,x.abastecidoEm,"abastecimento");return}add(x.kmInicial,String(x.periodoIni).slice(0,10)+"T00:00:00","abastecimento");add(x.kmFinal,String(x.periodoFim).slice(0,10)+"T23:59:00","abastecimento")});
   L.sort((a,b)=>a.t-b.t||a.km-b.km);_lkB.set(vid,L.slice());
   // maior sequência de leituras que só sobem: um km digitado errado fica de fora
@@ -5444,7 +5447,7 @@ const mesAnt=k=>{const [y,m]=k.split("-").map(Number);const d=new Date(y,m-2,1);
 // (um km digitado errado, para mais ou para menos, fica de fora sozinho)
 function leiturasLimpas(vid,a,b){const L=leiturasBrutas(vid).filter(x=>x.t>=a-45*DIA_MS&&x.t<=b+45*DIA_MS);const n=L.length;if(n<2)return L.slice();
   // o km do painel lançado pela coordenação e as conferências valem mais que as leituras do dia a dia
-  const w=x=>x.de==="abastecimento"||x.de==="conferência"||x.de==="correção"?5:1;
+  const w=x=>x.de==="cobli"?8:x.de==="abastecimento"||x.de==="conferência"||x.de==="correção"?5:1;
   const best=L.map(w),prev=new Array(n).fill(-1);
   for(let i=0;i<n;i++)for(let j=0;j<i;j++){const d=L[i].km-L[j].km,dias=Math.max(1,(L[i].t-L[j].t)/DIA_MS);if(d>=0&&d<=800*dias&&best[j]+w(L[i])>best[i]){best[i]=best[j]+w(L[i]);prev[i]=j}}
   let m=0;for(let i=1;i<n;i++)if(best[i]>best[m]||(best[i]===best[m]&&L[i].t>L[m].t))m=i;const R=[];for(let i=m;i>=0;i=prev[i])R.unshift(L[i]);return R}
@@ -5471,7 +5474,8 @@ function fechMes(vid,k){const key=[(S.veiculo_abastecimentos||[]).length,(S.rota
   if(L.length){s0=Math.max(a,dI(L[0]));s1=Math.min(b-1,hoje,Math.max(...L.map(dF)));if(cupFora.length){s0=a;s1=Math.min(b-1,hoje)}
     if(C.length>=2){const r0=Math.max(s0,C[0].t),r1=Math.min(s1,C[C.length-1].t);
       if(r1-r0>=DIA_MS*0.5){const kmR=odoEm(C,r1)-odoEm(C,r0);cobKm=Math.min(1,(r1-r0)/Math.max(DIA_MS,s1-s0));
-        if(kmR>0){if(cobKm>=0.95){km=Math.round(kmR);fonte="leituras de km"}else if(cobKm>=0.25){km=Math.round(kmR/cobKm);fonte="estimado: leituras de "+fDia(dayKey(new Date(r0)))+" a "+fDia(dayKey(new Date(r1)));est=true}}}}}
+        const temCobli=C.some(x=>x.de==="cobli"&&x.t>=r0-DIA_MS&&x.t<=r1+DIA_MS);
+        if(kmR>0){if(cobKm>=0.95){km=Math.round(kmR);fonte=temCobli?"Cobli (rastreador)":"leituras de km"}else if(cobKm>=0.25){km=Math.round(kmR/cobKm);fonte="estimado: leituras de "+fDia(dayKey(new Date(r0)))+" a "+fDia(dayKey(new Date(r1)));est=true}}}}}
   // 4) conferência: o resultado faz sentido?
   const r=km>0&&valor>0?valor/km:null,kmL=km>0&&litros>0?km/litros:null;const ref=kmLVeic(v),refP=nOuNull(v.kmLPesado);let susp="";
   const dias=s0!=null?Math.max(1,(s1-s0)/DIA_MS):1;
@@ -5662,6 +5666,30 @@ function fechHTML(){const k=fchMesAtual();const L=fechLista(k);const ms=[];let m
     <tr class="tot"><td><b>Total</b></td><td class="r money"><b>${fBRL(tot("valor"))}</b></td><td class="r num"><b>${fNum(tot("litros"),1)}</b></td><td class="r num"><b>${fNum(tot("km"))}</b></td><td class="r num">${kK&&cK.reduce((s2,F)=>s2+F.litros,0)?fNum(kK/cK.reduce((s2,F)=>s2+F.litros,0),1):"—"}</td><td class="r money"><b>${kK?fBRL(vK/kK):"—"}</b></td><td class="r money"><b>${fBRL(cK.reduce((s2,F)=>s2+(F.nasOS||0),0))}</b></td><td class="r money"><b>${fBRL(cK.reduce((s2,F)=>s2+(F.fora||0),0))}</b></td><td></td></tr></tbody></table>
     <p class="hint" style="margin:10px 0 0">Esse é o valor por km usado no custo de cada OS do mês. Enquanto o mês não fecha, vale o que já foi lançado; quando a última quinzena entra, todas as OS do mês são recalculadas sozinhas. "Fora das OS" é o combustível dos km que o veículo rodou sem estar em OS.</p>`
     :`<p class="fr-none">Nenhum lançamento de combustível em ${esc(mesNome(k))}.</p>`}</div></section>`}
+/* ---------- v86: integração com a Cobli ---------- */
+const cobliUlt=()=>(S.integracao_cobli_log||[])[0]||null;
+function cobliHTML(){if(S.missing.integracao_cobli_log||S.demo&&!S.cobliDemo)return S.demo?`<section class="card cob"><div class="card-h"><h2>Cobli</h2><span class="sub">o km do rastreador entra sozinho no fechamento</span></div><div class="card-b"><p class="hint" style="margin:0">No modo demonstração a Cobli não é chamada. Com o sistema ligado ao Supabase, aqui aparecem a última sincronização e os veículos ligados.</p></div></section>`:"";
+  const L=cobliUlt();const r=L&&L.resumo||{};const lig=(S.veiculos||[]).filter(v=>v.cobliId).length;const semPar=(r.semPar||[]);
+  return `<section class="card cob"><div class="card-h"><h2>Cobli</h2><span class="sub">km do rastreador e combustível da Cobli entram sozinhos</span><div class="fch-ctl">${S.role==="log"?`<button class="btn sm" type="button" id="cbSync">Sincronizar agora</button><button class="btn sm ghost" type="button" id="cbBack">Buscar desde ${esc(fDia(dayKey(new Date(mesIni(mesAnt(mesDe(nowISO())))))))}</button>`:""}</div></div>
+    <div class="card-b">${L?`<p style="margin:0"><span class="fch-st ${L.ok?"ok":"late"}">${L.ok?"Funcionando":"Com erro"}</span> · última sincronização ${esc(fDH(L.em))} · ${lig} veículo${lig===1?"":"s"} ligado${lig===1?"":"s"} pela placa · ${fNum(r.leituras||0)} leituras de km · ${fNum(r.abastecimentos||0)} abastecimentos${r.repetidos?" · "+r.repetidos+" já lançados pela equipe":""}</p>
+      ${(r.erros||[]).length?`<p class="err" style="margin:6px 0 0">${esc(r.erros.slice(0,2).join(" · "))}</p>`:""}
+      ${semPar.length?`<p class="hint" style="margin:6px 0 0">Placas da Cobli sem veículo igual no cadastro: ${esc(semPar.slice(0,12).join(", "))}${semPar.length>12?"…":""}. Confira a placa no cadastro do veículo.</p>`:""}`
+      :`<p class="hint" style="margin:0">Ainda não sincronizou. Toque em <b>Sincronizar agora</b>. Se der erro, confira se a função <b>cobli-sync</b> foi publicada e se o segredo <b>COBLI_API_KEY</b> foi cadastrado no Supabase.</p>`}
+      <p class="err" id="cbErr" role="alert"></p>${isAdmin()?`<details class="cob-diag"><summary>Diagnóstico (para o suporte)</summary><button class="btn sm ghost" type="button" id="cbDiag">Ver o que a Cobli respondeu</button><pre id="cbOut"></pre></details>`:""}</div></section>`}
+async function cobliSync(dias,diag){const {data,error}=await sb.functions.invoke("cobli-sync",{body:{dias,diag:!!diag}});
+  if(error){let m=error.message||"";try{const j=await error.context.json();m=j.detalhe||j.erro||m}catch(e){}throw new Error(/Failed to send|not found|404/i.test(m)?"A função cobli-sync ainda não foi publicada no Supabase.":m)}
+  if(data&&data.erro==="nao_configurado")throw new Error("Falta cadastrar o segredo COBLI_API_KEY nas Edge Functions do Supabase.");
+  await Promise.all(["veiculo_km_externo","integracao_cobli_log","veiculo_abastecimentos","veiculos"].map(carregar));S._fchV=(S._fchV||0)+1;return data}
+function bindCobli(){const go=async(b,dias,diag)=>{const er=$("#cbErr");if(er)er.textContent="";const t=b.textContent;b.disabled=true;b.textContent="Buscando na Cobli…";
+    try{const d=await cobliSync(dias,diag);if(diag){const o=$("#cbOut");if(o)o.textContent=JSON.stringify(d,null,2).slice(0,6000);b.disabled=false;b.textContent=t;return}
+      toast(d&&d.ok?"Cobli sincronizada: "+(d.leituras||0)+" leituras de km":"Cobli respondeu com erro");renderFComb()}
+    catch(e){console.error(e);b.disabled=false;b.textContent=t;if(er)er.textContent=e.message||"Não foi possível falar com a Cobli."}};
+  const a=$("#cbSync");if(a)a.onclick=()=>go(a,3);
+  const bk=$("#cbBack");if(bk)bk.onclick=()=>go(bk,Math.min(70,Math.ceil((Date.now()-mesIni(mesAnt(mesDe(nowISO()))))/DIA_MS)+1));
+  const dg=$("#cbDiag");if(dg)dg.onclick=()=>go(dg,1,true)}
+// sincroniza sozinho uma vez a cada 6 horas quando a coordenação abre o sistema
+function cobliAuto(){if(S.demo||!S.role==="log"||S.missing.integracao_cobli_log||S._cobliAuto)return;const L=cobliUlt();if(L&&Date.now()-T(L.em)<6*3600000)return;
+  if(L&&!L.ok&&Date.now()-T(L.em)<24*3600000)return;S._cobliAuto=true;cobliSync(3).then(()=>{if(S.route==="f-comb")renderFComb()}).catch(e=>console.warn("cobli",e))}
 function renderFComb(){
   if(!podeDesenhar())return;
   const vid0=S.routeArg&&byId(S.veiculos,S.routeArg)?S.routeArg:"";
@@ -5687,10 +5715,11 @@ function renderFComb(){
       <div class="field" style="margin-top:10px"><label for="abO">Observação</label><input type="text" id="abO" placeholder="Ex.: posto Shell da Marginal, cartão frota" value="${esc(F.obs||"")}"></div>
       <p class="err" id="abErr" role="alert"></p><div class="actions"><button class="btn pri" type="button" id="abOk">Salvar</button><button class="btn ghost" type="button" id="abX">Cancelar</button></div></div></section>`}
   h+=`<div class="kpis">${kpi("Gasto com combustível",fBRL(tot("valor")),"",plural(ls.length,"lançamento"),"money-k")}${kpi("Litros",fNum(tot("litros"),1),"l","no período")}${kpi("Km rodados",fNum(cs.reduce((s,c)=>s+(c.km||0),0)),"km",cs.some(c=>c.km)?"pelo odômetro ou painel":"Falta o km da conferência semanal")}${(()=>{const kk=cs.filter(c=>c.km),kmK=kk.reduce((s,c)=>s+c.km,0);return kpi("Custo por km",kmK?fBRL(kk.reduce((s,c)=>s+c.valor,0)/kmK):"—","",lT&&kmT?fNum(kmT/lT,1)+" km/l":"só combustível","money-k")})()}</div>
-  ${fechHTML()}
+  ${cobliHTML()}${fechHTML()}
   <section class="card"><div class="card-h"><h2>Lançamentos</h2><span class="sub">${plural(ls.length,"registro")}</span></div><div class="card-b tbl-wrap">${ls.length?`<table class="t"><thead><tr><th>Período</th><th>Veículo</th><th>Combustível</th><th class="r">Litros</th><th class="r">Valor</th><th class="r">Km</th><th class="r">Km/l real</th><th class="r">Esperado</th><th class="r">R$/km</th><th></th></tr></thead><tbody>${ls.map((x,i)=>{const c=cs[i],v=byId(S.veiculos,x.veiculoId)||{};const ref=kmLVeic(v);const pc=c.kmL&&ref?c.kmL/ref*100:null;
       return `<tr><td class="num">${ehCupom(x)?`${esc(fDH(x.abastecidoEm||x.criadoEm))}<br><small style="color:var(--faint)">cupom${x.lancadoPorNome?" · "+esc(x.lancadoPorNome):""}${x.kmFinal!=null?" · "+esc(fKm(x.kmFinal)):""}</small>${(x.fotos||[]).length?` <button type="button" class="lnk" data-zoom="${esc(x.fotos[0].url)}">ver cupom</button>`:""}`:`${esc(fDia(String(x.periodoIni).slice(0,10)))} a ${esc(fDia(String(x.periodoFim).slice(0,10)))}`}</td><td><a href="#veiculo/${esc(x.veiculoId)}">${esc(nomeV(v))}</a></td><td>${esc(x.combustivel||v.combustivel||"—")}</td><td class="r num">${x.litros!=null&&x.litros!==""?fNum(c.litros,1):"—"}</td><td class="r num">${fBRL(c.valor)}</td><td class="r num">${c.km?(c.est?"≈ ":"")+fNum(c.km)+(c.fonte==="odometro"?`<br><small title="${esc(fonteKmTxt(c))}">odômetro</small>`:""):c.kmOS?`—<br><small class="late" title="Só ${esc(fNum(c.kmOS))} km em OS no período. Falta o km do odômetro (conferência semanal) para calcular o custo real.">falta km</small>`:"—"}</td><td class="r num">${esc(fKmL(c.kmL))}${pc!=null?`<br><small class="${pc>=95?"ok":pc>=85?"":"late"}">${fNum(pc)}% do esperado</small>`:""}</td><td class="r num">${esc(fKmL(ref))}</td><td class="r num">${c.rKm!=null?(c.susp?`<s style="color:var(--faint)">${fBRL(c.rKm)}</s><br><small class="late" title="O km do período não bate com os litros (${esc(fKmL(c.kmL))}). Esse lançamento não entra no custo por km. Confira o km inicial e final.">km a conferir</small>`:fBRL(c.rKm)):"—"}</td><td>${isFrota()?`<button class="lnk" type="button" data-abdel="${esc(x.id)}">Apagar</button>`:""}</td></tr>`}).join("")}</tbody></table>`:`<p class="fr-none">Nenhum lançamento no período.${isFrota()?" Toque em Lançar combustível.":""}</p>`}</div></section>`;
   app.innerHTML=h;bindFiltrosFrota(renderFComb);bindZoom(app);
+  bindCobli();
   const fm=$("#fchMes");if(fm)fm.onchange=()=>{S.fchMes=fm.value;renderFComb()};
   const fc=$("#fchCsv");if(fc)fc.onclick=()=>{const n2=v=>v==null?"":(Math.round(v*100)/100).toFixed(2).replace(".",",");const k=fchMesAtual();const L=fechLista(k);baixarCSV("combustivel-"+k+".csv",[["Veículo","Lançamentos","Valor (R$)","Litros","Km rodados","Fonte do km","Km/l","Combustível por km (R$)","Nas OS (R$)","Fora das OS (R$)","Situação"]].concat(L.map(F=>[nomeVeic(F.vid),F.n,n2(F.valor),n2(F.litros),F.km!=null?F.km:"",F.fonte,F.kmL!=null?n2(F.kmL):"",F.r!=null?n2(F.r):"",F.nasOS!=null?n2(F.nasOS):"",F.fora!=null?n2(F.fora):"",fechSit(F).map(x=>x.t).join("; ")])))};
   $$("[data-fchkm]").forEach(b=>b.onclick=()=>{S.fchKm=b.dataset.fchkm;renderFComb();const e=$("#fchKi");if(e)e.focus()});
