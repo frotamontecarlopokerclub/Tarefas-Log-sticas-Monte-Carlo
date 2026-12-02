@@ -823,3 +823,8 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Toda sincronização (inclusive "Sincronizar agora" e a automática) busca os abastecimentos da Cobli do dia 1º do mês anterior até hoje. Os que já estão gravados não entram de novo.
 - Se a Cobli não devolver nada com o filtro de datas, a função busca sem filtro e separa as datas ela mesma.
 - Republique a função `cobli-sync`.
+
+## Atualização 96 · Combustível da Cobli: várias formas de consulta
+- A função tenta 5 formas de pedir os abastecimentos à Cobli (a mesma do "Explorar", que trouxe abastecimentos, é a 2ª) e usa a primeira que devolver dados. As datas são conferidas no próprio sistema.
+- Se nenhuma trouxer nada, o quadro Cobli mostra exatamente o que a Cobli respondeu em cada tentativa.
+- Republique a função `cobli-sync`.
