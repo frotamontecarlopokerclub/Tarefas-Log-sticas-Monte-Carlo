@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=106;console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=107;console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -6254,6 +6254,12 @@ function tvTicker(P){const it=[];
   const atr=P.aFazer.concat(P.exec).filter(m=>prazoFalta(m).late);if(atr.length)it.unshift(`<b class="r">${atr.length} ${atr.length>1?"OS atrasadas":"OS atrasada"}</b> ${esc(atr.slice(0,4).map(codM).join(", "))}`);
   if(!it.length)it.push("Facilities Grupo Monte Carlo · Central de Manutenção");
   return it}
+// letreiro: entra pela direita, atravessa a faixa inteira, some à esquerda e volta a entrar pela direita
+function tvLetreiro(){const el=$("#tvTk"),w=el&&el.parentElement;if(!el||!w)return;
+  const cw=w.clientWidth,tw=el.scrollWidth;if(!cw||!tw)return;
+  const vel=Math.max(70,cw/14);   // px por segundo: atravessa a faixa em ~14 s
+  const dur=(cw+tw)/vel;const pass=((Date.now()-tvT0)/1000)%dur;
+  el.style.setProperty("--tkw",cw+"px");el.style.animation=`tvTk ${dur.toFixed(2)}s linear -${pass.toFixed(2)}s infinite`}
 function renderMTv(){
   if(!podeDesenhar())return;
   const P=osPainelMan();const late=m=>prazoFalta(m).late;
@@ -6289,7 +6295,7 @@ function renderMTv(){
       ${P.feitas.length?`<ul class="tvf-l">${P.feitas.map(tvFeita).join("")}</ul><p class="tvf-mais" hidden></p>`:`<p class="tvb-v">${tvi("clock","tvi lg")}Nada finalizado nas últimas 24 horas</p>`}
     </aside>
   </div>
-  <div class="tvt" aria-hidden="true"><span class="tvt-lb">${tvi("run")}Agora</span><div class="tvt-w"><div class="tvt-in" style="animation-duration:${dur}s;animation-delay:-${((Date.now()-tvT0)/1000)%dur}s">${tkH}${tkH}</div></div></div>
+  <div class="tvt" aria-hidden="true"><span class="tvt-lb">${tvi("run")}Agora</span><div class="tvt-w"><div class="tvt-in" id="tvTk">${tkH}</div></div></div>
   <div class="tv-cred">Idealizado e desenvolvido por <b>Anderson TB</b> · Facilities Grupo Monte Carlo · Coordenação de Logística e Frota · Tel. (11) 92588-6004</div>
   ${S.demo?"":`<button class="tv-out" id="tvSair" type="button">Sair</button>`}</div>`;
   tvPaginar(false);
@@ -6297,6 +6303,7 @@ function renderMTv(){
   const fl=$(".tvf-l");if(fl){const lim=fl.getBoundingClientRect().bottom;let n=0;$$("[data-tvf]",fl).forEach(li=>{if(li.getBoundingClientRect().bottom>lim+1){li.hidden=true;n++}});
     const fm=$(".tvf-mais");if(n&&fm){fm.hidden=false;fm.textContent="+ "+n+" finalizada"+(n>1?"s":"")}}
   const sx=$("#tvSair");if(sx)sx.onclick=sair;
+  tvLetreiro();if(!S._tvRz){S._tvRz=true;window.addEventListener("resize",()=>{if(S.route==="m-tv")tvLetreiro()})}
   const fs=$("#tvFs");if(fs){if(!document.documentElement.requestFullscreen)fs.remove();else fs.onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}}
   if(!S._tvFsL){S._tvFsL=true;document.addEventListener("fullscreenchange",()=>{const b=$("#tvFs");if(b)b.textContent=document.fullscreenElement?"Sair da tela cheia":"Tela cheia"})}
   const vivo=()=>{if(S.route!=="m-tv"){clearInterval(tvTimer);clearInterval(tvPgTimer);clearInterval(tvClockTimer);tvTimer=tvPgTimer=tvClockTimer=null;return false}return true};
