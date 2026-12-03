@@ -843,3 +843,11 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Quadro Cobli › Diagnóstico › "Testar busca de combustível": faz 11 consultas diferentes à Cobli (períodos, páginas, limite, fuso, placa) e mostra para cada uma o status, quantos abastecimentos, de que data a que data e a paginação que a Cobli devolveu.
 - A busca semana a semana passa a mostrar o status e a resposta da Cobli em cada semana.
 - Republique a função `cobli-sync`.
+
+## Atualização 100 · Combustível da Cobli: junção de consultas
+- Teste de 03/12: com página grande a Cobli só devolve os abastecimentos mais antigos (até 22/10); com página de 3 ela devolveu um de 27/11. Períodos de 30 e 7 dias voltam "não encontrado".
+- A sincronização agora junta 16 consultas (períodos de 90, 62, 30 e 7 dias x páginas de 200, 50, 10 e 3), segue a "próxima página" que a Cobli indica e grava cada abastecimento uma vez só.
+- O quadro mostra, para cada consulta, quantos abastecimentos novos trouxe e de que datas.
+- "Buscar desde" só busca o combustível na última parte (as outras buscam só km), para não estourar o tempo.
+- O teste de combustível ganhou consultas com páginas de 3, 10 e 50.
+- Republique a função `cobli-sync`.

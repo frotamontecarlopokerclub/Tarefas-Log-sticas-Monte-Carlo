@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=99;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=100;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -5836,7 +5836,7 @@ function bindCobli(){const go=async(b,dias,diag)=>{const er=$("#cbErr");if(er)er
 // busca do 1º dia do mês anterior até ontem, em partes de 10 dias; se uma parte falhar, tenta dia a dia
 async function cobliBuscarDesde(prog){const ini=mesIni(mesAnt(mesDe(nowISO()))),ontem=Date.now()-DIA_MS;const dk=t=>dayKey(new Date(t));let lei=0,ab=0,falhas=[],msg="";
   const R={em:nowISO(),de:dk(ini),tc:0,ab:0,lei:0,rep:0,inc:0,ja:0,erros:[]};
-  const parte=async(a,b,odo)=>{if(prog)prog("Buscando "+fDia(dk(a))+" a "+fDia(dk(b))+"…");const d=await cobliSync(1,false,{desde:dk(a),ate:dk(b),odo},true);lei+=(d&&d.leituras)||0;ab+=(d&&d.abastecimentos)||0;if(d&&(d.erros||[]).length&&!msg)msg=d.erros[0];
+  const parte=async(a,b,odo)=>{if(prog)prog("Buscando "+fDia(dk(a))+" a "+fDia(dk(b))+"…");const d=await cobliSync(1,false,{desde:dk(a),ate:dk(b),odo,semComb:!odo},true);lei+=(d&&d.leituras)||0;ab+=(d&&d.abastecimentos)||0;if(d&&(d.erros||[]).length&&!msg)msg=d.erros[0];
     if(d){R.lei+=d.leituras||0;R.ab+=d.abastecimentos||0;R.rep+=d.repetidos||0;R.inc+=d.incompletos||0;R.ja+=d.jaGravados||0;R.tc=Math.max(R.tc,d.transacoesCobli||0);(d.erros||[]).forEach(e=>{if(R.erros.length<4&&!R.erros.includes(e))R.erros.push(e)})}};
   for(let t=ini;t<=ontem;t+=10*DIA_MS){const b=Math.min(t+9*DIA_MS,ontem);const ult=b>=ontem-1000;
     try{await parte(t,b,ult)}catch(e){for(let u=t;u<=b;u+=DIA_MS){try{await parte(u,u,false)}catch(e2){falhas.push(fDia(dk(u)));msg=msg||e2.message;console.warn(e2)}}}}
