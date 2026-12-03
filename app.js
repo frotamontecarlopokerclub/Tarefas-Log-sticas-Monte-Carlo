@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=102;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=103;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -4947,6 +4947,14 @@ function monSt(p){if(!p.em||Date.now()-p.em>2*3600000)return {k:"off",t:"Sem sin
   if(p.ligado&&p.vel>3)return {k:"mov",t:"Em movimento · "+Math.round(p.vel)+" km/h"};
   if(p.ligado)return {k:"lig",t:"Ligado, parado"};return {k:"des",t:"Desligado"}}
 const MON_ORD={mov:0,lig:1,des:2,off:3};
+// v103 · quem está com o veículo pelo sistema (retirada sem devolução), não pela Cobli
+function comQuem(vid){const sv=situacaoVeic(vid);return sv&&sv.k==="uso"?sv:null}
+const desdeTxt=d=>d?(dayKey(d)===dayKey(new Date())?"desde "+fHora(d):"desde "+fDH(d)):"";
+function quemTxt(p){const c=comQuem(p.veiculoId);if(c)return "Com "+(c.pessoa||"alguém")+" "+desdeTxt(c.desde);return ""}
+const semNinguem=p=>!comQuem(p.veiculoId)&&(p.ligado||p.vel>3)&&p.em&&Date.now()-p.em<2*3600000;
+// quem estava com o veículo num horário (para as viagens do dia)
+function quemUsava(vid,t){if(!isFinite(t))return "";const r=(S.rotas||[]).filter(x=>x.veiculoId===vid&&x.status!=="cancelada"&&T(x.saidaEm)<=t+10*60000&&(rotaAberta(x)?true:T(x.devolvidoEm||x.fimEm)>=t-10*60000)).sort((a,b)=>T(b.saidaEm)-T(a.saidaEm))[0];
+  return r?((byId(S.equipe,(r.equipeIds||[])[0])||{}).nome||""):""}
 const monVeics=()=>{const pos=new Set(((S.mon&&S.mon.pos)||[]).map(p=>p.veiculoId));return veicAtivos().filter(v=>v.cobliId||pos.has(v.id)).sort((a,b)=>nomeV(a).localeCompare(nomeV(b)))};
 const fKm1=n=>(Number(n)||0).toLocaleString("pt-BR",{maximumFractionDigits:1});
 const gmaps=(lat,lng)=>`https://www.google.com/maps?q=${lat},${lng}`;
@@ -4970,7 +4978,8 @@ function monSide(){const el=$("#monSide");if(!el)return;const M=S.mon;const pos=
       ${!M.ini&&!pos.length?`<p class="hint" style="margin:0">Buscando a posição dos veículos na Cobli…</p>`:""}
       ${M.ini&&!pos.length&&!M.erro?`<p class="hint" style="margin:0">Nenhum veículo com rastreador encontrado. Os veículos aparecem aqui quando a placa do cadastro é igual à da Cobli.</p>`:""}
       ${pos.length?`<p class="mon-cont">${[["mov","em movimento"],["lig","ligados parados"],["des","desligados"],["off","sem sinal"]].filter(([k])=>cont[k]).map(([k,t])=>`<span class="mon-k ${k}"><i></i><b class="num">${cont[k]}</b> ${t}</span>`).join("")}</p>`:""}
-      <ul class="mon-ls">${ls.map(([p,s])=>`<li><button type="button" class="mon-it" data-mv="${esc(p.veiculoId)}"><i class="mon-dot ${s.k}"></i><span><b>${esc(p.nome||p.placa)}</b><small>${esc(p.placa)}${p.motorista?" · "+esc(p.motorista):""}</small><small class="mon-s ${s.k}">${esc(s.t)}${s.k!=="off"?" · "+esc(haTempo(p.em)):""}</small></span><span class="mon-go">Viagens ›</span></button></li>`).join("")}</ul>
+      <ul class="mon-ls">${ls.map(([p,s])=>`<li><button type="button" class="mon-it" data-mv="${esc(p.veiculoId)}"><i class="mon-dot ${s.k}"></i><span><b>${esc(p.nome||p.placa)}</b><small>${esc(p.placa)}</small>${quemTxt(p)?`<small class="mon-com">${esc(quemTxt(p))}</small>`:semNinguem(p)?`<small class="mon-sem">Ligado sem ninguém registrado no sistema</small>`:""}<small class="mon-s ${s.k}">${esc(s.t)}${s.k!=="off"?" · "+esc(haTempo(p.em)):""}</small></span><span class="mon-go">Viagens ›</span></button></li>`).join("")}</ul>
+      ${(()=>{const sn=pos.filter(semNinguem);return sn.length?`<p class="mon-alerta">${ic("alert","ic sm")}${sn.length===1?esc(sn[0].nome||sn[0].placa)+" está ligado":plural(sn.length,"veículo ligado","veículos ligados")} sem ninguém registrado no sistema.</p>`:""})()}
       ${sem.length?`<p class="hint" style="margin:10px 0 0">Sem posição agora: ${esc(sem.map(v=>v.nome).join(", "))}.</p>`:""}
       <p class="hint" style="margin:10px 0 0">Só aparecem os veículos com rastreador da Cobli. Carros particulares e da família ficam de fora.</p></div>`;
   }else{const v=byId(S.veiculos,M.sel)||{};const p=pos.find(x=>x.veiculoId===M.sel);const s=p&&monSt(p);const V=M.viagens||[];
@@ -4978,10 +4987,10 @@ function monSide(){const el=$("#monSide");if(!el)return;const M=S.mon;const pos=
     el.innerHTML=`<div class="card-h"><h2>Viagens do dia</h2><button type="button" class="btn sm ghost" id="monVolta">‹ Todos os veículos</button></div><div class="card-b">
       <div class="mon-f"><div class="field"><label for="monV">Veículo</label><select id="monV">${monVeics().map(x=>`<option value="${esc(x.id)}"${x.id===M.sel?" selected":""}>${esc(nomeV(x))}</option>`).join("")}</select></div>
         <div class="field"><label for="monD">Dia</label><input type="date" id="monD" value="${esc(M.dia)}" max="${esc(dayKey(new Date()))}"></div></div>
-      ${p?`<div class="mon-agora"><i class="mon-dot ${s.k}"></i><span><b>Agora: ${esc(s.t)}</b><small>${esc(haTempo(p.em))}${p.motorista?" · "+esc(p.motorista):""} · <a class="lnk" href="${gmaps(p.lat,p.lng)}" target="_blank" rel="noopener">abrir no Google Maps</a></small></span></div>`:""}
+      ${p?`<div class="mon-agora"><i class="mon-dot ${s.k}"></i><span><b>Agora: ${esc(s.t)}</b><small>${esc(haTempo(p.em))}${quemTxt(p)?" · "+esc(quemTxt(p)):semNinguem(p)?" · ninguém registrado no sistema":""} · <a class="lnk" href="${gmaps(p.lat,p.lng)}" target="_blank" rel="noopener">abrir no Google Maps</a></small></span></div>`:""}
       ${M.vBusy?`<p class="hint">Buscando as viagens na Cobli…</p>`:M.vErro?`<p class="err">${esc(M.vErro)}</p>`:!V.length?`<p class="fr-none">Nenhuma viagem registrada pelo rastreador neste dia.</p>`:
       `<div class="mon-tot"><div><b class="num">${V.length}</b><small>viage${V.length===1?"m":"ns"}</small></div><div><b class="num">${esc(fKm1(km))}</b><small>km rodados</small></div><div><b class="num">${esc(fDur(seg*1000))}</b><small>dirigindo</small></div><div><b class="num">${esc(fBRL(cus))}</b><small>combustível estimado</small></div></div>
-      <ol class="mon-vg">${V.map((x,i)=>`<li${M.foco===i?' class="on"':""}><button type="button" class="mon-vb" data-vg="${i}"><span class="mon-n">${i+1}</span><span><b>${esc(String(x.ini||"").slice(11,16))} – ${esc(String(x.fim||"").slice(11,16))}</b> · ${esc(fKm1(x.km))} km · ${esc(fDur(x.seg*1000))}${x.motorista?`<small>${esc(x.motorista)}</small>`:""}${x.cerca?`<small>Local: ${esc(x.cerca)}</small>`:""}</span></button>
+      <ol class="mon-vg">${V.map((x,i)=>`<li${M.foco===i?' class="on"':""}><button type="button" class="mon-vb" data-vg="${i}"><span class="mon-n">${i+1}</span><span><b>${esc(String(x.ini||"").slice(11,16))} – ${esc(String(x.fim||"").slice(11,16))}</b> · ${esc(fKm1(x.km))} km · ${esc(fDur(x.seg*1000))}${(()=>{const q=quemUsava(M.sel,Date.parse(x.ini));return q?`<small>Com ${esc(q)} (sistema)</small>`:`<small class="mon-sem">Ninguém registrado no sistema neste horário</small>`})()}${x.cerca?`<small>Local: ${esc(x.cerca)}</small>`:""}</span></button>
         <span class="mon-lk">${x.de&&x.de.lat!=null?`<a class="lnk" href="${gmaps(x.de.lat,x.de.lng)}" target="_blank" rel="noopener">saída</a>`:""}${x.para&&x.para.lat!=null?` · <a class="lnk" href="${gmaps(x.para.lat,x.para.lng)}" target="_blank" rel="noopener">chegada</a>`:""}</span></li>`).join("")}</ol>
       <p class="hint" style="margin:10px 0 0">No mapa, a linha liga a saída e a chegada de cada viagem em ordem. O caminho exato pelas ruas fica no painel da Cobli. O combustível estimado é a conta da Cobli (consumo médio × preço), não o valor pago.</p>`}</div>`;
     const vb=$("#monVolta");if(vb)vb.onclick=()=>{M.sel=null;M.viagens=null;S._monFit=true;monSide();monDesenhar()};
@@ -4998,7 +5007,7 @@ function monDesenhar(){const mp=S._mapa,ly=S._monLayer;if(!mp||!ly||!window.L)re
   const veic=(p,fn)=>{const s=monSt(p);const rumo=Number(p.rumo);
     const html=`<div class="mk ${s.k}"><span class="mk-b">${MON_CARRO}</span>${s.k==="mov"&&isFinite(rumo)?`<i class="mk-dir" style="transform:rotate(${Math.round(rumo)}deg)"></i>`:""}<span class="mk-l">${esc(curto(p.nome||p.placa,18))}</span></div>`;
     const m=L.marker([p.lat,p.lng],{icon:L.divIcon({className:"mon-mk",html,iconSize:[36,36],iconAnchor:[18,18]}),keyboard:true,title:(p.nome||"")+" · "+p.placa,riseOnHover:true,zIndexOffset:{mov:300,lig:200,des:100,off:0}[s.k]}).addTo(ly);
-    m.bindTooltip(`<div class="mk-tt"><b>${esc(p.nome||p.placa)}</b><span>${esc(p.placa)}</span><em class="${s.k}">${esc(s.t)}</em><small>${esc(haTempo(p.em))}${p.motorista?" · "+esc(p.motorista):""}</small></div>`,{direction:"top",offset:[0,-20],opacity:1,className:"mon-tip"});
+    m.bindTooltip(`<div class="mk-tt"><b>${esc(p.nome||p.placa)}</b><span>${esc(p.placa)}</span><em class="${s.k}">${esc(s.t)}</em><small>${esc(haTempo(p.em))}</small>${quemTxt(p)?`<small><b>${esc(quemTxt(p))}</b></small>`:semNinguem(p)?`<small class="mon-sem">Ninguém registrado no sistema</small>`:""}</div>`,{direction:"top",offset:[0,-20],opacity:1,className:"mon-tip"});
     if(fn)m.on("click",fn);return m};
   const ponto=(p,lbl,cls,fn)=>{const m=L.marker([p.lat,p.lng],{icon:L.divIcon({className:"mon-mk",html:`<span class="mk-n ${cls}">${esc(lbl)}</span>`,iconSize:cls==="fim"?[40,26]:[26,26],iconAnchor:cls==="fim"?[20,13]:[13,13]}),keyboard:true,title:lbl,zIndexOffset:400}).addTo(ly);if(fn)m.on("click",fn);return m};
   if(!M.sel){(M.pos||[]).forEach(p=>{veic(p,()=>{M.sel=p.veiculoId;M.dia=dayKey(new Date());monViagens()});pts.push([p.lat,p.lng])})}
@@ -6447,7 +6456,7 @@ function renderSeg(){if(!podeDesenhar())return;const arg=S.routeArg||"nova",meu=
   if(!meu||!souSeg()){app.innerHTML=`<div class="ms-wrap">${bar}<div class="ms-empty"><h2>Só para a equipe da segurança</h2><p>Peça para a coordenação marcar a área Segurança no seu cadastro.</p></div></div>`;return}
   const err=`<p class="err" id="sgErr" role="alert"></p>`;
   if(arg==="nova"){const ab=minhaSeg();if(ab){location.hash="#seg/"+ab.id;return}
-    if(!S.sg||S.sg.k!=="nova"){S.sg={k:"nova",vid:"",eq:[meu],tipo:"Segurança",km:""};if(!S.demo)carregarVStatus().then(()=>{if(S.route==="seg")renderSeg()})}
+    if(!S.sg||S.sg.k!=="nova"){S.sg={k:"nova",vid:"",eq:[meu],tipo:"Segurança",km:"",ck:CK_SAIDA.map(nome=>({nome,ok:null,obs:""})),fotos:[]};if(!S.demo)carregarVStatus().then(()=>{if(S.route==="seg")renderSeg()})}
     const A=S.sg;if(!A.qInit)horaAuto(A,null,false);
     const colegas=ativos(S.equipe).filter(p=>areasDe(p).includes("seguranca")).sort(sortNome);
     const tile=v=>{const sv=situacaoVeic(v.id);const uso=sv&&sv.k==="uso"&&sv.pessoaId!==meu,man=sv&&sv.k==="manutencao";
@@ -6456,9 +6465,18 @@ function renderSeg(){if(!podeDesenhar())return;const arg=S.routeArg||"nova",meu=
       <div class="ms-box"><span class="ms-lbl">Veículo</span><div class="ms-tiles">${veicCampo().map(tile).join("")}</div></div>
       <div class="ms-box"><span class="ms-lbl">Equipe <i>escolha quem vai junto</i></span>${ddWrap("sge",`<div class="chips">${colegas.map(p=>`<button type="button" class="chip esc-chip" data-sge="${esc(p.id)}" aria-pressed="${A.eq.includes(p.id)}">${esc(p.nome)}${p.funcao?`<small>${esc(p.funcao)}</small>`:""}</button>`).join("")}</div>`,"Ninguém escolhido")}</div>
       <div class="ms-box"><span class="ms-lbl">Tipo</span><div class="ms-tiles">${TIPOS_SEG.map(([t,x])=>`<button type="button" class="ms-tile${A.tipo===t?" on":""}" data-sgt="${esc(t)}"><b>${esc(t)}</b><small>${esc(x)}</small></button>`).join("")}</div></div>
+      <div class="ms-box"><span class="ms-lbl">Checklist do veículo</span><button type="button" class="ms-cta sec" id="sgTudo" style="margin:4px 0 10px">${ic("ok","ic")}Tudo OK</button>
+        ${A.ck.map((c,i)=>`<div class="ms-ck"><span>${esc(c.nome)}</span><span class="ms-ckb"><button type="button" class="${c.ok===true?"on ok":""}" data-sgck="${i}" data-v="1">OK</button><button type="button" class="${c.ok===false?"on pb":""}" data-sgck="${i}" data-v="0">Problema</button></span>${c.ok===false?`<input type="text" class="ms-in" id="sgck-${i}" placeholder="O que está com problema?" value="${esc(c.obs||"")}">`:""}</div>`).join("")}</div>
+      ${A.ck.some(c=>c.ok===false)?fotoCtl("sg",A.fotos,true,"Foto do problema"):""}
       <div class="ms-box"><label class="ms-lbl" for="sgKm">Km no painel na saída</label><input class="ms-in big num" id="sgKm" type="number" inputmode="numeric" value="${esc(A.km)}" placeholder="Ex.: 124300"></div>
+      <p class="ms-sub">O veículo fica com você até você registrar o retorno. Ninguém mais consegue pegá-lo enquanto isso.</p>
       ${horaHTML(A,"Quando saiu?")}${err}<button class="ms-cta" id="sgOk" type="button">${ic("van","ic lg")}Registrar saída</button></div>`;
-    const sync=()=>{const k=$("#sgKm");if(k)A.km=k.value};
+    const sync=()=>{const k=$("#sgKm");if(k)A.km=k.value;A.ck.forEach((c,i)=>{const e=$("#sgck-"+i);if(e)c.obs=e.value})};
+    $("#sgTudo").onclick=()=>{sync();A.ck.forEach(c=>{c.ok=true;c.obs=""});renderSeg()};
+    $$("[data-sgck]").forEach(b=>b.onclick=()=>{sync();const c=A.ck[+b.dataset.sgck];c.ok=b.dataset.v==="1";if(c.ok)c.obs="";const y=window.scrollY;renderSeg();window.scrollTo(0,y);const f=$("#sgck-"+b.dataset.sgck);if(f)f.focus()});
+    $$("[data-msrm]").forEach(b=>b.onclick=()=>{sync();A.fotos.splice(+b.dataset.msrm,1);renderSeg()});
+    $$("[data-msup]").forEach(up=>up.onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;sync();up.parentElement.querySelector("span").textContent="Enviando…";$$("[data-msup]").forEach(z=>z.disabled=true);
+      A.busy=true;const rr=await uploadFiles(fs.slice(0,Math.max(0,3-A.fotos.length)),$("#sgErr"));A.busy=false;A.fotos.push(...rr);renderSeg()});
     $$("[data-sgv]").forEach(b=>b.onclick=()=>{sync();A.vid=b.dataset.sgv;const v=byId(S.veiculos,A.vid),u=ultimoKm(A.vid);const k=Math.max(u?u.km:0,Number(v&&v.kmAtual)||0);A.km=k?String(k):"";renderSeg()});
     $$("[data-sge]").forEach(b=>b.onclick=()=>{sync();const id=b.dataset.sge;A.eq=A.eq.includes(id)?A.eq.filter(x=>x!==id):A.eq.concat([id]);renderSeg()});
     $$("[data-sgt]").forEach(b=>b.onclick=()=>{sync();A.tipo=b.dataset.sgt;renderSeg()});
@@ -6466,11 +6484,17 @@ function renderSeg(){if(!podeDesenhar())return;const arg=S.routeArg||"nova",meu=
     $("#sgOk").onclick=async()=>{sync();const er=$("#sgErr");er.textContent="";
       if(!temAreaOS()){er.textContent="Falta rodar o script 36 no Supabase. Sem ele o registro da segurança não fica protegido.";return}
       if(!A.vid){er.textContent="Escolha o veículo.";return}if(!A.eq.length){er.textContent="Marque quem vai.";return}
+      {const ua=meuUsoAberto();if(ua){er.textContent=msgUsoAberto(ua);return}}
+      {const sv=situacaoVeic(A.vid);if(sv&&sv.k==="uso"&&sv.pessoaId!==meu){er.textContent=nomeVeic(A.vid)+" está com "+(sv.pessoa||"outra pessoa")+". Escolha outro veículo.";return}}
+      const sem=A.ck.findIndex(c=>c.ok===null);if(sem>=0){er.textContent="Toque em OK ou Problema em: "+A.ck[sem].nome+". Se estiver tudo certo, toque em Tudo OK.";return}
+      const so=A.ck.findIndex(c=>c.ok===false&&!(c.obs||"").trim());if(so>=0){er.textContent="Escreva qual é o problema em: "+A.ck[so].nome+".";return}
+      if(A.busy){er.textContent="Aguarde a foto terminar de enviar.";return}
+      if(A.ck.some(c=>c.ok===false)&&!A.fotos.length){er.textContent="Tire uma foto do problema para a frota ver.";return}
       const km=kmNum(A.km);if(km==null||isNaN(km)){er.textContent="Informe o km do painel.";return}
       let Q;try{Q=horaISO(A)}catch(e){er.textContent=e.message;return}
       const b=$("#sgOk");b.disabled=true;b.textContent="Salvando…";
       try{const eq=[meu].concat(A.eq.filter(x=>x!==meu));
-        const r=await salvarRota(null,{area:"seguranca",tipoUso:A.tipo,veiculoId:A.vid,equipeIds:eq,status:"em_rota",kmSaida:km,kmInicio:km,saidaEm:Q.iso,inicioEm:Q.iso,checklist:{},osIds:[],obs:Q.manual?"Saída"+Q.nota:null});
+        const r=await salvarRota(null,{area:"seguranca",tipoUso:A.tipo,veiculoId:A.vid,equipeIds:eq,status:"em_rota",kmSaida:km,kmInicio:km,saidaEm:Q.iso,inicioEm:Q.iso,checklist:{itens:A.ck.map(c=>({nome:c.nome,ok:c.ok,obs:(c.obs||"").trim()})),problemas:A.ck.filter(c=>!c.ok).length,fotos:A.ck.some(c=>!c.ok)?A.fotos:[],em:Q.iso},osIds:[],obs:Q.manual?"Saída"+Q.nota:null});
         S.sg=null;toast("Saída registrada. Bom serviço!");location.hash="#seg/"+r.id}
       catch(e){console.error(e);b.disabled=false;b.innerHTML=ic("van","ic lg")+"Registrar saída";er.textContent=erroRota(e)}};
     return}
@@ -6480,15 +6504,17 @@ function renderSeg(){if(!podeDesenhar())return;const arg=S.routeArg||"nova",meu=
   if(!S.sg||S.sg.k!==r.id)S.sg={k:r.id,km:""};const A=S.sg;if(!A.qInit)horaAuto(A,r.saidaEm,false);
   app.innerHTML=`<div class="ms-wrap">${bar}<h1 class="ms-h">Registrar retorno</h1>${resumo}
     <div class="ms-box"><label class="ms-lbl" for="sgKm">Km no painel no retorno</label><input class="ms-in big num" id="sgKm" type="number" inputmode="numeric" value="${esc(A.km)}" placeholder="Saída: ${esc(String(r.kmSaida))}"></div>
-    ${horaHTML(A,"Quando voltou?",r.saidaEm)}${err}<button class="ms-cta" id="sgOk" type="button">${ic("ok","ic lg")}Registrar retorno</button></div>`;
+    ${devCkHTML(A)}${horaHTML(A,"Quando voltou?",r.saidaEm)}${err}<button class="ms-cta" id="sgOk" type="button">${ic("ok","ic lg")}Registrar retorno</button></div>`;
   bindHora(A,()=>{const k=$("#sgKm");if(k)A.km=k.value;const y=window.scrollY;renderSeg();window.scrollTo(0,y)});
+  bindDevCk(A,()=>{const k=$("#sgKm");if(k)A.km=k.value;const y=window.scrollY;renderSeg();window.scrollTo(0,y)});
   $("#sgOk").onclick=async()=>{const er=$("#sgErr");er.textContent="";A.km=$("#sgKm").value;const km=kmNum(A.km);
     if(km==null||isNaN(km)){er.textContent="Informe o km do painel.";return}
     if(km<Number(r.kmSaida)){er.textContent="O km do retorno ("+fKm(km)+") não pode ser menor que o da saída ("+fKm(r.kmSaida)+").";return}
     if(km-Number(r.kmSaida)>600&&!A.kmOk){A.kmOk=true;er.textContent="Deu "+fKm(km-Number(r.kmSaida))+". Confira o painel. Se estiver certo, toque de novo.";return}
+    {const m=devCkErro(A);if(m){er.textContent=m;return}}
     let Q;try{Q=horaISO(A,r.saidaEm)}catch(e){er.textContent=e.message;return}
     const b=$("#sgOk");b.disabled=true;b.textContent="Salvando…";
-    try{await salvarRota(r.id,Object.assign({status:"devolvida",kmFim:km,kmDevolucao:km,fimEm:Q.iso,devolvidoEm:Q.iso},Q.manual?{obs:((r.obs||"")+"\nRetorno"+Q.nota).trim()}:{}));S.sg=null;toast("Retorno registrado.");renderSeg()}
+    try{await salvarRota(r.id,Object.assign({status:"devolvida",kmFim:km,kmDevolucao:km,fimEm:Q.iso,devolvidoEm:Q.iso},devCkDados(A),Q.manual?{obs:((r.obs||"")+"\nRetorno"+Q.nota).trim()}:{}));S.sg=null;toast(A.dv==="pb"?"Retorno registrado. O problema foi enviado para a frota.":"Retorno registrado.");renderSeg()}
     catch(e){console.error(e);b.disabled=false;b.innerHTML=ic("ok","ic lg")+"Registrar retorno";er.textContent=erroRota(e)}}}
 // coordenação geral: registros da segurança
 // coordenação geral registra saída e retorno da segurança pelo computador
@@ -6645,7 +6671,21 @@ function rotaCardHTML(){const r=minhaRota();const id=meuEquipeId();
   if(r.status==="em_rota"&&temVolta())return `<a class="ms-rota on" href="#rota/${esc(r.id)}">${ic("van","ic lg")}<span><b>${esc(nomeVeic(r.veiculoId))} com você</b><small>Desde ${esc(fHora(r.saidaEm))} · ${esc(fKm(r.kmSaida))}${L.length?" · "+L.filter(o=>o.status==="concluida").length+" de "+L.length+" OS feitas":""}</small></span><span class="ms-go">${and?"Ver ›":"Devolver ›"}</span></a>`;
   const prox=r.status==="saida"?"Começar a rota":r.status==="em_rota"?(L.length&&L.every(o=>o.status==="concluida")?"Terminar a rota":"Ver a rota"):"Devolver o veículo";
   return `<a class="ms-rota on" href="#rota/${esc(r.id)}">${ic("van","ic lg")}<span><b>${esc(codR(r))} · ${esc(nomeVeic(r.veiculoId))}</b><small>${esc(ROTA_ST[r.status])} desde ${esc(fHora(r.saidaEm))}</small></span><span class="ms-go">${esc(prox)} ›</span></a>`}
+// v103 · na devolução a pessoa diz como o veículo voltou (problema vira OS da frota no banco, script 42)
+function devCkHTML(A){return `<div class="ms-box"><span class="ms-lbl">Como o veículo está voltando?</span><span class="ms-ckb dv"><button type="button" class="${A.dv==="ok"?"on ok":""}" data-dv="ok">Tudo certo</button><button type="button" class="${A.dv==="pb"?"on pb":""}" data-dv="pb">Tem problema</button></span>${A.dv==="pb"?`<input type="text" class="ms-in" id="dvObs" style="margin-top:8px" placeholder="O que aconteceu? Ex.: pneu furado, risco na porta" value="${esc(A.dvObs||"")}">`:""}<span class="hint">Problema relatado vira OS da frota na hora.</span></div>`}
+function bindDevCk(A,re){$$("[data-dv]").forEach(b=>b.onclick=()=>{const o=$("#dvObs");if(o)A.dvObs=o.value;A.dv=b.dataset.dv;re();const f=$("#dvObs");if(f)f.focus()});const o=$("#dvObs");if(o)o.oninput=()=>{A.dvObs=o.value}}
+function devCkErro(A){const o=$("#dvObs");if(o)A.dvObs=o.value;if(!A.dv)return "Diga como o veículo está voltando: Tudo certo ou Tem problema.";if(A.dv==="pb"&&!(A.dvObs||"").trim())return "Escreva qual é o problema do veículo.";return ""}
+// um veículo por pessoa: o uso aberto em que a pessoa é a responsável (primeira da equipe), de qualquer área
+function meuUsoAberto(){const id=meuEquipeId();if(!id)return null;return (S.rotas||[]).find(r=>rotaAberta(r)&&(r.equipeIds||[])[0]===id)||null}
+const msgUsoAberto=r=>"Você já está com "+nomeVeic(r.veiculoId)+" ("+codR(r)+"). Devolva esse veículo antes de pegar outro.";
+const devCkDados=A=>({checklistDevolucao:{ok:A.dv==="ok",problema:A.dv==="pb"?(A.dvObs||"").trim():"",em:nowISO()}});
 async function salvarRota(id,dados){
+  try{return await salvarRota0(id,dados)}
+  catch(e){// script 42 ainda não rodado: grava a devolução e guarda o relato nas observações
+    if(dados&&dados.checklistDevolucao&&/checklist_devolucao/i.test((e&&e.message)||"")){const d=Object.assign({},dados);const pb=d.checklistDevolucao.problema;delete d.checklistDevolucao;
+      if(pb){const r0=id?byId(S.rotas||[],id):null;d.obs=(((d.obs!=null?d.obs:(r0&&r0.obs))||"")+"\nDevolução com problema: "+pb).trim()}return await salvarRota0(id,d)}
+    throw e}}
+async function salvarRota0(id,dados){
   if(S.demo){let r=id?byId(S.rotas,id):null;if(!r){r=Object.assign({id:novoId(),numero:(S.rotas||[]).reduce((m,x)=>Math.max(m,x.numero||0),0)+1,status:"saida",saidaEm:nowISO(),checklist:{},osIds:[]},dados);S.rotas.unshift(r)}else Object.assign(r,dados);
     if(dados.status==="em_rota"&&!r.inicioEm)r.inicioEm=nowISO();if(dados.status==="retorno"&&!r.fimEm)r.fimEm=nowISO();if(dados.status==="devolvida"&&!r.devolvidoEm)r.devolvidoEm=nowISO();
     const v=byId(S.veiculos,r.veiculoId),k=Math.max(r.kmDevolucao||0,r.kmFim||0,r.kmInicio||0,r.kmSaida||0);if(v&&k&&(v.kmAtual==null||k>v.kmAtual))v.kmAtual=k;return r}
@@ -6656,7 +6696,7 @@ async function incluirNaRota(r,o,Q){const now=nowISO();const ini=Q&&Q.manual?Q.i
   if(o.status==="agendada"&&!cienteEm(o))await marcarCiente({k:"log",o});
   const troca=r.veiculoId&&o.veiculoId&&o.veiculoId!==r.veiculoId;
   await saveOS(o.id,Object.assign({status:"em_rota",iniciadoEm:o.iniciadoEm||ini,rotaId:r.id,atualizadoEm:now,historico:hist(o,"em_rota","Saiu na rota "+codR(r)+(r.veiculoId?" com "+nomeVeic(r.veiculoId):"")+(troca?" (estava marcada para "+nomeVeic(o.veiculoId)+")":"")+" (app de campo)"+((Q&&Q.nota)||""))},r.veiculoId&&o.veiculoId!==r.veiculoId?{veiculoId:r.veiculoId}:{}))}
-function erroRota(e){const m=(e&&e.message)||"";return falta37(e)?falta37(e):/rotas_veiculo_aberta/.test(m)?"Este veículo ainda tem um uso aberto (de outro dia ou de outra pessoa) que não foi devolvido. Peça para a coordenação registrar a devolução: Rotas › Arrumar.":/rotas_check/.test(m)?"O km não pode ser menor que o anterior.":/schema cache|Could not find|does not exist/.test(m)?"Falta rodar o script 26 no Supabase.":/Failed to fetch|NetworkError|network/i.test(m)?"Sem internet. Confira a conexão e toque de novo.":"Não foi possível salvar. "+m}
+function erroRota(e){const m=(e&&e.message)||"";return /já está com o veículo/.test(m)?m:falta37(e)?falta37(e):/rotas_veiculo_aberta/.test(m)?"Este veículo ainda tem um uso aberto (de outro dia ou de outra pessoa) que não foi devolvido. Peça para a coordenação registrar a devolução: Rotas › Arrumar.":/rotas_check/.test(m)?"O km não pode ser menor que o anterior.":/schema cache|Could not find|does not exist/.test(m)?"Falta rodar o script 26 no Supabase.":/Failed to fetch|NetworkError|network/i.test(m)?"Sem internet. Confira a conexão e toque de novo.":"Não foi possível salvar. "+m}
 function renderRota(){
   if(!podeDesenhar())return;
   const arg=S.routeArg||"";const meu=meuEquipeId();
@@ -6700,6 +6740,7 @@ function renderRota(){
     $$("[data-rck]").forEach(b=>b.onclick=()=>{sync();const c=A.ck[+b.dataset.rck];c.ok=b.dataset.v==="1";if(c.ok)c.obs="";renderRota();const f=$("#rck-"+b.dataset.rck);if(f)f.focus()});
     $("#rtOk").onclick=async()=>{sync();const err=$("#rtErr");err.textContent="";
       if(!A.vid){err.textContent="Escolha o veículo.";return}
+      {const ua=meuUsoAberto();if(ua){err.textContent=msgUsoAberto(ua);return}}
       const sv=situacaoVeic(A.vid);
       if(sv&&sv.k==="uso"&&sv.pessoaId!==meu){err.textContent=nomeVeic(A.vid)+" está em uso por "+(sv.pessoa||"outra pessoa")+". Escolha outro veículo.";return}
       if(sv&&sv.k==="reservado"&&sv.pessoaId!==meu&&!A.resOk){A.resOk=true;err.textContent=nomeVeic(A.vid)+" está reservado para "+(sv.pessoa||"outra pessoa")+(sv.ref?" ("+sv.ref+")":"")+". Se vai usar mesmo assim, toque de novo. A coordenação vai ver que você retirou um veículo reservado.";return}
@@ -6747,20 +6788,21 @@ function renderRota(){
       ${(()=>{const hj=livres.filter(o=>!o.agendadoPara||dayKey(o.agendadoPara)<=dayKey(new Date()));return hj.length&&!velha?`<details class="ms-more"><summary>Suas próximas OS de hoje (${hj.length})</summary>${hj.map(linhaOS).join("")}</details>`:""})()}
       ${velha?"":ncBtnHTML("Pediram outro serviço no caminho? Registre e comece com o km de agora.")}
       <div class="ms-box"><span class="ms-lbl">Devolver o veículo</span>${andam.length?`<p style="margin:0">Conclua ${esc(andam.map(codigo).join(", "))} antes de devolver.</p>`:`<label class="ms-lbl" for="rtKm" style="margin-top:4px">Km no painel na devolução</label><input class="ms-in big num" id="rtKm" type="number" inputmode="numeric" value="${esc(A.km)}" placeholder="${u?"Último: "+u.km:""}"><span class="hint">${u?"Último km registrado: "+esc(fKm(u.km))+" ("+esc(u.de)+").":""} O que o veículo rodar fora das OS aparece para a coordenação.</span>`}</div>
-      ${andam.length?"":(horaAuto(A,ultF),"")+horaHTML(A,"Quando devolveu?",ultF)+err+`<button class="ms-cta" id="rtOk" type="button">${ic("ok","ic lg")}Devolvi o veículo</button>`}`}
+      ${andam.length?"":devCkHTML(A)+(horaAuto(A,ultF),"")+horaHTML(A,"Quando devolveu?",ultF)+err+`<button class="ms-cta" id="rtOk" type="button">${ic("ok","ic lg")}Devolvi o veículo</button>`}`}
   else if(r.status==="em_rota"){const pend=L.filter(o=>o.status!=="concluida");
     h+=`<h1 class="ms-h">${pend.length?"Rota em andamento":"Tudo feito! Termine a rota"}</h1><div class="ms-box"><span class="ms-lbl">OS desta rota · ${L.length-pend.length} de ${L.length} feitas</span>${L.map(linhaOS).join("")||`<p class="hint">Nenhuma OS na rota.</p>`}</div>
       ${pend.length?`${err}<p class="ms-sub" style="text-align:center">Toque em cada OS para registrar. Quando todas estiverem feitas, aparece o botão para terminar a rota.</p>`:`<div class="ms-box"><label class="ms-lbl" for="rtKm">Km no painel no fim da rota</label><input class="ms-in big num" id="rtKm" type="number" inputmode="numeric" value="${esc(A.km)}"><span class="hint">No início: ${esc(fKm(r.kmInicio))}</span></div>${(horaAuto(A,r.inicioEm),"")}${horaHTML(A,"Quando a rota terminou?",r.inicioEm)}${err}<button class="ms-cta" id="rtOk" type="button">${ic("ok","ic lg")}Terminei a rota</button>`}`}
   else if(r.status==="retorno"){
     h+=`<h1 class="ms-h">Devolver o veículo</h1><div class="ms-box"><span class="ms-lbl">Rota terminada às ${esc(fHora(r.fimEm))}</span>${L.map(linhaOS).join("")}</div>
       <div class="ms-box"><label class="ms-lbl" for="rtKm">Km no painel na devolução</label><input class="ms-in big num" id="rtKm" type="number" inputmode="numeric" value="${esc(A.km)}"><span class="hint">No fim da rota: ${esc(fKm(r.kmFim))} · a hora da devolução é registrada sozinha</span></div>
-      ${(horaAuto(A,r.fimEm),"")}${horaHTML(A,"Quando devolveu o veículo?",r.fimEm)}${err}<button class="ms-cta" id="rtOk" type="button">${ic("ok","ic lg")}Devolvi o veículo</button>`}
+      ${devCkHTML(A)}${(horaAuto(A,r.fimEm),"")}${horaHTML(A,"Quando devolveu o veículo?",r.fimEm)}${err}<button class="ms-cta" id="rtOk" type="button">${ic("ok","ic lg")}Devolvi o veículo</button>`}
   else{const km=rotaKm(r),uk=usoKm(r);h+=`<div class="ms-fim" style="padding-top:12px">${ic("ok","ic xl")}<h1>Veículo devolvido</h1><p>${esc(fKm(km||0))} rodados · ${plural(L.length,"OS","OS")} · devolvido às ${esc(fHora(r.devolvidoEm))}</p>${uk?`<p>${esc(fKm(uk.emOS))} nas OS${uk.fora?" · "+esc(fKm(uk.fora))+" fora das OS":""}</p>`:""}<a class="ms-cta" href="#missoes">Voltar para minhas missões</a></div>`}
   app.innerHTML=`<div class="ms-wrap">${h}</div>`;
   $$("[data-ro]").forEach(b=>b.onclick=()=>{location.hash="#missao/log_"+b.dataset.ro});
   $$("[data-rsel]").forEach(c=>c.onchange=()=>{const id=c.dataset.rsel;A.sel=c.checked?A.sel.concat([id]):A.sel.filter(x=>x!==id)});
   const kmI=$("#rtKm");if(kmI)kmI.oninput=()=>{A.km=kmI.value};
   bindHora(A,()=>{const y=window.scrollY;renderRota();window.scrollTo(0,y)});
+  bindDevCk(A,()=>{const y=window.scrollY;renderRota();window.scrollTo(0,y)});
   $$("[data-radd]").forEach(b=>b.onclick=async()=>{const o=byId(S.osAll,b.dataset.radd);if(!o)return;b.disabled=true;
     try{await incluirNaRota(r,o);await salvarRota(r.id,{osIds:[...new Set((r.osIds||[]).concat([o.id]))]});toast(codigo(o)+" incluída na rota");S.rt=null;renderRota()}catch(e){console.error(e);b.disabled=false;const er=$("#rtErr");if(er)er.textContent=erroRota(e);else toast(erroRota(e))}});
   const ok=$("#rtOk");if(!ok)return;
@@ -6770,6 +6812,7 @@ function renderRota(){
     if(ant!=null&&km<ant){er.textContent="O km ("+fKm(km)+") não pode ser menor que o último registrado ("+fKm(ant)+"). Se algum km foi digitado errado, peça para a coordenação corrigir (página do veículo › Corrigir km de um dia) e depois registre aqui.";return}
     if(ant!=null&&km-ant>800&&!A.kmOk){A.kmOk=true;er.textContent="Deu "+fKm(km-ant)+" nesta etapa. Confira o painel. Se estiver certo, toque de novo.";return}
     const ultF=[r.inicioEm||r.saidaEm].concat(L.map(o=>o.concluidoEm||o.entregueEm||o.iniciadoEm)).filter(Boolean).sort().pop();
+    const devolve=(r.status==="em_rota"&&nv)||r.status==="retorno";if(devolve){const m=devCkErro(A);if(m){er.textContent=m;return}}
     let Q;try{Q=horaISO(A,r.status==="saida"?r.saidaEm:r.status==="em_rota"?(nv?ultF:r.inicioEm):r.fimEm)}catch(e){er.textContent=e.message;return}
     const ob=Q.manual?{obs:((r.obs||"")+"\n"+({saida:"Início",em_rota:nv?"Devolução":"Fim",retorno:"Devolução"}[r.status])+Q.nota).trim()}:{};
     const t=ok.innerHTML;ok.disabled=true;ok.textContent="Salvando…";
@@ -6783,9 +6826,9 @@ function renderRota(){
         if(L.some(o=>o.status==="em_rota"&&!voltando(o)&&!voltando2(o)))throw new Error("__andam");
         for(const o of L.filter(voltando))await saveOS(o.id,{status:"concluida",concluidoEm:Q.iso,retornoEm:Q.iso,atualizadoEm:nowISO(),historico:hist(o,"concluida","Veículo devolvido ("+codR(r)+", app de campo)"+Q.nota)});
         for(const o of L.filter(voltando2))await saveOS(o.id,{status:"concluida",concluidoEm:Q.iso,retornoEm:Q.iso,kmFinal:km,atualizadoEm:nowISO(),historico:hist(o,"concluida","Chegou e devolveu o veículo ("+codR(r)+")"+(km!=null?" · "+fKm(km):"")+", app de campo"+Q.nota)});
-        await salvarRota(r.id,Object.assign({status:"devolvida",kmFim:km,kmDevolucao:km,fimEm:Q.iso,devolvidoEm:Q.iso},r.kmInicio==null?{kmInicio:r.kmSaida}:{},ob));toast("Veículo devolvido. Obrigado!")}
+        await salvarRota(r.id,Object.assign({status:"devolvida",kmFim:km,kmDevolucao:km,fimEm:Q.iso,devolvidoEm:Q.iso},r.kmInicio==null?{kmInicio:r.kmSaida}:{},devCkDados(A),ob));toast(A.dv==="pb"?"Veículo devolvido. O problema foi enviado para a frota.":"Veículo devolvido. Obrigado!")}
       else if(r.status==="em_rota"){await salvarRota(r.id,Object.assign({status:"retorno",kmFim:km,fimEm:Q.iso},ob));toast("Rota terminada. Ao chegar, registre a devolução.")}
-      else{await salvarRota(r.id,Object.assign({status:"devolvida",kmDevolucao:km,devolvidoEm:Q.iso},ob));toast("Veículo devolvido. Obrigado!")}
+      else{await salvarRota(r.id,Object.assign({status:"devolvida",kmDevolucao:km,devolvidoEm:Q.iso},devCkDados(A),ob));toast(A.dv==="pb"?"Veículo devolvido. O problema foi enviado para a frota.":"Veículo devolvido. Obrigado!")}
       S.rt=null;renderRota();window.scrollTo(0,0)}
     catch(e){console.error(e);ok.disabled=false;ok.innerHTML=t;er.textContent=e.message==="__sel"?"Marque ao menos uma OS para esta rota.":e.message==="__andam"?"Conclua as OS em andamento antes de devolver.":erroRota(e)}};
 }

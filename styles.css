@@ -1578,3 +1578,10 @@ tr.sg-ab td{background:rgba(31,53,80,.06)}
 #monMap:not(.sat) .leaflet-tile-pane{filter:saturate(.45) brightness(1.05) contrast(.92) sepia(.08)}
 #monMap.esc:not(.sat) .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) saturate(.35) brightness(.95) contrast(.9)}
 :root{--versao-css:"102"}
+/* v103 · veículo com quem */
+.mon-com{color:var(--ink)!important;font-weight:600}
+.mon-sem{color:var(--s-late,#A3302A)!important;font-weight:600}
+.mon-alerta{display:flex;gap:6px;align-items:flex-start;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--late-surface,#FBEDEB);color:var(--s-late,#A3302A);font-size:13px;font-weight:600}
+.mon-alerta .ic{flex:0 0 auto;margin-top:2px}
+.mk-tt small b{color:#140C0B}
+:root{--versao-css:"103"}

@@ -861,3 +861,10 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 ## Atualização 102 · Fundo do mapa sem chave
 - O fundo da CARTO passou a exigir chave ("API KEY REQUIRED"). O mapa voltou a usar o OpenStreetMap, com as cores suavizadas para ficar mais limpo (e escurecido no tema escuro).
 - Se o satélite não carregar, o mapa volta sozinho para o fundo normal.
+
+## Atualização 103 · Veículo fica com quem pegou
+- **Segurança**: a saída agora tem o mesmo checklist da logística (pneus, combustível, limpeza, luzes, avarias, documentos). Problema exige foto e vira OS da frota.
+- **Devolução** (logística e segurança): a pessoa marca "Tudo certo" ou "Tem problema" e escreve o que aconteceu. Problema vira OS da frota na hora.
+- **Um veículo por pessoa**: quem está com um veículo não consegue pegar outro sem devolver (no app e no banco). Continua valendo: ninguém pega um veículo que está com outra pessoa.
+- **Monitoramento**: mostra com quem cada veículo está pelo sistema ("Com Fulano desde 07:10"), avisa quando um veículo está ligado sem ninguém registrado, e em cada viagem mostra quem estava com o veículo naquele horário.
+- Banco: rode `supabase/42_veiculo_com_pessoa.sql`.
