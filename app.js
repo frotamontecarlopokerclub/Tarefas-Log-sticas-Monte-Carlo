@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=105;console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=106;console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -4466,10 +4466,16 @@ function kmDiaHTML(v){const K=S.kmDia;const R=regsKmDia(v.id,K.dia);K.vals=K.val
     <div class="filters"><div class="field"><label for="kdDia">Dia</label><input type="date" id="kdDia" value="${esc(K.dia)}" max="${esc(dayKey(new Date()))}"></div></div>
     ${SU.length?`<div class="vd-box" style="margin:0 0 12px"><b>A conferir neste dia</b>${SU.map(x=>`<p>${esc(x.ref)}: ${esc(x.txt)}</p>`).join("")}</div>`:""}
     ${R.length?`<div class="tbl-wrap"><table class="t kd-t"><thead><tr><th>Hora</th><th>Registro</th><th class="r">Km registrado</th><th class="r">Km certo</th></tr></thead><tbody>
-      ${R.map((x,i)=>`<tr class="${susp(x)?"kd-susp":""}"><td class="num">${esc(fHora(x.t))}</td><td><b>${esc(x.ref)}</b>${susp(x)?` <span class="km-ac">a conferir${esp(x)!=null?" · esperado perto de "+esc(fKm(esp(x))):""}</span>`:""}<br><small style="color:var(--mute)">${esc(x.label)}</small></td><td class="r num">${esc(fKm(x.km))}</td>
+      ${R.map((x,i)=>`<tr class="${susp(x)?"kd-susp":""}"><td class="num">${esc(fHora(x.t))}</td><td><b>${esc(x.ref)}</b>${susp(x)?` <span class="km-ac">a conferir${esp(x)!=null?" · esperado perto de "+esc(fKm(esp(x))):""}</span>`:""}<br><small style="color:var(--mute)">${esc(x.label)}</small>${x.rec==="conf"?`<br><span class="kd-acs"><button type="button" class="lnk" data-kdc="mover" data-id="${esc(x.obj.id)}">É de outro veículo</button> · <button type="button" class="lnk" data-kdc="apagar" data-id="${esc(x.obj.id)}">Apagar esta conferência</button></span>`:""}</td><td class="r num">${esc(fKm(x.km))}</td>
         <td class="r"><input class="kd-in num" type="number" inputmode="numeric" min="0" data-kd="${esc(x.id)}" value="${esc(K.vals[x.id]!=null?K.vals[x.id]:x.km)}" aria-label="Km certo de ${esc(x.ref+" "+x.label)}"></td></tr>`).join("")}</tbody></table></div>
       <div class="field" style="margin-top:12px"><label class="req" for="kdMot">Motivo da correção</label><input id="kdMot" maxlength="300" value="${esc(K.mot||"")}" placeholder="Ex.: o motorista digitou 152.300 em vez de 52.300"></div>`
       :`<p class="fr-none">Nenhum km registrado para este veículo em ${esc(fData(K.dia+"T12:00:00"))}.</p>`}
+    ${K.acao?(()=>{const c=byId(S.veiculo_conferencias||[],K.acao.id)||{};return `<div class="kd-acao"><h3>${K.acao.tipo==="mover"?"Mover a conferência para o veículo certo":"Apagar a conferência"}</h3>
+      <p>Conferência de ${esc(fDH(c.feitoEm))}${c.feitoPorNome?" por "+esc(c.feitoPorNome):""} · ${esc(fKm(c.km))}. ${K.acao.tipo==="mover"?"Ela sai deste veículo e vai, com o mesmo km, horário e checklist, para o veículo escolhido.":"Ela some deste veículo e fica em \"Apagados recentemente\" por 90 dias (dá para restaurar)."} O km atual dos veículos é recalculado.</p>
+      ${K.acao.tipo==="mover"?`<div class="field"><label for="kdVe">Veículo certo</label><select id="kdVe"><option value="">Escolha…</option>${veicAtivos().filter(x=>x.id!==v.id).map(x=>`<option value="${esc(x.id)}"${K.acao.vid===x.id?" selected":""}>${esc(nomeV(x))}</option>`).join("")}</select></div>`:""}
+      <div class="field"><label class="req" for="kdAm">Motivo</label><input id="kdAm" maxlength="300" value="${esc(K.acao.mot||"")}" placeholder="${K.acao.tipo==="mover"?"Ex.: usaram a Fiorino refrigerada e lançaram nesta":"Ex.: lançada por engano"}"></div>
+      <p class="err" id="kdAErr" role="alert"></p>
+      <div class="actions"><button class="btn pri" type="button" id="kdAOk">${K.acao.tipo==="mover"?"Mover conferência":"Apagar conferência"}</button><button class="btn ghost" type="button" id="kdAX">Cancelar</button></div></div>`})():""}
     <p class="err" id="kdErr" role="alert"></p>
     <div class="actions">${R.length?`<button class="btn pri" type="button" id="kdOk">Salvar correção</button>`:""}<button class="btn ghost" type="button" id="kdX">Fechar</button></div></div></section>`}
 function bindKmDia(v){const K=S.kmDia;if(!K)return;
@@ -4477,6 +4483,19 @@ function bindKmDia(v){const K=S.kmDia;if(!K)return;
   $$("[data-kd]").forEach(i=>i.oninput=()=>{K.vals[i.dataset.kd]=i.value;K.conf=false});
   const m=$("#kdMot");if(m)m.oninput=()=>{K.mot=m.value};
   const x=$("#kdX");if(x)x.onclick=()=>{S.kmDia=null;renderVeiculo()};
+  $$("[data-kdc]").forEach(b=>b.onclick=()=>{K.acao={tipo:b.dataset.kdc,id:b.dataset.id,mot:"",vid:""};renderVeiculo();const p=$("#kdAm");if(p)p.scrollIntoView({block:"center"})});
+  const ax=$("#kdAX");if(ax)ax.onclick=()=>{K.acao=null;renderVeiculo()};
+  const am=$("#kdAm");if(am)am.oninput=()=>{K.acao.mot=am.value};const ve=$("#kdVe");if(ve)ve.onchange=()=>{K.acao.vid=ve.value};
+  const ao=$("#kdAOk");if(ao)ao.onclick=async()=>{const A=K.acao,er=$("#kdAErr");er.textContent="";
+    if(A.tipo==="mover"&&!A.vid){er.textContent="Escolha o veículo certo.";return}
+    if(String(A.mot||"").trim().length<5){er.textContent="Escreva o motivo.";return}
+    ao.disabled=true;ao.textContent="Salvando…";
+    try{if(S.demo){const c=byId(S.veiculo_conferencias,A.id);if(A.tipo==="mover")c.veiculoId=A.vid;else S.veiculo_conferencias=S.veiculo_conferencias.filter(z=>z.id!==A.id)}
+      else{const {error}=await sb.rpc("corrigir_conferencia",{p_id:A.id,p_acao:A.tipo,p_km:null,p_veiculo:A.tipo==="mover"?A.vid:null,p_motivo:String(A.mot).trim()});if(error)throw error;
+        await Promise.all(["veiculo_conferencias","veiculos","lixeira"].map(t=>carregar(t).catch(()=>{})))}
+      S._fchV=(S._fchV||0)+1;K.acao=null;K.vals={};
+      toast(A.tipo==="mover"?"Conferência movida para "+nomeVeic(A.vid)+".":"Conferência apagada. Ela fica em Apagados recentemente por 90 dias.");renderVeiculo()}
+    catch(e){ao.disabled=false;ao.textContent=A.tipo==="mover"?"Mover conferência":"Apagar conferência";const m=(e&&e.message)||"";er.textContent=/corrigir_conferencia|schema cache|Could not find/i.test(m)?"Falta rodar o script 43_corrigir_conferencia.sql no Supabase.":m}};
   const ok=$("#kdOk");if(ok)ok.onclick=async()=>{const er=$("#kdErr");er.textContent="";const R=regsKmDia(v.id,K.dia);
     const mud=[];for(const x of R){const t=String(K.vals[x.id]!=null?K.vals[x.id]:x.km).trim();if(t===""){er.textContent="Preencha o km de "+x.ref+" ("+x.label.toLowerCase()+").";return}
       const k=Math.round(Number(t));if(!isFinite(k)||k<0||k>3000000){er.textContent="Km inválido em "+x.ref+".";return}if(k!==x.km)mud.push({x,k})}
@@ -4497,9 +4516,10 @@ function bindKmDia(v){const K=S.kmDia;if(!K)return;
     try{for(const g of P.values()){const nota="Km corrigido por "+quem+": "+g.desc.join("; ")+". Motivo: "+mot;
         if(g.rec==="rota")await salvarRota(g.obj.id,Object.assign({},g.patch,{obs:((g.obj.obs||"")+"\n"+nota).trim()}));
         else if(g.rec==="os")await saveOS(g.obj.id,Object.assign({},g.patch,{atualizadoEm:nowISO(),historico:hist(g.obj,g.obj.status,nota)}));
+        else if(g.rec==="conf"&&!S.demo){const {error}=await sb.rpc("corrigir_conferencia",{p_id:g.obj.id,p_acao:"km",p_km:g.patch.km,p_veiculo:null,p_motivo:mot});if(error)throw error;Object.assign(g.obj,{km:g.patch.km})}
         else await atualizarLinha(g.rec==="conf"?"veiculo_conferencias":"veiculo_servicos",g.obj,g.patch)}
       await recalcularKmVeiculo(v);S.kmDia=null;toast(plural(mud.length,"km corrigido","km corrigidos")+". Nada foi excluído.");renderVeiculo()}
-    catch(e){ok.disabled=false;ok.textContent="Salvar correção";const msg=(e&&e.message)||"";er.textContent=/row-level|permission|policy/i.test(msg)?"Você não tem permissão para corrigir um destes registros (conferências e serviços são da coordenação da frota).":/check/i.test(msg)?"O banco recusou: um km ficaria menor que o anterior no mesmo registro. Confira os valores.":"Não foi possível salvar: "+msg}}}
+    catch(e){ok.disabled=false;ok.textContent="Salvar correção";const msg=(e&&e.message)||"";er.textContent=/corrigir_conferencia|Could not find the function/i.test(msg)?"Falta rodar o script 43_corrigir_conferencia.sql no Supabase.":/Cannot coerce/i.test(msg)?"O banco não deixou alterar este registro. Rode o script 43_corrigir_conferencia.sql no Supabase.":/row-level|permission|policy/i.test(msg)?"Você não tem permissão para corrigir um destes registros (conferências e serviços são da coordenação da frota).":/check/i.test(msg)?"O banco recusou: um km ficaria menor que o anterior no mesmo registro. Confira os valores.":"Não foi possível salvar: "+msg}}}
 const podeCorrigirKm=()=>isLog()||isFrota()||isAdmin();
 function abrirKmDia(vid,iso){if(!vid)return;S.kmDia={id:vid,dia:dayKey(iso||new Date()),vals:{}};closeOS();if(location.hash==="#veiculo/"+vid)render();else location.hash="#veiculo/"+vid}
 

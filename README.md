@@ -875,3 +875,8 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 ## Atualização 105 · Painel TV em tela inteira
 - Aberto pelo menu ("Painel TV"), o painel agora ocupa a tela inteira: some o menu do site, o rodapé e o botão Diagnóstico. "Sair da TV" volta para os chamados.
 - Botão **Tela cheia** no cabeçalho do painel (esconde também a barra do navegador). Na TV, toque uma vez depois de abrir.
+
+## Atualização 106 · Conferência lançada no veículo errado
+- Em "Corrigir o km de um dia", cada conferência ganhou dois botões: **É de outro veículo** (move a conferência, com km, horário e checklist, para o veículo certo) e **Apagar esta conferência** (vai para "Apagados recentemente" por 90 dias). Os dois pedem motivo e recalculam o km atual dos veículos.
+- Corrigir o km de uma conferência dava "Cannot coerce the result to a single JSON object" porque o banco não deixava alterar conferências. Agora passa pela função `corrigir_conferencia`, que registra quem corrigiu, o valor antigo e o motivo.
+- Banco: rode `supabase/43_corrigir_conferencia.sql` (precisa dos scripts 33 e 40).

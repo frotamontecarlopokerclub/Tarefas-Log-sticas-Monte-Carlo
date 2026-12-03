@@ -1593,3 +1593,9 @@ body.tvmode{overflow:hidden}
 .tv-fs{background:none;cursor:pointer;font-family:inherit}
 .tv-x+.tv-x{margin-left:-.6em}
 :root{--versao-css:"105"}
+/* v106 · mover/apagar conferência */
+.kd-acs{font-size:12.5px}
+.kd-acao{border:1px solid var(--line-strong,#d8cfc8);border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--bg)}
+.kd-acao h3{margin:0 0 6px;font-size:15px}.kd-acao p{margin:0 0 10px;font-size:13.5px;color:var(--mute)}
+.kd-acao .field{max-width:520px}
+:root{--versao-css:"106"}
