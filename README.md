@@ -871,3 +871,7 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 
 ## Atualização 104 · Rodapé sem número de versão
 - O número da versão saiu do rodapé e da tela de entrada. Para conferir a versão publicada: botão **Diagnóstico** › linha "Versão do app".
+
+## Atualização 105 · Painel TV em tela inteira
+- Aberto pelo menu ("Painel TV"), o painel agora ocupa a tela inteira: some o menu do site, o rodapé e o botão Diagnóstico. "Sair da TV" volta para os chamados.
+- Botão **Tela cheia** no cabeçalho do painel (esconde também a barra do navegador). Na TV, toque uma vez depois de abrir.

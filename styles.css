@@ -1586,3 +1586,10 @@ tr.sg-ab td{background:rgba(31,53,80,.06)}
 .mk-tt small b{color:#140C0B}
 :root{--versao-css:"103"}
 :root{--versao-css:"104"}
+/* v105 · Painel TV sempre em tela inteira (também pelo menu) */
+body.tvmode #rodape,body.tvmode #diagBtn{display:none!important}
+body.tvmode .tv{height:100vh!important;min-height:0!important;border-radius:0!important;border:0!important}
+body.tvmode{overflow:hidden}
+.tv-fs{background:none;cursor:pointer;font-family:inherit}
+.tv-x+.tv-x{margin-left:-.6em}
+:root{--versao-css:"105"}

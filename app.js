@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=104;console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=105;console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -594,6 +594,8 @@ const wizardMan=()=>isMan()&&!S.mEditId&&!String(S.routeArg||"").startsWith("com
 function podeDesenhar(){return (S.demo||!!S.role)&&!document.body.classList.contains("auth")}
 function render(force){
   if(document.body.classList.contains("auth")) return;
+  // Painel TV ocupa a tela inteira, também quando aberto pelo menu
+  document.body.classList.toggle("tvmode",S.role==="tv"||S.route==="m-tv");
   if(!S.role&&!S.demo){app.innerHTML=`<div class="empty"><h3>Conectando…</h3><p>Carregando o sistema de Facilities.</p></div>`;return}
   if(S.route==="nova"||S.route==="solicitar"){ if(force||!formMounted){ S.route==="nova"?(wizardLog()?renderWizard("log"):renderForm()):renderSolicitar(); formMounted=true; } else (S.route==="nova"?refreshFormOptions:refreshPedOptions)(); }
   else if(S.route==="m-nova"||S.route==="m-chamado"){ if(force||!formMounted){ S.route==="m-nova"?(wizardMan()?renderWizard("man"):renderMNova()):renderMChamado(); formMounted=true; } else refreshPickers(); }
@@ -6249,7 +6251,8 @@ function renderMTv(){
     <div class="tv-tit"><h1>Central de <em>Manutenção</em></h1><p>${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(agora.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})))}</p></div>
     <div class="tv-live"><span><i aria-hidden="true"></i>Ao vivo</span><small>atualizado ${esc(fHora(atual.toISOString()))}</small></div>
     <div class="tv-clock num" id="tvClock">${fHora(agora.toISOString())}<small>${String(agora.getSeconds()).padStart(2,"0")}</small></div>
-    ${S.role!=="tv"?`<a class="tv-x" href="#m-ordens">Sair da TV</a>`:""}
+    <button type="button" class="tv-x tv-fs" id="tvFs">${document.fullscreenElement?"Sair da tela cheia":"Tela cheia"}</button>
+    ${S.role!=="tv"?`<a class="tv-x" href="#m-ordens" onclick="try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}">Sair da TV</a>`:""}
   </header>
   <div class="tvk-row">
     ${k(P.aFazer.length,"aguardando início")}${k(P.exec.length-pausa,"em execução","exe")}${k(pausa,"pausadas",pausa?"pau":"")}${k(atr,atr===1?"atrasada":"atrasadas",atr?"atr":"ok")}${k(P.feitas.length,"finalizadas em 24 h","fin")}${k(pct==null?"—":pct+"%","no prazo em 24 h",pct==null?"":pct>=90?"fin":pct<75?"atr":"")}
@@ -6274,6 +6277,8 @@ function renderMTv(){
   const fl=$(".tvf-l");if(fl){const lim=fl.getBoundingClientRect().bottom;let n=0;$$("[data-tvf]",fl).forEach(li=>{if(li.getBoundingClientRect().bottom>lim+1){li.hidden=true;n++}});
     const fm=$(".tvf-mais");if(n&&fm){fm.hidden=false;fm.textContent="+ "+n+" finalizada"+(n>1?"s":"")}}
   const sx=$("#tvSair");if(sx)sx.onclick=sair;
+  const fs=$("#tvFs");if(fs){if(!document.documentElement.requestFullscreen)fs.remove();else fs.onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}}
+  if(!S._tvFsL){S._tvFsL=true;document.addEventListener("fullscreenchange",()=>{const b=$("#tvFs");if(b)b.textContent=document.fullscreenElement?"Sair da tela cheia":"Tela cheia"})}
   const vivo=()=>{if(S.route!=="m-tv"){clearInterval(tvTimer);clearInterval(tvPgTimer);clearInterval(tvClockTimer);tvTimer=tvPgTimer=tvClockTimer=null;return false}return true};
   if(!tvTimer)tvTimer=setInterval(()=>{if(vivo())renderMTv()},30000);
   if(!tvPgTimer)tvPgTimer=setInterval(()=>{if(!vivo())return;if((S.tvPgs||1)>1){S.tvPg=((S.tvPg||0)+1)%S.tvPgs;tvPaginar(true)}},TV_PG_MS);
