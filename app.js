@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=100;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=101;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -4990,27 +4990,57 @@ function monSide(){const el=$("#monSide");if(!el)return;const M=S.mon;const pos=
     el.querySelectorAll("[data-vg]").forEach(b=>b.onclick=()=>{M.foco=+b.dataset.vg;S._monFit=true;monSide();monDesenhar()});
   }
   el.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{M.sel=b.dataset.mv;M.dia=dayKey(new Date());monViagens()})}
+// ícone de carro (visto de lado), em traço, para o marcador
+const MON_CARRO='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16.5H3.8a.8.8 0 0 1-.8-.8v-3.2c0-.5.3-.9.7-1.1l1.8-.8 1.9-3.3c.3-.5.8-.8 1.4-.8h6.6c.6 0 1.1.3 1.4.8l1.9 3.3 1.8.8c.4.2.7.6.7 1.1v3.2a.8.8 0 0 1-.8.8H19"/><path d="M9 16.5h6"/><circle cx="7" cy="16.5" r="2"/><circle cx="17" cy="16.5" r="2"/><path d="M6.8 11h10.4"/></svg>';
+const curto=(t,n)=>{t=String(t||"");return t.length>n?t.slice(0,n-1)+"…":t};
 function monDesenhar(){const mp=S._mapa,ly=S._monLayer;if(!mp||!ly||!window.L)return;ly.clearLayers();const M=S.mon;const pts=[];
-  const mk=(p,lbl,cls,fn)=>{const m=L.marker([p.lat,p.lng],{icon:L.divIcon({className:"mon-mk",html:`<span class="mon-pin ${cls}">${esc(lbl)}</span>`,iconSize:null,iconAnchor:[14,14]}),keyboard:true,title:lbl,riseOnHover:true}).addTo(ly);if(fn)m.on("click",fn);return m};
-  if(!M.sel){(M.pos||[]).forEach(p=>{const s=monSt(p);mk(p,p.nome||p.placa,s.k,()=>{M.sel=p.veiculoId;M.dia=dayKey(new Date());monViagens()}).bindTooltip(`<b>${esc(p.nome||"")} · ${esc(p.placa)}</b><br>${esc(s.t)}<br>${esc(haTempo(p.em))}${p.motorista?"<br>"+esc(p.motorista):""}`);pts.push([p.lat,p.lng])})}
+  // veículo: círculo com o carro na cor da situação, seta do rumo quando anda e etiqueta com o nome
+  const veic=(p,fn)=>{const s=monSt(p);const rumo=Number(p.rumo);
+    const html=`<div class="mk ${s.k}"><span class="mk-b">${MON_CARRO}</span>${s.k==="mov"&&isFinite(rumo)?`<i class="mk-dir" style="transform:rotate(${Math.round(rumo)}deg)"></i>`:""}<span class="mk-l">${esc(curto(p.nome||p.placa,18))}</span></div>`;
+    const m=L.marker([p.lat,p.lng],{icon:L.divIcon({className:"mon-mk",html,iconSize:[36,36],iconAnchor:[18,18]}),keyboard:true,title:(p.nome||"")+" · "+p.placa,riseOnHover:true,zIndexOffset:{mov:300,lig:200,des:100,off:0}[s.k]}).addTo(ly);
+    m.bindTooltip(`<div class="mk-tt"><b>${esc(p.nome||p.placa)}</b><span>${esc(p.placa)}</span><em class="${s.k}">${esc(s.t)}</em><small>${esc(haTempo(p.em))}${p.motorista?" · "+esc(p.motorista):""}</small></div>`,{direction:"top",offset:[0,-20],opacity:1,className:"mon-tip"});
+    if(fn)m.on("click",fn);return m};
+  const ponto=(p,lbl,cls,fn)=>{const m=L.marker([p.lat,p.lng],{icon:L.divIcon({className:"mon-mk",html:`<span class="mk-n ${cls}">${esc(lbl)}</span>`,iconSize:cls==="fim"?[40,26]:[26,26],iconAnchor:cls==="fim"?[20,13]:[13,13]}),keyboard:true,title:lbl,zIndexOffset:400}).addTo(ly);if(fn)m.on("click",fn);return m};
+  if(!M.sel){(M.pos||[]).forEach(p=>{veic(p,()=>{M.sel=p.veiculoId;M.dia=dayKey(new Date());monViagens()});pts.push([p.lat,p.lng])})}
   else{const V=(M.viagens||[]).filter(x=>x.de&&x.de.lat!=null&&x.para&&x.para.lat!=null);
-    V.forEach((x,i)=>{const on=M.foco===i;L.polyline([[x.de.lat,x.de.lng],[x.para.lat,x.para.lng]],{color:on?"#C7932D":"#7A1E1A",weight:on?5:3,opacity:M.foco==null||on?.9:.35,dashArray:on?null:"6 6"}).addTo(ly);
-      mk(x.de,String(i+1),"vg"+(on?" on":""),()=>{M.foco=i;monSide();monDesenhar()});if(on||M.foco==null){pts.push([x.de.lat,x.de.lng],[x.para.lat,x.para.lng])}});
-    if(V.length){const u=V[V.length-1];mk(u.para,"Fim","fim")}
-    const p=(M.pos||[]).find(x=>x.veiculoId===M.sel);if(p&&M.dia===dayKey(new Date())){const s=monSt(p);mk(p,p.nome||p.placa,s.k);if(!pts.length)pts.push([p.lat,p.lng])}}
-  if(S._monFit&&pts.length){S._monFit=false;if(pts.length===1)mp.setView(pts[0],15);else mp.fitBounds(pts,{paddingTopLeft:[30,30],paddingBottomRight:[120,30],maxZoom:16})}}
+    V.forEach((x,i)=>{const on=M.foco===i,apaga=M.foco!=null&&!on;const ll=[[x.de.lat,x.de.lng],[x.para.lat,x.para.lng]];
+      L.polyline(ll,{color:"#fff",weight:on?9:7,opacity:apaga?.25:.9,lineCap:"round"}).addTo(ly);
+      L.polyline(ll,{color:on?"#C7932D":"#7A1E1A",weight:on?5:3.5,opacity:apaga?.3:1,lineCap:"round"}).addTo(ly);
+      ponto(x.de,String(i+1),on?"on":apaga?"apaga":"",()=>{M.foco=on?null:i;S._monFit=true;monSide();monDesenhar()}).bindTooltip(`<div class="mk-tt"><b>Viagem ${i+1}</b><span>${esc(String(x.ini||"").slice(11,16))} – ${esc(String(x.fim||"").slice(11,16))}</span><small>${esc(fKm1(x.km))} km · ${esc(fDur((x.seg||0)*1000))}</small></div>`,{direction:"top",offset:[0,-14],opacity:1,className:"mon-tip"});
+      if(on||M.foco==null)pts.push(...ll)});
+    if(V.length){const u=V[V.length-1];ponto(u.para,"Fim","fim")}
+    const p=(M.pos||[]).find(x=>x.veiculoId===M.sel);if(p&&M.dia===dayKey(new Date())){veic(p);if(!pts.length)pts.push([p.lat,p.lng])}}
+  S._monPts=pts.slice();
+  if(S._monFit&&pts.length){S._monFit=false;monEnquadrar(pts)}}
+function monEnquadrar(pts){const mp=S._mapa;pts=pts||S._monPts||[];if(!mp||!pts.length)return;if(pts.length===1)mp.setView(pts[0],15);else mp.fitBounds(pts,{padding:[56,56],maxZoom:16})}
+// fundos do mapa: claro e limpo (CARTO), escuro no tema escuro, e satélite (Esri)
+const MON_FUNDOS={mapa:{u:"https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",a:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',sub:"abcd",max:20},
+  escuro:{u:"https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",a:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',sub:"abcd",max:20},
+  satelite:{u:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",a:"Imagens &copy; Esri, Maxar, Earthstar Geographics",max:19}};
+const temaEscuro=()=>{const t=document.documentElement.dataset.theme;return t==="dark"||(t!=="light"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)};
+function monFundo(tipo){const mp=S._mapa;if(!mp)return;S._monFundo=tipo;try{localStorage.setItem("mc_mapa_fundo",tipo)}catch(e){}
+  const f=MON_FUNDOS[tipo==="satelite"?"satelite":temaEscuro()?"escuro":"mapa"];if(S._monTile)mp.removeLayer(S._monTile);
+  S._monTile=L.tileLayer(f.u,{maxZoom:f.max,attribution:f.a,subdomains:f.sub||"abc",detectRetina:false}).addTo(mp);S._monTile.bringToBack();
+  document.querySelectorAll("[data-fundo]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.fundo===tipo)));
+  const c=mp.getContainer();c.classList.toggle("sat",tipo==="satelite")}
 function renderFMon(){
   const M=S.mon||(S.mon={pos:[],em:0,erro:"",sel:null,dia:dayKey(new Date()),viagens:null});
   const el=document.getElementById("monMap");const temMapa=S._mapa&&el&&S._mapa.getContainer()===el;
   if(!temMapa){if(S._mapa){try{S._mapa.remove()}catch(e){}}S._mapa=null;S._monLayer=null;S._monFit=true;
     app.innerHTML=headFrota("Monitoramento","Onde está cada veículo com rastreador Cobli e as viagens de cada dia. Atualiza sozinho a cada minuto.",`<button class="btn" type="button" id="monAt">Atualizar</button>`)
-      +`<div class="mon"><section class="card mon-map"><div id="monMap" role="region" aria-label="Mapa dos veículos"></div>
-        <p class="mon-leg"><span class="mon-k mov"><i></i>em movimento</span><span class="mon-k lig"><i></i>ligado parado</span><span class="mon-k des"><i></i>desligado</span><span class="mon-k off"><i></i>sem sinal há mais de 2 h</span></p></section>
+      +`<div class="mon"><section class="card mon-map"><div class="mon-wrap"><div id="monMap" role="region" aria-label="Mapa dos veículos"></div>
+        <div class="mon-ctl" role="group" aria-label="Fundo do mapa"><button type="button" data-fundo="mapa" aria-pressed="true">Mapa</button><button type="button" data-fundo="satelite" aria-pressed="false">Satélite</button></div>
+        <button type="button" class="mon-cen" id="monCen" title="Mostrar todos no mapa">Centralizar</button>
+        <p class="mon-leg"><span class="mon-k mov"><i></i>em movimento</span><span class="mon-k lig"><i></i>ligado parado</span><span class="mon-k des"><i></i>desligado</span><span class="mon-k off"><i></i>sem sinal</span></p></div></section>
         <aside class="card mon-side" id="monSide"></aside></div>`;
     $("#monAt").onclick=()=>{monBuscar();if(M.sel)monViagens()};
+    document.querySelectorAll("[data-fundo]").forEach(b=>b.onclick=()=>monFundo(b.dataset.fundo));
+    $("#monCen").onclick=()=>monEnquadrar();
     carregarLeaflet().then(()=>{const c=document.getElementById("monMap");if(S.route!=="f-mon"||!c||S._mapa)return;
-      S._mapa=L.map(c,{zoomControl:true,attributionControl:true}).setView([-23.6024,-46.6799],12);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(S._mapa);
+      S._mapa=L.map(c,{zoomControl:false,attributionControl:true,zoomSnap:.5}).setView([-23.6024,-46.6799],12);
+      S._mapa.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+      L.control.zoom({position:"topright",zoomInTitle:"Aproximar",zoomOutTitle:"Afastar"}).addTo(S._mapa);
+      let fd="mapa";try{fd=localStorage.getItem("mc_mapa_fundo")||"mapa"}catch(e){}S._monTile=null;monFundo(fd);
       S._monLayer=L.layerGroup().addTo(S._mapa);monDesenhar()}).catch(e=>{const c=document.getElementById("monMap");if(c)c.innerHTML=`<p class="err" style="padding:16px">${esc(e.message)}</p>`});
     if(!S._monT)S._monT=setInterval(()=>{if(S.route!=="f-mon"){clearInterval(S._monT);S._monT=null;return}if(!document.hidden)monBuscar()},MON_MS);
     if(!M.em||Date.now()-M.em>MON_MS-5000)monBuscar();

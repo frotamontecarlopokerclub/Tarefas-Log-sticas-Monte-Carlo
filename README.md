@@ -851,3 +851,9 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - "Buscar desde" só busca o combustível na última parte (as outras buscam só km), para não estourar o tempo.
 - O teste de combustível ganhou consultas com páginas de 3, 10 e 50.
 - Republique a função `cobli-sync`.
+
+## Atualização 101 · Mapa mais limpo
+- Fundo de mapa claro e limpo (CARTO Voyager), escuro no tema escuro, e opção **Satélite** (Esri). A escolha fica guardada no aparelho.
+- Marcadores novos: círculo com carro na cor da situação, seta do rumo e pulso quando está andando, e etiqueta com o nome.
+- Cartão ao passar o mouse, botões de zoom e "Centralizar", legenda sobre o mapa.
+- Viagens: linhas com contorno branco, números clicáveis (clicar de novo volta a mostrar todas).
