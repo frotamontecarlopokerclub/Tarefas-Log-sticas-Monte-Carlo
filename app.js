@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=101;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=102;{const rv=document.getElementById("rodapeV");if(rv)rv.textContent=" · Versão "+VERSAO}console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -5014,15 +5014,18 @@ function monDesenhar(){const mp=S._mapa,ly=S._monLayer;if(!mp||!ly||!window.L)re
   if(S._monFit&&pts.length){S._monFit=false;monEnquadrar(pts)}}
 function monEnquadrar(pts){const mp=S._mapa;pts=pts||S._monPts||[];if(!mp||!pts.length)return;if(pts.length===1)mp.setView(pts[0],15);else mp.fitBounds(pts,{padding:[56,56],maxZoom:16})}
 // fundos do mapa: claro e limpo (CARTO), escuro no tema escuro, e satélite (Esri)
-const MON_FUNDOS={mapa:{u:"https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",a:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',sub:"abcd",max:20},
-  escuro:{u:"https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",a:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',sub:"abcd",max:20},
+// fundos do mapa: OpenStreetMap (sem chave) com cores suavizadas por CSS, e satélite (Esri)
+const OSM_A='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+const MON_FUNDOS={mapa:{u:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",a:OSM_A,max:19},escuro:{u:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",a:OSM_A,max:19},
   satelite:{u:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",a:"Imagens &copy; Esri, Maxar, Earthstar Geographics",max:19}};
 const temaEscuro=()=>{const t=document.documentElement.dataset.theme;return t==="dark"||(t!=="light"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)};
 function monFundo(tipo){const mp=S._mapa;if(!mp)return;S._monFundo=tipo;try{localStorage.setItem("mc_mapa_fundo",tipo)}catch(e){}
   const f=MON_FUNDOS[tipo==="satelite"?"satelite":temaEscuro()?"escuro":"mapa"];if(S._monTile)mp.removeLayer(S._monTile);
   S._monTile=L.tileLayer(f.u,{maxZoom:f.max,attribution:f.a,subdomains:f.sub||"abc",detectRetina:false}).addTo(mp);S._monTile.bringToBack();
+  // se o satélite não carregar, volta para o mapa
+  let errosT=0;if(tipo==="satelite")S._monTile.on("tileerror",()=>{if(++errosT===6&&S._monFundo==="satelite")monFundo("mapa")});
   document.querySelectorAll("[data-fundo]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.fundo===tipo)));
-  const c=mp.getContainer();c.classList.toggle("sat",tipo==="satelite")}
+  const c=mp.getContainer();c.classList.toggle("sat",tipo==="satelite");c.classList.toggle("esc",tipo!=="satelite"&&temaEscuro())}
 function renderFMon(){
   const M=S.mon||(S.mon={pos:[],em:0,erro:"",sel:null,dia:dayKey(new Date()),viagens:null});
   const el=document.getElementById("monMap");const temMapa=S._mapa&&el&&S._mapa.getContainer()===el;

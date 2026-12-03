@@ -853,7 +853,11 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - Republique a função `cobli-sync`.
 
 ## Atualização 101 · Mapa mais limpo
-- Fundo de mapa claro e limpo (CARTO Voyager), escuro no tema escuro, e opção **Satélite** (Esri). A escolha fica guardada no aparelho.
+- Opção **Satélite** (Esri). A escolha fica guardada no aparelho.
 - Marcadores novos: círculo com carro na cor da situação, seta do rumo e pulso quando está andando, e etiqueta com o nome.
 - Cartão ao passar o mouse, botões de zoom e "Centralizar", legenda sobre o mapa.
 - Viagens: linhas com contorno branco, números clicáveis (clicar de novo volta a mostrar todas).
+
+## Atualização 102 · Fundo do mapa sem chave
+- O fundo da CARTO passou a exigir chave ("API KEY REQUIRED"). O mapa voltou a usar o OpenStreetMap, com as cores suavizadas para ficar mais limpo (e escurecido no tema escuro).
+- Se o satélite não carregar, o mapa volta sozinho para o fundo normal.
