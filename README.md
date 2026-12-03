@@ -868,3 +868,6 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - **Um veículo por pessoa**: quem está com um veículo não consegue pegar outro sem devolver (no app e no banco). Continua valendo: ninguém pega um veículo que está com outra pessoa.
 - **Monitoramento**: mostra com quem cada veículo está pelo sistema ("Com Fulano desde 07:10"), avisa quando um veículo está ligado sem ninguém registrado, e em cada viagem mostra quem estava com o veículo naquele horário.
 - Banco: rode `supabase/42_veiculo_com_pessoa.sql`.
+
+## Atualização 104 · Rodapé sem número de versão
+- O número da versão saiu do rodapé e da tela de entrada. Para conferir a versão publicada: botão **Diagnóstico** › linha "Versão do app".
