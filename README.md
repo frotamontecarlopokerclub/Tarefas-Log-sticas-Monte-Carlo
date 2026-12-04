@@ -894,3 +894,7 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 ## Atualização 110 · Relatório em PDF: gastos da frota
 - Nova seção **Gastos da frota** (grupo Veículos): por veículo, combustível, manutenção (OS da frota concluídas), revisões, troca de óleo, outros serviços e lavagens, com total, km e custo por km; rosca da composição e barras por veículo.
 - Entra nos modelos "Veículos e frota", "Custos e eficiência" e "Resumo para a gerência", e é marcada sozinha para quem já usava as seções de veículos ou de custos. Só a administração vê (como as outras seções de custo).
+
+## Atualização 111 · Custo total só no início do relatório
+- O relatório em PDF abre com o quadro **Custo total do período**: custo das ordens e gastos da frota lado a lado (não são somados, porque o custo das ordens já inclui o uso do veículo).
+- As seções não repetem mais o total: "Resumo de custos" ficou com custo médio e composição; "Gastos da frota" perdeu o card de total, o total no centro da rosca e a linha Total da tabela (o total de cada veículo continua).
