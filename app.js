@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=112;console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=114;console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -213,12 +213,18 @@ async function startSession(session){
   if(!PAPEL_ROLE[perfil.papel]) return renderAuth(perfil.papel==="bloqueado"?"bloqueado":"pendente");
   if(perfil.trocar_senha) return renderAuth("trocar");
   S.role=PAPEL_ROLE[perfil.papel]; S.authMode=null;
+  // v114 · equipe de campo que trabalha só na manutenção usa a tela do celular da manutenção (ordens abertas da manutenção)
+  S.campoMan=false;
+  if(S.role==="campo"){try{const {data:eq}=await comTempo(sb.from("equipe").select("*").eq("perfil_id",S.uid).maybeSingle(),8000);
+    const ar=eq?(Array.isArray(eq.areas)&&eq.areas.length?eq.areas:[eq.area].filter(Boolean)):[];
+    if(ar.includes("manutencao")&&!ar.some(x=>["logistica","frota","seguranca","traslado"].includes(x))){S.role="oficina";S.campoMan=true;S.areaAcesso="manutencao";S.area="man";dlog("equipe de campo da manutenção: tela da manutenção")}}
+    catch(e){dlog("ficha da equipe: "+(e&&e.message||e))}}
   {const ap=areasPermitidas();if(ap.length&&!ap.includes(S.area))S.area=ap[0];}
   modoApp(true); document.body.classList.toggle("campo",S.role==="campo"||S.role==="oficina");document.body.classList.toggle("tvmode",S.role==="tv");
   buildNav(); if(!location.hash||location.hash.length<2) location.replace("#"+navCfg().home); route();
   dlog("menu montado, rota "+location.hash+" · classe "+(document.body.className||"-"));
   let lento=false;
-  await Promise.all(["locais","setores","equipe","veiculos","config","os","pedidos","relatorios","perfis","recorrencias","solicitantes","manutencoes","equipamentos","prestadores","planos","veiculo_conferencias","veiculo_servicos","veiculo_abastecimentos","rotas","distancias"].concat(isAdmin()?["funcionario_custos"]:[],S.role==="campo"?[]:["veiculo_km_externo","integracao_cobli_log","lixeira"])
+  await Promise.all(["locais","setores","equipe","veiculos","config","os","pedidos","relatorios","perfis","recorrencias","solicitantes","manutencoes","equipamentos","prestadores","planos","veiculo_conferencias","veiculo_servicos","veiculo_abastecimentos","rotas","distancias","traslado_enderecos"].concat(isAdmin()?["funcionario_custos"]:[],S.role==="campo"?[]:["veiculo_km_externo","integracao_cobli_log","lixeira"])
     .map(t=>comTempo(carregar(t),30000).catch(e=>{console.warn("carregar",t,e);lento=true})));
   dlog("dados carregados"+(lento?" (lento)":"")+" · classe "+(document.body.className||"-"));
   buildNav(); render(); setTimeout(cobliAuto,4000);
@@ -3583,7 +3589,7 @@ function msCard(x){const e=estadoMs(x);const late=x.k==="log"?atrasada(x.o):mAtr
     ${x.o.emergencial?`<span class="ms-emg">Emergência</span>`:""}<span class="ms-t">${esc(tituloMs(x))}</span><span class="ms-s">${esc(subMs(x))}</span>
     <span class="ms-foot"><span class="ms-st ${e.cls}">${esc(e.txt)}</span><span class="ms-go">${esc(e.acao)} ›</span></span></button>`}
 function renderMissoes(){
-  S.ms=null;const id=meuEquipeId();
+  S.ms=null;if(S.tn&&S.tn.fim)S.tn=null;const id=meuEquipeId();
   let h=`<div class="ms-head"><h1>Olá, ${esc((S.meName||"").split(" ")[0]||"equipe")}</h1><p>${(t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"}))}</p></div>${banner()}${avisosCardHTML()}`;
   if(!S.demo&&!S.loaded.os){app.innerHTML=h+`<div class="empty"><h3>Carregando suas missões…</h3></div>`;return}
   if(!id){app.innerHTML=h+`<div class="ms-empty">${ic("clock","ic xl")}<h2>Sua conta ainda não está ligada à equipe</h2><p>Avise a coordenação de Facilities para concluir a liberação do seu acesso.</p></div>${sairHTML()}`;bindSairMs();return}
@@ -6925,7 +6931,7 @@ function renderNovaCampo(){
   if(!podeDesenhar())return;pararMic();
   const bar=`<div class="ms-bar"><a class="ms-back" href="#missoes">${ic("back","ic")}Minhas missões</a><span class="ms-cod">Nova OS</span></div>`;
   if(!meuEquipeId()){app.innerHTML=`<div class="ms-wrap">${bar}<div class="ms-empty"><h2>Sua conta ainda não está ligada à equipe</h2><p>Avise a coordenação de Facilities.</p></div></div>`;return}
-  if(!S.nc)S.nc={o:"",oe:"",d:"",de:"",q:"",carga:"leve",ped:"",tel:"",obs:"",naRota:true,kind:souTra()&&!souLogCampo()?"cli":"obj",cli:""};const A=S.nc;const cli=A.kind==="cli";
+  if(!S.nc)S.nc={o:"",oe:"",d:"",de:"",q:"",carga:"leve",ped:"",tel:"",obs:"",naRota:true,kind:souTra()&&!souLogCampo()?"cli":"obj",cli:"",ps:[novaPs("retirada"),novaPs("entrega")]};const A=S.nc;const cli=A.kind==="cli";A.clis=[A.cli||""];
   const r=minhaRota();const rOk=r&&!rotaVelha(r)&&["saida","em_rota"].includes(r.status);
   if(A.fim){const f=A.fim;app.innerHTML=`<div class="ms-fim">${ic("ok","ic xl")}<h1>${esc(f.cod)} criada</h1>
       <p>${f.status==="em_rota"?"Ela já está na sua rota. Faça a retirada e a entrega como nas outras.":f.rota?"Ela aparece na lista quando você começar a rota.":"Ela ficou nas suas missões. A coordenação também já está vendo."}</p>
@@ -6937,7 +6943,7 @@ function renderNovaCampo(){
   app.innerHTML=`<div class="ms-wrap">${bar}<h1 class="ms-h">Nova OS no caminho</h1><p class="ms-sub">Pediram outro serviço durante a missão e a coordenação não está disponível? Registre aqui. A coordenação revisa depois.</p>${dicaMic()}
     ${souTra()?`<div class="ms-box"><span class="ms-lbl">O que é</span><div class="ms-tiles two"><button type="button" class="ms-tile${cli?" on":""}" data-nck="cli"><b>Traslado de cliente</b><small>nome e endereço</small></button><button type="button" class="ms-tile${cli?"":" on"}" data-nck="obj"><b>Objeto ou material</b><small>retirada ou entrega</small></button></div></div>`:""}
     ${cli?`<div class="ms-box"><label class="ms-lbl" for="ncn">Nome do cliente</label><input class="ms-in" id="ncn" type="text" maxlength="120" placeholder="Ex.: Sr. Roberto Lima" value="${esc(A.cli)}">${micBtn("ncn")}<span class="ms-sub">Sem foto e sem assinatura: só o começo e o fim, com o km.</span></div>`:""}
-    <div class="ms-box">${lugar("o",cli?"Onde o cliente embarca":"De onde sai")}<div style="height:12px"></div>${lugar("d",cli?"Para onde vai":"Para onde vai")}</div>
+    ${paradasEdHTML(A,cli)}
     ${cli?"":`<div class="ms-box"><label class="ms-lbl" for="ncq">O que levar <i>um item por linha</i></label><textarea class="ms-in" id="ncq" rows="3" placeholder="Ex.: 3 caixas de copos&#10;1 freezer">${esc(A.q)}</textarea>${micBtn("ncq")}
       <span class="ms-lbl" style="margin-top:12px">Carga</span><div class="ms-tiles two"><button type="button" class="ms-tile${A.carga!=="pesada"?" on":""}" data-ncc="leve"><b>Leve</b><small>caixas, sacolas</small></button><button type="button" class="ms-tile${A.carga==="pesada"?" on":""}" data-ncc="pesada"><b>Pesada</b><small>móveis, equipamentos</small></button></div></div>`}
     <div class="ms-box"><label class="ms-lbl" for="ncp">Quem pediu${cli?" <i>opcional</i>":""}</label><input class="ms-in" id="ncp" type="text" maxlength="120" placeholder="Nome e setor" value="${esc(A.ped)}">${micBtn("ncp")}
@@ -6947,34 +6953,76 @@ function renderNovaCampo(){
     <p class="err" id="ncErr" role="alert"></p><button class="ms-cta" id="ncOk" type="button"${A.busy?" disabled":""}>${ic("plus","ic lg")}${A.busy?"Criando…":"Criar a OS"}</button></div>`;
   const val=id=>{const e=$("#"+id);return e?e.value:null};
   $$("[data-nck]").forEach(b=>b.onclick=()=>{guarda();A.kind=b.dataset.nck;renderNovaCampo()});
-  const guarda=()=>{[["o","nco"],["oe","ncoe"],["d","ncd"],["de","ncde"],["q","ncq"],["ped","ncp"],["tel","nct"],["obs","ncx"],["cli","ncn"]].forEach(([k,id])=>{const v=val(id);if(v!=null)A[k]=v})};
+  const guarda=()=>{[["q","ncq"],["ped","ncp"],["tel","nct"],["obs","ncx"],["cli","ncn"]].forEach(([k,id])=>{const v=val(id);if(v!=null)A[k]=v});$$("[data-pse]").forEach(e=>{A.ps[+e.dataset.pse].e=e.value})};
+  bindParadasEd(A,()=>{const y=window.scrollY;renderNovaCampo();window.scrollTo(0,y)},guarda);
   ["nco","ncd"].forEach(id=>{const s=$("#"+id);if(s)s.onchange=()=>{guarda();renderNovaCampo();if(s.value==="__end"){const e=$("#"+id+"e");if(e)e.focus()}}});
   $$("[data-ncc]").forEach(b=>b.onclick=()=>{guarda();A.carga=b.dataset.ncc;renderNovaCampo()});
   $$("[data-ncr]").forEach(b=>b.onclick=()=>{guarda();A.naRota=b.dataset.ncr==="1";renderNovaCampo()});
   $("#ncOk").onclick=async()=>{pararMic();guarda();const er=$("#ncErr");er.textContent="";
-    const oe=A.o==="__end"?A.oe.trim():"",de=A.d==="__end"?A.de.trim():"";
-    const falta=!A.o?"Escolha de onde sai.":A.o==="__end"&&oe.length<5?"Escreva o endereço de onde sai.":!A.d?"Escolha para onde vai.":A.d==="__end"&&de.length<5?"Escreva o endereço para onde vai.":
-      A.o===A.d&&A.o!=="__end"?"Origem e destino são o mesmo lugar.":cli&&A.cli.trim().length<2?"Escreva o nome do cliente.":!cli&&!A.q.trim()?"Diga o que vai levar.":!cli&&!A.ped.trim()?"Diga quem pediu.":"";
+    const P=paradasPayload(A,cli);
+    const falta=P.erro||(cli&&A.cli.trim().length<2?"Escreva o nome do cliente.":!cli&&!A.q.trim()?"Diga o que vai levar.":!cli&&!A.ped.trim()?"Diga quem pediu.":"");
     if(falta){er.textContent=falta;return}
-    const p={origem_id:A.o!=="__end"?A.o:null,origem_endereco:oe||null,destino_id:A.d!=="__end"?A.d:null,destino_endereco:de||null,o_que:A.q.trim(),carga:A.carga,
+    const p0=P.ps[0],pN=P.ps[P.ps.length-1];
+    const p={paradas:P.ps,origem_id:p0.local_id,origem_endereco:p0.endereco,destino_id:pN.local_id,destino_endereco:pN.endereco,o_que:A.q.trim(),carga:A.carga,
       pedido_por:A.ped.trim()||(cli?A.cli.trim():""),telefone:A.tel.trim()||null,obs:A.obs.trim()||null,rota_id:rOk&&A.naRota?r.id:null,ja_comecar:!temVolta()};
     if(cli){p.cliente=A.cli.trim();p.o_que=""}
     if(temAreaOS()&&((rOk&&A.naRota&&areaRota(r)==="traslado")||(souTra()&&!souLogCampo())||cli))p.area="traslado";
     A.busy=true;const b=$("#ncOk");b.disabled=true;b.textContent="Criando…";
-    try{const x=await criarOSCampo(p);A.busy=false;if(temVolta()&&p.rota_id&&x.status==="agendada"){S.nc=null;toast("OS-"+String(x.numero).padStart(4,"0")+" criada. Confira o km e comece.");location.hash="#missao/log_"+x.id;return}
+    try{const x=await criarOSCampo(p);A.busy=false;avisoParadas(x,P.ps);if(temVolta()&&p.rota_id&&x.status==="agendada"){S.nc=null;toast("OS-"+String(x.numero).padStart(4,"0")+" criada. Confira o km e comece.");location.hash="#missao/log_"+x.id;return}
       A.fim={id:x.id,cod:"OS-"+String(x.numero).padStart(4,"0"),status:x.status,rota:!!p.rota_id};renderNovaCampo();window.scrollTo(0,0)}
     catch(e){console.error(e);A.busy=false;b.disabled=false;b.innerHTML=ic("plus","ic lg")+"Criar a OS";const m=(e&&e.message)||"";
-      er.textContent=/criar_os_campo|schema cache|Could not find/i.test(m)?"Falta rodar o script 28 no Supabase.":/Failed to fetch|NetworkError|network/i.test(m)?"Sem internet. Seus dados continuam aqui: toque de novo quando o sinal voltar.":m||"Não foi possível criar."}};
+      er.textContent=/criar_os_campo|schema cache|Could not find/i.test(m)?"Falta rodar o script 44 no Supabase.":/Failed to fetch|NetworkError|network/i.test(m)?"Sem internet. Seus dados continuam aqui: toque de novo quando o sinal voltar.":m||"Não foi possível criar."}};
 }
 async function criarOSCampo(p){
   if(!S.demo){const {data,error}=await sb.rpc("criar_os_campo",{p});if(error)throw error;await carregar("os");if(data.status==="em_rota")await carregar("rotas");return data}
   const r=p.rota_id?byId(S.rotas,p.rota_id):null;const eq=meuEquipeId(),agora=nowISO();const st=r&&r.status==="em_rota"&&p.ja_comecar!==false?"em_rota":"agendada";
   const n=Math.max(0,...S.os.map(o=>Number(o.numero)||0))+1,id=novoId();
+  if(p.cliente&&Array.isArray(p.paradas)){S.traslado_enderecos=S.traslado_enderecos||[];p.paradas.forEach(q=>{const c=q.cliente||((p.clientes||[]).length===1?p.clientes[0]:"");if(!c||q.local_id||!q.endereco)return;
+    const ex=S.traslado_enderecos.find(x=>x.clienteN===normCli(c)&&x.endereco.toLowerCase()===q.endereco.toLowerCase());if(ex){ex.vezes++;ex.usadoEm=agora}else S.traslado_enderecos.push({id:novoId(),cliente:c,clienteN:normCli(c),endereco:q.endereco,lat:q.lat,lng:q.lng,vezes:1,usadoEm:agora})})}
   S.osAll.unshift({id,numero:n,status:st,tipo:p.cliente?TIPO_CLIENTE:"Pedido no caminho",area:p.area||undefined,prioridade:"normal",carga:p.cliente?"leve":p.carga,solicitante:p.pedido_por,solicitanteTelefone:(p.telefone||"").replace(/\D/g,"")||null,canal:"Pedido no caminho (campo)",solicitadoEm:agora,
-    origemId:p.origem_id,destinoId:p.destino_id,origemDetalhe:p.origem_endereco||"",destinoDetalhe:p.destino_endereco||"",itens:(p.cliente?[{desc:p.cliente,qtd:1,un:"cliente"}]:[]).concat(String(p.o_que||"").split("\n").map(l=>l.trim()).filter(Boolean).map(desc=>({desc,qtd:"",un:""}))),
+    origemId:p.origem_id,destinoId:p.destino_id,origemDetalhe:p.origem_endereco||"",destinoDetalhe:p.destino_endereco||"",paradas:Array.isArray(p.paradas)?p.paradas.map((q,k)=>Object.assign({id:"p"+k,tipo:q.tipo,localId:q.local_id||"",detalhe:q.local_id?"":q.endereco||"",status:"pendente"},q.cliente?{cliente:q.cliente}:{})):[],itens:(p.cliente?((p.clientes&&p.clientes.length?p.clientes:[p.cliente]).map(c=>({desc:c,qtd:1,un:"cliente"}))):[]).concat(String(p.o_que||"").split("\n").map(l=>l.trim()).filter(Boolean).map(desc=>({desc,qtd:"",un:""}))),
     agendadoPara:agora,agendadaEm:agora,equipeIds:[eq],veiculoId:r?r.veiculoId:null,observacoes:p.obs||"",iniciadoEm:st==="em_rota"?agora:null,rotaId:st==="em_rota"?r.id:null,cientes:{[eq]:agora},criadaNoCampo:true,custosExtra:[],
     historico:[{s:st,em:agora,por:S.uid||null,nota:"Criada no caminho por "+(S.meName||"equipe")+" · pedido por "+p.pedido_por+(st==="em_rota"?" · incluída na rota "+codR(r):"")}],criadoEm:agora});
   if(st==="em_rota")r.osIds=(r.osIds||[]).concat([id]);return {id,numero:n,status:st}}
+
+/* ---------- v113 · várias paradas na OS do celular e endereços salvos dos clientes ----------
+   A.ps = [{t:"retirada"|"entrega", v:idDoLocal|"__end", e:"endereço digitado", ll:[lat,lng]|null, cli:"cliente desta parada"}] */
+const normCli=n=>String(n||"").trim().replace(/\s+/g," ").toLowerCase();
+const endSalvos=nomes=>{const ks=new Set((nomes||[]).map(normCli).filter(Boolean));if(!ks.size)return [];
+  return (S.traslado_enderecos||[]).filter(x=>ks.has(x.clienteN||normCli(x.cliente))).sort((a,b)=>(b.vezes||0)-(a.vezes||0)||T(b.usadoEm)-T(a.usadoEm)).slice(0,6)};
+const clientesSalvos=()=>[...new Map((S.traslado_enderecos||[]).map(x=>[x.clienteN||normCli(x.cliente),x.cliente])).values()].sort((a,b)=>a.localeCompare(b));
+const novaPs=(t,v)=>({t,v:v||"",e:"",ll:null,cli:""});
+function psLocs(){const b=typeof baseTra==="function"?baseTra():"";return ativos(S.locais).slice().sort((x,y)=>(x.id===b?-1:y.id===b?1:0)||((x.tipo==="Fornecedor")-(y.tipo==="Fornecedor"))||sortNome(x,y))}
+function paradasEdHTML(A,tr){const locs=psLocs();const L=tr?["Embarque","Desembarque"]:["Retirada","Entrega"];const clis=(A.clis||[]).map(c=>c.trim()).filter(Boolean);
+  return `<div class="ms-box"><span class="ms-lbl">${tr?"Paradas · onde embarcam e desembarcam":"Paradas · onde retira e onde entrega"}</span>
+    ${A.ps.map((p,i)=>{const sv=p.v==="__end"?endSalvos(p.cli?[p.cli]:clis):[];
+      return `<div class="ps-r"><div class="ps-h"><span class="ps-n">${i+1}</span><span class="ps-tg" role="group" aria-label="Tipo da parada ${i+1}"><button type="button" data-pst="${i}" data-v="retirada" aria-pressed="${p.t==="retirada"}">${L[0]}</button><button type="button" data-pst="${i}" data-v="entrega" aria-pressed="${p.t==="entrega"}">${L[1]}</button></span>${A.ps.length>2?`<button type="button" class="ps-x" data-psx="${i}" aria-label="Tirar a parada ${i+1}">×</button>`:""}</div>
+        <select class="ms-in" data-psv="${i}"><option value="">Escolha…</option><option value="__end"${p.v==="__end"?" selected":""}>Digitar o endereço</option>${locs.map(l=>`<option value="${esc(l.id)}"${p.v===l.id?" selected":""}>${esc(l.nome)}${l.tipo==="Fornecedor"?" (fornecedor)":""}</option>`).join("")}</select>
+        ${p.v==="__end"?`${sv.length?`<div class="ps-sv"><small>Endereços já usados${clis.length>1&&!p.cli?"":""}:</small>${sv.map(x=>`<button type="button" class="ps-chip${p.e===x.endereco?" on":""}" data-pss="${i}" data-e="${esc(x.endereco)}" data-lat="${x.lat==null?"":x.lat}" data-lng="${x.lng==null?"":x.lng}">${ic("pin","ic sm")}<span>${esc(x.endereco)}${clis.length>1?` <i>${esc(x.cliente)}</i>`:""}</span></button>`).join("")}<small>ou digite outro:</small></div>`:""}
+          <div class="ac"><input class="ms-in" data-pse="${i}" id="pse${i}" type="text" autocomplete="off" maxlength="200" value="${esc(p.e)}" placeholder="Rua, número, bairro"><ul class="ac-l" id="pse${i}L"></ul></div>${p.ll?`<small class="ac-ok">${ic("ok","ic sm")}Endereço encontrado</small>`:""}`:""}
+        ${tr&&clis.length>1?`<select class="ms-in ps-cli" data-psc="${i}"><option value="">${p.t==="retirada"?"Quem embarca aqui: todos":"Quem desce aqui: todos"}</option>${clis.map(c=>`<option${normCli(p.cli)===normCli(c)?" selected":""}>${esc(c)}</option>`).join("")}</select>`:""}</div>`}).join("")}
+    <button type="button" class="btn ps-add" id="psAdd">${ic("plus","ic sm")}Adicionar parada</button></div>`}
+function bindParadasEd(A,re,guarda){
+  const g=()=>{guarda&&guarda();$$("[data-pse]").forEach(e=>{A.ps[+e.dataset.pse].e=e.value});$$("[data-psc]").forEach(e=>{A.ps[+e.dataset.psc].cli=e.value})};
+  $$("[data-pst]").forEach(b=>b.onclick=()=>{g();A.ps[+b.dataset.pst].t=b.dataset.v;re()});
+  $$("[data-psx]").forEach(b=>b.onclick=()=>{g();A.ps.splice(+b.dataset.psx,1);re()});
+  $$("[data-psv]").forEach(s=>s.onchange=()=>{g();const p=A.ps[+s.dataset.psv];p.v=s.value;p.ll=null;re();const e=$("#pse"+s.dataset.psv);if(e)e.focus()});
+  $$("[data-psc]").forEach(s=>s.onchange=()=>{g()});
+  $$("[data-pss]").forEach(b=>b.onclick=()=>{g();const p=A.ps[+b.dataset.pss];p.e=b.dataset.e;p.ll=b.dataset.lat!==""&&b.dataset.lng!==""?[+b.dataset.lat,+b.dataset.lng]:null;re()});
+  $$("[data-pse]").forEach(e=>{const i=+e.dataset.pse;bindEndereco(e,$("#pse"+i+"L"),ll=>{A.ps[i].ll=ll;if(ll){g();A.ps[i].e=e.value;re()}})});
+  const ad=$("#psAdd");if(ad)ad.onclick=()=>{g();A.ps.push(novaPs("entrega","__end"));re();const e=$("#pse"+(A.ps.length-1));if(e)e.focus()};
+}
+// banco sem o script 44: só a primeira e a última parada ficam na OS
+function avisoParadas(x,ps){if(S.demo||!ps||ps.length<=2)return;const o=(S.osAll||[]).find(z=>z.id===x.id);if(o&&!(o.paradas||[]).length)toast("Atenção: só a primeira e a última parada foram salvas. Peça para rodar o script 44 no Supabase.")}
+// valida e monta as paradas para o banco
+function paradasPayload(A,tr){const L=tr?["embarque","desembarque"]:["retirada","entrega"];
+  for(let i=0;i<A.ps.length;i++){const p=A.ps[i];if(!p.v)return {erro:"Parada "+(i+1)+": escolha o lugar."};if(p.v==="__end"&&p.e.trim().length<5)return {erro:"Parada "+(i+1)+": escreva o endereço."}}
+  if(!A.ps.some(p=>p.t==="retirada"))return {erro:"Inclua pelo menos uma parada de "+L[0]+"."};
+  if(!A.ps.some(p=>p.t==="entrega"))return {erro:"Inclua pelo menos uma parada de "+L[1]+"."};
+  if(A.ps[0].t!=="retirada")return {erro:"A primeira parada precisa ser de "+L[0]+"."};
+  if(A.ps.length===2&&A.ps[0].v===A.ps[1].v&&A.ps[0].v!=="__end")return {erro:"As duas paradas estão no mesmo lugar."};
+  const ord=A.ps.slice();   // retiradas/embarques continuam na ordem em que foram colocadas
+  return {ps:ord.map(p=>({tipo:p.t,local_id:p.v!=="__end"?p.v:null,endereco:p.v==="__end"?p.e.trim():null,cliente:(p.cli||"").trim()||null,lat:p.ll?p.ll[0]:null,lng:p.ll?p.ll[1]:null}))}}
 
 /* ---------- v112 · plantão do motorista de traslado ----------
    Motorista só do traslado (área Traslado e nenhuma outra): abre o plantão (veículo, checklist e km),
@@ -6987,13 +7035,15 @@ const endLocal=(localId,det)=>{const l=byId(S.locais,localId);return (l&&l.ender
 const cliDe=o=>((o.itens||[])[0]||{}).desc||o.solicitante||"Cliente";
 const traAbertas=r=>r?(S.osAll||[]).filter(o=>o.rotaId===r.id&&o.status==="em_rota").sort((a,b)=>T(a.iniciadoEm)-T(b.iniciadoEm)):[];
 const minDesde=iso=>{const m=Math.max(0,Math.round((Date.now()-T(iso))/60000));return m<60?m+" min":Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")};
-function traCardHTML(o){const ps=paradasDe(o),a=ps[0]||{},b=ps[ps.length-1]||{};const LL=(S._traLL||{})[o.id]||{};
-  const conf=S.traConf===o.id;
-  return `<div class="pl-tr"><div class="pl-tr-h"><b>${esc(cliDe(o))}</b><span class="num">${esc(fHora(o.iniciadoEm))} · ${esc(minDesde(o.iniciadoEm))}</span></div>
-    <p class="pl-tr-r">${esc(nomeP(a))} → <b>${esc(nomeP(b))}</b></p>
-    <div class="pl-tr-a">${a.localId&&a.localId===baseTra()?"":`<a class="btn sm" href="${esc(wazeUrl(endLocal(a.localId,a.detalhe),LL.o))}" target="_blank" rel="noopener">${ic("pin","ic sm")}Waze: buscar</a>`}<a class="btn sm" href="${esc(wazeUrl(endLocal(b.localId,b.detalhe),LL.d))}" target="_blank" rel="noopener">${ic("pin","ic sm")}Waze: levar</a></div>
-    ${conf?`<div class="pl-conf"><b>Entregou ${esc(cliDe(o))}?</b><span>O horário de agora (${esc(fHora(nowISO()))}) fica como o fim deste traslado.</span><div><button class="ms-cta" type="button" data-trasim="${esc(o.id)}">${ic("ok","ic lg")}Sim, entreguei</button><button class="btn ghost" type="button" data-tranao="1">Ainda não</button></div></div>`
-      :`<button class="ms-cta" type="button" data-traok="${esc(o.id)}">${ic("ok","ic lg")}Entreguei o cliente</button>`}</div>`}
+function traCardHTML(o){const ps=paradasDe(o);const LL=(S._traLL||{})[o.id]||[];const n=(o.itens||[]).filter(i=>i.un==="cliente").length||1;
+  const conf=S.traConf===o.id;const b=baseTra();
+  const wz=ps.map((p,k)=>({p,k})).filter(({p})=>!(p.localId&&p.localId===b));
+  return `<div class="pl-tr"><div class="pl-tr-h"><b>${esc(cliDe2(o))}</b><span class="num">${esc(fHora(o.iniciadoEm))} · ${esc(minDesde(o.iniciadoEm))}</span></div>
+    <p class="pl-tr-r">${ps.map(p=>esc(nomeP(p))).join(" → ")}</p>
+    <div class="pl-tr-a">${wz.map(({p,k})=>`<a class="btn sm" href="${esc(wazeUrl(endLocal(p.localId,p.detalhe),LL[k]))}" target="_blank" rel="noopener">${ic("pin","ic sm")}Waze: ${ps.length>2?(k+1)+" · ":""}${p.tipo==="retirada"?"buscar":"levar"}${p.cliente?" "+esc(p.cliente):""}</a>`).join("")}</div>
+    ${conf?`<div class="pl-conf"><b>Entregou ${n>1?"todos os clientes":esc(cliDe2(o))}?</b><span>O horário de agora (${esc(fHora(nowISO()))}) fica como o fim deste traslado.</span><div><button class="ms-cta" type="button" data-trasim="${esc(o.id)}">${ic("ok","ic lg")}Sim, entreguei</button><button class="btn ghost" type="button" data-tranao="1">Ainda não</button></div></div>`
+      :`<button class="ms-cta" type="button" data-traok="${esc(o.id)}">${ic("ok","ic lg")}${n>1?"Entreguei os clientes":"Entreguei o cliente"}</button>`}</div>`}
+const cliDe2=o=>{const c=(o.itens||[]).filter(i=>i.un==="cliente").map(i=>i.desc);return c.length?c.join(", "):cliDe(o)};
 const baseTra=()=>{const e=byId(S.equipe,meuEquipeId())||{};return e.baseLocalId||((ativos(S.locais).find(l=>/monte\s*carlo/i.test(l.nome))||ativos(S.locais)[0]||{}).id)||""};
 function plantaoHTML(){const r=minhaRota();
   if(!r)return `<a class="pl-ini" href="#rota/nova">${ic("van","ic xl")}<span><b>Começar o plantão</b><small>Escolha o veículo, faça o checklist e anote o km do painel. O km é contado do começo ao fim do plantão.</small></span><i>›</i></a>
@@ -7007,7 +7057,7 @@ function bindPlantao(){
   $$("[data-traok]").forEach(b=>b.onclick=()=>{S.traConf=b.dataset.traok;renderMissoes()});
   $$("[data-tranao]").forEach(b=>b.onclick=()=>{S.traConf=null;renderMissoes()});
   $$("[data-trasim]").forEach(b=>b.onclick=async()=>{const o=(S.osAll||[]).find(x=>x.id===b.dataset.trasim);if(!o)return;b.disabled=true;b.textContent="Salvando…";
-    try{await traConcluir(o);S.traConf=null;toast("Traslado de "+cliDe(o)+" concluído.");renderMissoes()}
+    try{await traConcluir(o);S.traConf=null;toast("Traslado de "+cliDe2(o)+" concluído.");renderMissoes()}
     catch(e){b.disabled=false;b.innerHTML=ic("ok","ic lg")+"Sim, entreguei";toast(/Failed to fetch|network/i.test((e&&e.message)||"")?"Sem internet. Toque de novo quando o sinal voltar.":(e&&e.message)||"Não foi possível salvar.")}})}
 async function traConcluir(o){const now=nowISO();const ps=JSON.parse(JSON.stringify(paradasDe(o)));const li=ps.length-1;const mesmo=Array.isArray(o.paradas)&&o.paradas.length===ps.length;
   ps.forEach((p,i)=>{if(p.status!=="feita"||i===li)Object.assign(p,{status:"feita",feitoEm:i===li?now:(p.feitoEm||now)})});
@@ -7023,48 +7073,51 @@ function bindEndereco(inp,lst,pick){if(!inp||!lst)return;let t=null,seq=0;
       lst.innerHTML=it.map((x,i)=>`<li><button type="button" data-aci="${i}">${ic("pin","ic sm")}<span>${esc(x.t)}</span></button></li>`).join("");
       lst.querySelectorAll("[data-aci]").forEach(b=>b.onclick=()=>{const x=it[+b.dataset.aci];inp.value=x.t;lst.innerHTML="";pick(x.ll)})}catch(e){lst.innerHTML=""}},400)})}
 function renderTraNovo(){
-  const bar=`<div class="ms-bar"><a class="ms-back" href="#missoes">${ic("back","ic")}Plantão</a><span class="ms-cod">Novo cliente</span></div>`;
+  const bar=`<div class="ms-bar"><a class="ms-back" href="#missoes">${ic("back","ic")}Plantão</a><span class="ms-cod">Novo traslado</span></div>`;
   const r=minhaRota();
-  if(!r){app.innerHTML=`<div class="fr-cf">${bar}<div class="ms-empty">${ic("van","ic xl")}<h2>Comece o plantão primeiro</h2><p>Escolha o veículo, faça o checklist e anote o km. Depois é só abrir cada cliente aqui.</p><a class="ms-cta" href="#rota/nova">Começar o plantão</a></div></div>`;return}
-  if(!S.tn)S.tn={cli:"",tel:"",o:baseTra(),oe:"",oLL:null,d:"__end",de:"",dLL:null,obs:""};const A=S.tn;
+  if(!r){app.innerHTML=`<div class="fr-cf">${bar}<div class="ms-empty">${ic("van","ic xl")}<h2>Comece o plantão primeiro</h2><p>Escolha o veículo, faça o checklist e anote o km. Depois é só abrir cada traslado aqui.</p><a class="ms-cta" href="#rota/nova">Começar o plantão</a></div></div>`;return}
+  if(!S.tn)S.tn={clis:[""],tel:"",obs:"",ps:[novaPs("retirada",baseTra()),novaPs("entrega","__end")]};const A=S.tn;
   if(A.fim){const F=A.fim;
     app.innerHTML=`<div class="fr-cf">${bar}<div class="ms-fim">${ic("ok","ic xl")}<h1>Traslado começou às ${esc(fHora(F.em))}</h1><p>${esc(F.cli)} · ${esc(F.cod)}</p></div>
-      ${F.buscar?`<a class="ms-cta" href="${esc(F.buscar)}" target="_blank" rel="noopener">${ic("pin","ic lg")}Waze: ir buscar o cliente</a>`:""}
-      <a class="ms-cta${F.buscar?" sec":""}" href="${esc(F.levar)}" target="_blank" rel="noopener">${ic("pin","ic lg")}Waze: levar o cliente</a>
-      <p class="ms-sub">Quando deixar o cliente, volte ao plantão e toque em <b>Entreguei o cliente</b>.</p>
+      ${F.waze.map((w,k)=>`<a class="ms-cta${k?" sec":""}" href="${esc(w.url)}" target="_blank" rel="noopener">${ic("pin","ic lg")}Waze: ${esc(w.lbl)}</a>`).join("")}
+      <p class="ms-sub">Quando deixar ${F.n>1?"os clientes":"o cliente"}, volte ao plantão e toque em <b>${F.n>1?"Entreguei os clientes":"Entreguei o cliente"}</b>.</p>
       <a class="btn ghost" href="#missoes" style="width:100%;justify-content:center;margin-top:8px">Voltar ao plantão</a></div>`;return}
-  const locs=ativos(S.locais).slice().sort((x,y)=>(x.id===baseTra()?-1:y.id===baseTra()?1:0)||((x.tipo==="Fornecedor")-(y.tipo==="Fornecedor"))||sortNome(x,y));
-  const sel=(id,v)=>`<select class="ms-in" id="${id}"><option value="__end"${v==="__end"?" selected":""}>Digitar o endereço</option>${locs.map(l=>`<option value="${esc(l.id)}"${v===l.id?" selected":""}>${esc(l.nome)}</option>`).join("")}</select>`;
-  const end=(k,ph)=>`<div class="ac"><input class="ms-in" id="tn${k}" type="text" autocomplete="off" value="${esc(A[k==="Oe"?"oe":"de"])}" placeholder="${esc(ph)}"><ul class="ac-l" id="tn${k}L"></ul></div>${A[k==="Oe"?"oLL":"dLL"]?`<small class="ac-ok">${ic("ok","ic sm")}Endereço encontrado</small>`:`<small class="ac-h">Digite rua e número e escolha na lista.</small>`}`;
-  app.innerHTML=`<div class="fr-cf">${bar}<h1 class="ms-h">Novo cliente</h1><p class="ms-sub">Plantão com ${esc(nomeVeic(r.veiculoId))}. O horário de início é agora, pelo relógio do celular.</p>
-    <div class="ms-box"><label class="ms-lbl" for="tnCli">Nome do cliente</label><div class="ms-mic"><input class="ms-in" id="tnCli" type="text" maxlength="80" value="${esc(A.cli)}" placeholder="Ex.: Sr. Marcos Vidal">${micBtn("tnCli")}</div></div>
-    <div class="ms-box"><label class="ms-lbl" for="tnO">Buscar o cliente em</label>${sel("tnO",A.o)}${A.o==="__end"?end("Oe","Endereço de onde buscar"):""}</div>
-    <div class="ms-box"><label class="ms-lbl" for="tnD">Levar para</label>${sel("tnD",A.d)}${A.d==="__end"?end("De","Endereço para onde levar"):""}</div>
+  const cl=clientesSalvos();
+  app.innerHTML=`<div class="fr-cf">${bar}<h1 class="ms-h">Novo traslado</h1><p class="ms-sub">Plantão com ${esc(nomeVeic(r.veiculoId))}. O horário de início é agora, pelo relógio do celular.</p>
+    <div class="ms-box"><span class="ms-lbl">${A.clis.length>1?"Clientes":"Cliente"}</span>
+      ${A.clis.map((c,i)=>`<div class="ps-cl"><input class="ms-in" data-tcl="${i}" type="text" maxlength="80" list="tnCliL" value="${esc(c)}" placeholder="${i?"Outro cliente":"Nome do cliente"}" aria-label="Cliente ${i+1}">${A.clis.length>1?`<button type="button" class="ps-x" data-tclx="${i}" aria-label="Tirar o cliente ${i+1}">×</button>`:""}</div>`).join("")}
+      <datalist id="tnCliL">${cl.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+      <button type="button" class="btn ps-add" id="tnCliAdd">${ic("plus","ic sm")}Mais um cliente</button></div>
+    ${paradasEdHTML(A,true)}
     <details class="ms-more"${A.tel||A.obs?" open":""}><summary>Telefone e observação (opcional)</summary><input class="ms-in" id="tnTel" type="tel" inputmode="tel" value="${esc(A.tel)}" placeholder="Telefone do cliente" style="margin-bottom:8px"><textarea class="ms-in" id="tnObs" rows="2" placeholder="Ex.: 2 malas, cadeira de rodas">${esc(A.obs)}</textarea></details>
     <p class="err" id="tnErr" role="alert"></p><button class="ms-cta" id="tnOk" type="button"${A.busy?" disabled":""}>${ic("van","ic lg")}${A.busy?"Começando…":"Começar o traslado"}</button></div>`;
-  const guarda=()=>{[["cli","tnCli"],["tel","tnTel"],["obs","tnObs"],["oe","tnOe"],["de","tnDe"]].forEach(([k,id])=>{const e=$("#"+id);if(e)A[k]=e.value})};
-  ["tnO","tnD"].forEach(id=>{const s=$("#"+id);s.onchange=()=>{guarda();if(id==="tnO"){A.o=s.value;A.oLL=null}else{A.d=s.value;A.dLL=null}renderTraNovo();const e=$(id==="tnO"?"#tnOe":"#tnDe");if(e)e.focus()}});
-  bindEndereco($("#tnOe"),$("#tnOeL"),ll=>{A.oLL=ll;if(ll){guarda();renderTraNovo()}});
-  bindEndereco($("#tnDe"),$("#tnDeL"),ll=>{A.dLL=ll;if(ll){guarda();renderTraNovo()}});
-  $$("[data-mic]").forEach(b=>b.onclick=()=>iniciarMic(b));
-  $("#tnOk").onclick=async()=>{pararMic();guarda();const er=$("#tnErr");er.textContent="";
-    const oe=A.o==="__end"?A.oe.trim():"",de=A.d==="__end"?A.de.trim():"";
-    const falta=A.cli.trim().length<2?"Escreva o nome do cliente.":A.o==="__end"&&oe.length<5?"Escreva o endereço de onde buscar.":A.d==="__end"&&de.length<5?"Escreva o endereço para onde levar.":A.o===A.d&&A.o!=="__end"?"Buscar e levar estão no mesmo lugar.":"";
-    if(falta){er.textContent=falta;return}
+  const guarda=()=>{$$("[data-tcl]").forEach(e=>{A.clis[+e.dataset.tcl]=e.value});const t=$("#tnTel");if(t)A.tel=t.value;const o=$("#tnObs");if(o)A.obs=o.value};
+  const re=()=>{const y=window.scrollY;renderTraNovo();window.scrollTo(0,y)};
+  bindParadasEd(A,re,guarda);
+  // cliente com endereço salvo: ao sair do campo, mostra os endereços dele nas paradas
+  $$("[data-tcl]").forEach(e=>e.onchange=()=>{guarda();if(endSalvos([e.value]).length)setTimeout(()=>{if(S.route==="tra-novo"&&S.tn===A)re()},0)});
+  $$("[data-tclx]").forEach(b=>b.onclick=()=>{guarda();const x=A.clis.splice(+b.dataset.tclx,1)[0];A.ps.forEach(p=>{if(normCli(p.cli)===normCli(x))p.cli=""});re()});
+  $("#tnCliAdd").onclick=()=>{guarda();A.clis.push("");re();const e=$$("[data-tcl]");if(e.length)e[e.length-1].focus()};
+  $("#tnOk").onclick=async()=>{guarda();$$("[data-pse]").forEach(e=>{A.ps[+e.dataset.pse].e=e.value});const er=$("#tnErr");er.textContent="";
+    const clis=A.clis.map(c=>c.trim()).filter(Boolean);
+    if(!clis.length||clis.some(c=>c.length<2)){er.textContent="Escreva o nome do cliente.";return}
+    const P=paradasPayload(A,true);if(P.erro){er.textContent=P.erro;return}
     const rr=minhaRota();if(!rr){er.textContent="O plantão foi encerrado. Comece um novo plantão.";return}
     A.busy=true;const b=$("#tnOk");b.disabled=true;b.textContent="Começando…";
-    const p={cliente:A.cli.trim(),origem_id:A.o!=="__end"?A.o:null,origem_endereco:oe||null,destino_id:A.d!=="__end"?A.d:null,destino_endereco:de||null,o_que:"",carga:"leve",
-      pedido_por:A.cli.trim(),telefone:A.tel.trim()||null,obs:A.obs.trim()||null,rota_id:rr.id,ja_comecar:true};
+    const p0=P.ps[0],pN=P.ps[P.ps.length-1];
+    const p={cliente:clis.join(", "),clientes:clis,paradas:P.ps,origem_id:p0.local_id,origem_endereco:p0.endereco,destino_id:pN.local_id,destino_endereco:pN.endereco,o_que:"",carga:"leve",
+      pedido_por:clis.join(", "),telefone:A.tel.trim()||null,obs:A.obs.trim()||null,rota_id:rr.id,ja_comecar:true};
     if(temAreaOS())p.area="traslado";
-    try{const x=await criarOSCampo(p);
+    try{const x=await criarOSCampo(p);avisoParadas(x,P.ps);
       if(x.status!=="em_rota")throw new Error("O plantão não está em andamento. Confira em Encerrar o plantão.");
-      S._traLL=S._traLL||{};S._traLL[x.id]={o:A.oLL,d:A.dLL};
-      const buscar=A.o==="__end"||A.o!==baseTra()?wazeUrl(endLocal(p.origem_id,oe),A.oLL):"";
-      S.tn={fim:{id:x.id,cod:"OS-"+String(x.numero).padStart(4,"0"),cli:p.cliente,em:nowISO(),buscar,levar:wazeUrl(endLocal(p.destino_id,de),A.dLL)}};renderTraNovo();window.scrollTo(0,0)}
+      S._traLL=S._traLL||{};S._traLL[x.id]=A.ps.map(q=>q.ll);
+      const lblT=t=>t==="retirada"?"buscar":"levar";
+      const waze=A.ps.map((q,k)=>({q,k})).filter(({q})=>!(q.v===baseTra())).map(({q,k})=>({lbl:(A.ps.length>2?"parada "+(k+1)+" · ":"")+lblT(q.t)+(q.cli?" "+q.cli:""),url:wazeUrl(endLocal(q.v!=="__end"?q.v:null,q.v==="__end"?q.e:""),q.ll)}));
+      if(!S.demo)carregar("traslado_enderecos").catch(()=>{});
+      S.tn={fim:{id:x.id,cod:"OS-"+String(x.numero).padStart(4,"0"),cli:clis.join(", "),n:clis.length,em:nowISO(),waze}};renderTraNovo();window.scrollTo(0,0)}
     catch(e){console.error(e);A.busy=false;b.disabled=false;b.innerHTML=ic("van","ic lg")+"Começar o traslado";const m=(e&&e.message)||"";
-      er.textContent=/criar_os_campo|schema cache|Could not find/i.test(m)?"Falta rodar o script 36 no Supabase.":/Failed to fetch|NetworkError|network/i.test(m)?"Sem internet. Seus dados continuam aqui: toque de novo quando o sinal voltar.":m||"Não foi possível começar."}};
+      er.textContent=/criar_os_campo|schema cache|Could not find/i.test(m)?"Falta rodar o script 44 no Supabase.":/Failed to fetch|NetworkError|network/i.test(m)?"Sem internet. Seus dados continuam aqui: toque de novo quando o sinal voltar.":m||"Não foi possível começar."}};
 }
-
 /* ---------- coordenação: rotas do dia ---------- */
 
 // v66: resumo do uso (rodado · nas OS · fora das OS) com justificativa da coordenação
@@ -7181,7 +7234,8 @@ function loadDemoVolta(){
 }
 
 // v68: demonstração da segurança e do traslado
-function loadDemoSegTra(){const D=n=>new Date(Date.now()-n*DIA_MS);const at=(n,h,m)=>{const x=D(n);x.setHours(h,m,0,0);return x.toISOString()};
+const demoEnderecos=()=>{const a=nowISO();return [["Sr. Marcos Vidal","Rua Oscar Freire, 900 · Jardim Paulista · São Paulo",-23.5617,-46.6688,4],["Sr. Marcos Vidal","Av. Brigadeiro Faria Lima, 3477 · Itaim Bibi · São Paulo",-23.5868,-46.6823,1],["Sra. Helena Prado","Rua Haddock Lobo, 1626 · Cerqueira César · São Paulo",-23.5618,-46.6655,2]].map(([c,e,la,ln,v],i)=>({id:"te"+i,cliente:c,clienteN:normCli(c),endereco:e,lat:la,lng:ln,vezes:v,usadoEm:a}))};
+function loadDemoSegTra(){const D=n=>new Date(Date.now()-n*DIA_MS);const at=(n,h,m)=>{const x=D(n);x.setHours(h,m,0,0);return x.toISOString()};S.traslado_enderecos=demoEnderecos();
   S.equipe.push({id:"es1",nome:"Segurança A",funcao:"Segurança",ativo:true,areas:["seguranca"],perfilId:"demo-s1"},{id:"es2",nome:"Segurança B",funcao:"Segurança",ativo:true,areas:["seguranca"],perfilId:null},
     {id:"et1",nome:"Motorista Traslado",funcao:"Motorista",ativo:true,areas:["traslado"],perfilId:"demo-t1"});
   const vs=S.veiculos.filter(v=>v.ativo!==false);const vS=vs.find(v=>/sw4|corolla/i.test(v.nome))||vs[vs.length-1];

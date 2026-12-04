@@ -907,3 +907,13 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
   - O traslado começa no toque em "Começar o traslado" e termina no toque em **Entreguei o cliente**, com o horário do celular. Não pede km por cliente.
   - **Encerrar o plantão**: km do painel e "Como o veículo está voltando?". O km do plantão é a diferença entre o começo e o fim.
 - Os traslados marcados pela coordenação continuam aparecendo na lista, como antes.
+
+## Atualização 113 · Várias paradas e endereços salvos
+- **Nova OS no caminho** (logística) e **Novo traslado** (plantão do traslado): agora dá para incluir **várias paradas**. Cada parada é Retirada/Entrega (ou Embarque/Desembarque), com local da lista ou endereço digitado; "Adicionar parada" e × para tirar.
+- **Traslado com mais de um cliente**: "Mais um cliente"; em cada parada dá para dizer quem embarca ou desce ali. O Waze abre para cada parada.
+- **Endereços dos clientes ficam salvos**: ao escrever o nome de um cliente que já foi levado, aparecem os endereços já usados com ele (um toque preenche). Se for outro endereço, é só digitar. O nome também é sugerido enquanto digita.
+- Banco: rode `supabase/44_varias_paradas_enderecos.sql`.
+
+## Atualização 114 · Equipe de campo da manutenção
+- Quem tem acesso "Equipe de campo" e trabalha **só na manutenção** (Cadastros › Equipe com a área Manutenção, ou Usuários › Trabalha em: Manutenção) agora abre o app direto em **Ordens da manutenção**: todas as OS abertas da manutenção, com iniciar, pausar e finalizar, igual ao "Celular da manutenção". Antes caía na tela da logística.
+- Banco: rode `supabase/45_campo_manutencao.sql` (libera a leitura das OS da manutenção e as ações para essa equipe).

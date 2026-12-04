@@ -1629,3 +1629,20 @@ body.tvmode{overflow:hidden}
 .ac-l li:last-child button{border-bottom:0}.ac-l button:hover,.ac-l button:focus-visible{background:var(--hover)}
 .ac-ok{display:inline-flex;gap:4px;align-items:center;color:#2E7D4F;font-weight:600;font-size:12.5px;margin-top:6px}.ac-h{display:block;color:var(--mute);font-size:12.5px;margin-top:6px}
 :root{--versao-css:"112"}
+/* v113 · várias paradas e endereços salvos */
+.ps-r{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--bg)}
+.ps-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ps-n{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:#7A1E1A;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.ps-tg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px;flex:1}
+.ps-tg button{flex:1;border:0;background:none;font:600 13px/1 var(--font);color:var(--mute);padding:9px 6px;border-radius:8px;cursor:pointer}
+.ps-tg button[aria-pressed="true"]{background:#7A1E1A;color:#fff}
+.ps-x{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:20px;line-height:1;color:var(--mute);cursor:pointer}
+.ps-cl{display:flex;gap:8px;align-items:center;margin-bottom:8px}.ps-cl .ms-in{flex:1}
+.ps-cli{margin-top:8px}
+.ps-add{width:100%;justify-content:center;margin-top:4px}
+.ps-sv{display:flex;flex-direction:column;gap:6px;margin:8px 0 0}.ps-sv small{color:var(--mute);font-size:12.5px}
+.ps-chip{display:flex;gap:8px;align-items:flex-start;text-align:left;width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;font:inherit;font-size:14px;color:inherit;cursor:pointer}
+.ps-chip i{font-style:normal;color:var(--mute);font-size:12.5px}.ps-chip.on{border-color:#2E7D4F;background:#EEF6F0}
+:root{--versao-css:"113"}
+.ps-cl{flex-wrap:wrap}.ps-cl .ms-in{flex:1 1 calc(100% - 46px);min-width:0}.ps-cl .mic{order:3;flex:1 1 100%;margin:0}
+:root{--versao-css:"114"}
