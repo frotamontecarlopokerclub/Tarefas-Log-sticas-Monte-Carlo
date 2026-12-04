@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=111;console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=112;console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -447,6 +447,7 @@ function usrCard(p){
     <div class="uc-f">
       <div class="uc-x" data-show="*"><label for="pp-${esc(p.id)}">Acesso</label><select id="pp-${esc(p.id)}"${eu?" disabled":""}>${optsS(PAPEIS,p.papel)}</select></div>
       <div class="uc-x" data-show="campo"${vis("campo")}><label for="pf-${esc(p.id)}">Função</label><select id="pf-${esc(p.id)}">${optsS([["","Manter / Ajudante"]].concat(FUNCOES.map(f=>[f,f])),eqp&&eqp.funcao||"")}</select></div>
+      <div class="uc-x" data-show="campo"${vis("campo")}><label for="pt-${esc(p.id)}">Trabalha em</label><select id="pt-${esc(p.id)}">${optsS([["","Manter"+(eqp?" ("+areasDe(eqp).map(a=>AREA_NOME[a]||a).join(", ")+")":"")],["logistica","Logística"],["traslado","Só traslado (motorista do traslado)"],["seguranca","Segurança"],["manutencao","Manutenção"],["frota","Frota"]],"")}</select></div>
       <div class="uc-x" data-show="campo"${vis("campo")}><label for="pe-${esc(p.id)}">Ficha na equipe</label><select id="pe-${esc(p.id)}"><option value="">${eqp?"Manter a atual ("+esc(eqp.nome)+")":"Criar sozinho com o nome da pessoa"}</option>${S.equipe.filter(e=>!e.perfilId&&e.ativo!==false).sort(sortNome).map(e=>`<option value="${esc(e.id)}">Usar ficha sem login: ${esc(e.nome)}${e.funcao?" · "+esc(e.funcao):""}</option>`).join("")}</select></div>
       <div class="uc-x" data-show="logistica"${vis("logistica")}><label for="pa-${esc(p.id)}">Área</label><select id="pa-${esc(p.id)}"${eu?" disabled":""}>${optsS(AREAS_ACESSO,p.papel==="logistica"?(p.areaAcesso||"ambas"):"ambas")}</select></div>
       <div class="uc-x" data-show="setor"${vis("setor")}><label for="ps-${esc(p.id)}">Setor</label><select id="ps-${esc(p.id)}"${eu?" disabled":""}>${optsSetores(p.setorId||"","Sem setor")}</select></div>
@@ -488,7 +489,10 @@ function bindUsuarios(){
       if(S.demo){b.disabled=false;toast("No modo demonstração nada é salvo.");return}
       const {error}=await sb.rpc("definir_campo",{alvo:id,pessoa:pe,p_funcao:fn});b.disabled=false;
       if(error){toast(/definir_campo|schema cache|Could not find|p_funcao/i.test(error.message||"")?"Rode o script 21 no Supabase para liberar a equipe sem escolher a pessoa.":(error.message||"Não foi possível salvar."));return}
-      await Promise.all([carregar("perfis"),carregar("equipe")]);buildNav();toast("Acesso liberado: a pessoa já está na equipe e pode ser escalada nas OS");renderCadastros();return}
+      const ar=($("#pt-"+id)||{}).value;
+      if(ar){await carregar("equipe");const e=S.equipe.find(x=>x.perfilId===id);
+        if(e){const {error:e2}=await sb.from("equipe").update(temAreasEq()?{areas:[ar],area:ar}:{area:ar}).eq("id",e.id);if(e2)toast("Acesso salvo, mas a área não: "+e2.message)}}
+      await Promise.all([carregar("perfis"),carregar("equipe")]);buildNav();toast(ar==="traslado"?"Acesso liberado: motorista do traslado. No celular ele vê só o plantão do traslado.":"Acesso liberado: a pessoa já está na equipe e pode ser escalada nas OS");renderCadastros();return}
     const area=papel==="logistica"?$("#pa-"+id).value:"ambas";
     let {error}=await sb.rpc("definir_acesso_area",{alvo:id,novo_papel:papel,novo_setor:$("#ps-"+id).value||null,pode_local:papel==="setor"&&$("#pl-"+id).checked,nova_area:area});
     if(error&&/definir_acesso_area|schema cache|Could not find the function/i.test(error.message||"")){ ({error}=await sb.rpc("definir_acesso",{alvo:id,novo_papel:papel,novo_setor:$("#ps-"+id).value||null,pode_local:papel==="setor"&&$("#pl-"+id).checked})); if(!error&&area!=="ambas") toast("Rode o script 09 no Supabase para salvar a área."); }
@@ -578,7 +582,7 @@ function route(){
   let bloq=false;{const ap=areasPermitidas();if(novaArea&&ap.length&&!ap.includes(novaArea)){novaArea=null;h="";bloq=true}}
   if(novaArea&&novaArea!==S.area){S.area=novaArea;try{localStorage.setItem("mc-area",S.area)}catch(e){}buildNav()}
   if(h==="m-chamado"&&isMan())h="m-nova";
-  const c=navCfg();const ok=c.top.concat(c.more,c.mob,c.cta?[c.cta]:[],S.role==="campo"?["missao","conferir","lavar","veiculos","emergencia","rota","campo-os","seg","abastecer"]:S.role==="oficina"?["m-exec"]:S.role==="tv"?[]:["m-eq"].concat(S.role==="log"||S.role==="ver"?["veiculo"]:[],S.role==="log"?["veiculo-editar","conferir","lavar","emergencia"]:[]));
+  const c=navCfg();const ok=c.top.concat(c.more,c.mob,c.cta?[c.cta]:[],S.role==="campo"?["missao","conferir","lavar","veiculos","emergencia","rota","campo-os","seg","abastecer","tra-novo"]:S.role==="oficina"?["m-exec"]:S.role==="tv"?[]:["m-eq"].concat(S.role==="log"||S.role==="ver"?["veiculo"]:[],S.role==="log"?["veiculo-editar","conferir","lavar","emergencia"]:[]));
   S.route=ok.includes(h)?h:c.home; S.routeArg=ok.includes(h)?(arg||null):null;
   if(bloq){try{history.replaceState(null,"","#"+S.route)}catch(e){}}
   $("#sheetL").innerHTML="";
@@ -603,10 +607,10 @@ function render(force){
   else if(S.route==="conferir"||S.route==="veiculo-editar"||S.route==="lavar"||S.route==="emergencia"||S.route==="abastecer"){ if(force||!formMounted){ ({conferir:renderConferir,lavar:renderLavar,emergencia:renderEmergencia,abastecer:renderAbastecer}[S.route]||renderVeiculoEditar)(); formMounted=true; } }
   else { formMounted=false;
     const fn={painel:renderPainel,ordens:renderOrdens,agenda:renderAgenda,cadastros:renderCadastros,pedidos:renderPedidos,meus:renderMeus,relatorio:renderRelatorio,"rel-pdf":renderRelPdf,
-      gestao:renderGestao,missoes:renderMissoes,veiculos:renderVeicCampo,seg:renderSeg,"seg-usos":renderSegUsos,"m-painel":renderMPainel,"m-ordens":renderMOrdens,"m-prev":renderMPrev,"m-equip":renderMEquip,"m-eq":renderMEq,"m-meus":renderMMeus,frota:renderFrota,veiculo:renderVeiculo,"f-painel":renderFPainel,"f-os":renderFOs,rota:renderRota,"campo-os":renderNovaCampo,"rotas-dia":renderRotasDia,"m-tv":renderMTv,"m-fila":renderMFila,"m-exec":renderMExec,"f-comb":renderFComb,"f-mon":renderFMon,eficiencia:renderEficiencia,funcionario:renderFuncionario,"f-conf":renderFConf,"f-lav":renderFLav,"f-serv":renderFServ}[S.route]||renderPainel;
+      gestao:renderGestao,missoes:renderMissoes,"tra-novo":renderTraNovo,veiculos:renderVeicCampo,seg:renderSeg,"seg-usos":renderSegUsos,"m-painel":renderMPainel,"m-ordens":renderMOrdens,"m-prev":renderMPrev,"m-equip":renderMEquip,"m-eq":renderMEq,"m-meus":renderMMeus,frota:renderFrota,veiculo:renderVeiculo,"f-painel":renderFPainel,"f-os":renderFOs,rota:renderRota,"campo-os":renderNovaCampo,"rotas-dia":renderRotasDia,"m-tv":renderMTv,"m-fila":renderMFila,"m-exec":renderMExec,"f-comb":renderFComb,"f-mon":renderFMon,eficiencia:renderEficiencia,funcionario:renderFuncionario,"f-conf":renderFConf,"f-lav":renderFLav,"f-serv":renderFServ}[S.route]||renderPainel;
     // preserva foco em campos de busca
     const ae=document.activeElement, aid=ae&&ae.id, pos=ae&&ae.selectionStart;
-    if(!force&&((S.route==="cadastros"&&S.cadEdit)||(S.route==="pedidos"&&S.recusando)||(S.route==="m-equip"&&S.eqEdit)||(S.route==="m-prev"&&S.planEdit)||(S.route==="m-eq"&&S.editEq)||(S.route==="veiculo"&&S.vServ)||(S.route==="f-comb"&&S.ab)||(S.route==="f-mon"&&S._mapa)||(S.route==="m-exec"&&S.ox&&(S.ox.modo||S.ox.sel.length))||(S.route==="rota"&&S.rt&&(S.rt.k==="nova"||S.rt.km||S.rt.busy))||(S.route==="eficiencia"&&S.efTab==="salarios")||(S.route==="campo-os"&&S.nc&&!S.nc.fim))) { /* não redesenha durante edição */ }
+    if(!force&&((S.route==="cadastros"&&S.cadEdit)||(S.route==="pedidos"&&S.recusando)||(S.route==="m-equip"&&S.eqEdit)||(S.route==="m-prev"&&S.planEdit)||(S.route==="m-eq"&&S.editEq)||(S.route==="veiculo"&&S.vServ)||(S.route==="f-comb"&&S.ab)||(S.route==="f-mon"&&S._mapa)||(S.route==="tra-novo"&&S.tn&&!S.tn.fim)||(S.route==="m-exec"&&S.ox&&(S.ox.modo||S.ox.sel.length))||(S.route==="rota"&&S.rt&&(S.rt.k==="nova"||S.rt.km||S.rt.busy))||(S.route==="eficiencia"&&S.efTab==="salarios")||(S.route==="campo-os"&&S.nc&&!S.nc.fim))) { /* não redesenha durante edição */ }
     else fn();
     if(aid){const el=document.getElementById(aid); if(el&&el!==ae){el.focus(); try{if(pos!=null)el.setSelectionRange(pos,pos)}catch(e){}}}
   }
@@ -1770,7 +1774,7 @@ const CAD={
   solicitantes:{t:"Solicitantes",col:"solicitantes",desc:"Quem pede serviços à logística. O WhatsApp cadastrado recebe o aviso de conclusão.",
     f:[["nome","Nome","text"],["telefone","WhatsApp","tel"],["setorId","Setor","setor"]],m:x=>[fFone(x.telefone),x.setorId?nomeSetor(x.setorId):""]},
   equipe:{t:"Equipe",col:"equipe",desc:"Motoristas, ajudantes, técnicos e coordenação que executam as OS. A área define em qual lista a pessoa aparece. A base é de onde o motorista sai com o veículo e para onde volta (a OS termina na volta).",
-    f:[["nome","Nome","text"],["funcao","Função","select",FUNCOES],["areas","Áreas onde trabalha (pode marcar mais de uma)","multi",AREAS_EQ],["telefone","Telefone","tel"],["baseLocalId","Base (onde pega e devolve o veículo)","local"],["custoHora","Custo por hora (R$)","money"],["especialidades","Especialidades na manutenção (pode marcar mais de uma)","multi",ESPECIALIDADES]],m:x=>[[x.funcao,areasTxt(areasDe(x))].filter(Boolean).join(" · ")+((x.especialidades||[]).length?" · "+x.especialidades.join(", "):""),[x.telefone,custoPessoaTxt(x)].filter(Boolean).join(" · ")]},
+    f:[["nome","Nome","text"],["funcao","Função","select",FUNCOES],["areas","Áreas onde trabalha (pode marcar mais de uma; só Traslado = motorista do traslado, vê só o plantão)","multi",AREAS_EQ],["telefone","Telefone","tel"],["baseLocalId","Base (onde pega e devolve o veículo)","local"],["custoHora","Custo por hora (R$)","money"],["especialidades","Especialidades na manutenção (pode marcar mais de uma)","multi",ESPECIALIDADES]],m:x=>[[x.funcao,areasTxt(areasDe(x))].filter(Boolean).join(" · ")+((x.especialidades||[]).length?" · "+x.especialidades.join(", "):""),[x.telefone,custoPessoaTxt(x)].filter(Boolean).join(" · ")]},
   prestadores:{t:"Prestadores",col:"prestadores",desc:"Empresas e profissionais terceirizados. O painel soma OS e custos por prestador.",
     f:[["nome","Nome","text"],["areas","Áreas que atende","multi",AREAS_PR],["especialidade","Especialidade","select",MCATS.concat(["Veículos"])],["telefone","Telefone","tel"],["contato","Contato","text"],["documento","CNPJ / CPF","text"]],m:x=>[[x.especialidade,x.telefone].filter(Boolean).join(" · "),x.contato||x.documento]},
   veiculos:{t:"Veículos",col:"veiculos",desc:"Frota usada nas movimentações. Toque em Editar para o cadastro completo, ou veja tudo em Frota.",
@@ -3585,15 +3589,17 @@ function renderMissoes(){
   if(!id){app.innerHTML=h+`<div class="ms-empty">${ic("clock","ic xl")}<h2>Sua conta ainda não está ligada à equipe</h2><p>Avise a coordenação de Facilities para concluir a liberação do seu acesso.</p></div>${sairHTML()}`;bindSairMs();return}
   const L=minhasMissoes();const agora=L.filter(x=>x.ativo),antes=L.filter(x=>!x.ativo&&x.quando&&dayKey(x.quando)<dayKey(new Date())),hoje=L.filter(x=>!x.ativo&&x.quando&&dayKey(x.quando)===dayKey(new Date())),dep=L.filter(x=>!x.ativo&&(!x.quando||dayKey(x.quando)>dayKey(new Date())));
   const F=feitasHoje();
-  h+=segCardHTML()+(souLogCampo()||souTra()?rotaCardHTML():"")+menuCampoHTML();
-  if(!L.length) h+=`<div class="ms-empty">${ic("ok","ic xl")}<h2>Nenhuma missão para você agora</h2><p>Quando a coordenação escalar você, a missão aparece aqui na hora.</p></div>`;
-  if(agora.length) h+=`<h2 class="ms-sec">Em andamento</h2>${agora.map(msCard).join("")}`;
+  const traSo=souTraSo();
+  h+=segCardHTML()+(traSo?plantaoHTML():(souLogCampo()||souTra()?rotaCardHTML():"")+menuCampoHTML());
+  if(!L.length&&!traSo) h+=`<div class="ms-empty">${ic("ok","ic xl")}<h2>Nenhuma missão para você agora</h2><p>Quando a coordenação escalar você, a missão aparece aqui na hora.</p></div>`;
+  const rPl=traSo?minhaRota():null;const agoraV=rPl?agora.filter(x=>!(x.k==="log"&&x.o.rotaId===rPl.id&&x.o.status==="em_rota")):agora;
+  if(agoraV.length) h+=`<h2 class="ms-sec">Em andamento</h2>${agoraV.map(msCard).join("")}`;
   if(antes.length) h+=`<h2 class="ms-sec">De dias anteriores</h2><p class="ms-sub ms-antes">${ic("clock","ic sm")} Se você já fez e não conseguiu registrar (sem bateria ou sem internet), abra e informe o dia e a hora de cada etapa.</p>${antes.map(msCard).join("")}`;
   if(hoje.length) h+=`<h2 class="ms-sec">Para hoje</h2>${hoje.map(msCard).join("")}`;
   if(dep.length) h+=`<h2 class="ms-sec">Próximos dias</h2>${dep.map(msCard).join("")}`;
   if(F.length) h+=`<h2 class="ms-sec">Feitas hoje · ${F.length}</h2>${F.map(x=>`<div class="ms-done">${ic("ok","ic sm")}<span><b>${esc(x.k==="log"?codigo(x.o):codM(x.o))}</b> ${esc(tituloMs(x))}</span><span class="num">${fHora(x.o.concluidoEm)}</span></div>`).join("")}`;
   app.innerHTML=h+sairHTML();
-  $$("[data-ms]").forEach(b=>b.onclick=()=>{location.hash="#missao/"+b.dataset.ms});bindSairMs();
+  $$("[data-ms]").forEach(b=>b.onclick=()=>{location.hash="#missao/"+b.dataset.ms});bindSairMs();if(traSo)bindPlantao();
 }
 const sairHTML=()=>S.demo?"":`<div class="ms-out"><span>Conectado como <b>${esc(S.meName||"")}</b></span><button class="btn ghost" id="msSair" type="button">Sair</button></div>`;
 function bindSairMs(){const b=$("#msSair");if(b)b.onclick=sair}
@@ -6795,7 +6801,7 @@ function renderRota(){
     const tile=v=>{const sv=situacaoVeic(v.id);const uso=sv&&sv.k==="uso"&&sv.pessoaId!==meu,man=sv&&sv.k==="manutencao",res=sv&&sv.k==="reservado";
       return `<button type="button" class="ms-tile${A.vid===v.id?" on":""}${res&&sv.pessoaId!==meu?" res":""}" data-rv="${esc(v.id)}"${uso||man?" disabled":""}><b>${esc(v.nome)}</b><small>${esc(v.placa||"")}${sv?" · "+esc(sitVeicTxt(sv,meu)):""}</small></button>`};
     const chkN=o=>`<label class="ms-chk"><input type="checkbox" data-nsel="${esc(o.id)}"${(A.sel||[]).includes(o.id)?" checked":""}><span><b>${esc(codigo(o))}</b> ${esc(paradasDe(o).map(nomeP).join(" → "))}<small>${esc(quandoTxt(o.agendadoPara))}${o.veiculoId&&o.veiculoId!==A.vid?" · marcada para "+esc(nomeVeic(o.veiculoId)):""}</small></span></label>`;
-    let h=bar+`<h1 class="ms-h">Retirar o veículo</h1><p class="ms-sub">Checklist rápido e km do painel. O veículo fica com você até a devolução.</p>
+    let h=bar+(souTraSo()?`<h1 class="ms-h">Começar o plantão</h1><p class="ms-sub">Checklist rápido e km do painel. O veículo fica com você até encerrar o plantão; o km do plantão é a diferença entre o começo e o fim.</p>`:`<h1 class="ms-h">Retirar o veículo</h1><p class="ms-sub">Checklist rápido e km do painel. O veículo fica com você até a devolução.</p>`)+`
       <div class="ms-box"><span class="ms-lbl">Veículo</span><div class="ms-tiles">${veicCampo().map(tile).join("")}</div></div>
       <div class="ms-box"><span class="ms-lbl">Checklist rápido</span><button type="button" class="ms-cta sec" id="rtTudo" style="margin:4px 0 10px">${ic("ok","ic")}Tudo OK</button>
         ${A.ck.map((c,i)=>`<div class="ms-ck"><span>${esc(c.nome)}</span><span class="ms-ckb"><button type="button" class="${c.ok===true?"on ok":""}" data-rck="${i}" data-v="1">OK</button><button type="button" class="${c.ok===false?"on pb":""}" data-rck="${i}" data-v="0">Problema</button></span>${c.ok===false?`<input type="text" class="ms-in" id="rck-${i}" placeholder="O que está com problema?" value="${esc(c.obs||"")}">`:""}</div>`).join("")}</div>
@@ -6969,6 +6975,95 @@ async function criarOSCampo(p){
     agendadoPara:agora,agendadaEm:agora,equipeIds:[eq],veiculoId:r?r.veiculoId:null,observacoes:p.obs||"",iniciadoEm:st==="em_rota"?agora:null,rotaId:st==="em_rota"?r.id:null,cientes:{[eq]:agora},criadaNoCampo:true,custosExtra:[],
     historico:[{s:st,em:agora,por:S.uid||null,nota:"Criada no caminho por "+(S.meName||"equipe")+" · pedido por "+p.pedido_por+(st==="em_rota"?" · incluída na rota "+codR(r):"")}],criadoEm:agora});
   if(st==="em_rota")r.osIds=(r.osIds||[]).concat([id]);return {id,numero:n,status:st}}
+
+/* ---------- v112 · plantão do motorista de traslado ----------
+   Motorista só do traslado (área Traslado e nenhuma outra): abre o plantão (veículo, checklist e km),
+   abre um traslado por cliente (nome e endereço, com busca do endereço e Waze), confirma a entrega
+   e encerra o plantão com o km. O km conta só no plantão; o tempo de cada cliente vem do relógio do
+   celular: do toque em "Começar" ao toque em "Entreguei o cliente". */
+const souTraSo=()=>!!meuEquipeId()&&souTra()&&!souLogCampo();
+const wazeUrl=(ad,ll)=>ll&&isFinite(ll[0])?`https://waze.com/ul?ll=${ll[0]},${ll[1]}&navigate=yes`:`https://waze.com/ul?q=${encodeURIComponent(ad||"")}&navigate=yes`;
+const endLocal=(localId,det)=>{const l=byId(S.locais,localId);return (l&&l.endereco)||det||(l?l.nome:"")};
+const cliDe=o=>((o.itens||[])[0]||{}).desc||o.solicitante||"Cliente";
+const traAbertas=r=>r?(S.osAll||[]).filter(o=>o.rotaId===r.id&&o.status==="em_rota").sort((a,b)=>T(a.iniciadoEm)-T(b.iniciadoEm)):[];
+const minDesde=iso=>{const m=Math.max(0,Math.round((Date.now()-T(iso))/60000));return m<60?m+" min":Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")};
+function traCardHTML(o){const ps=paradasDe(o),a=ps[0]||{},b=ps[ps.length-1]||{};const LL=(S._traLL||{})[o.id]||{};
+  const conf=S.traConf===o.id;
+  return `<div class="pl-tr"><div class="pl-tr-h"><b>${esc(cliDe(o))}</b><span class="num">${esc(fHora(o.iniciadoEm))} · ${esc(minDesde(o.iniciadoEm))}</span></div>
+    <p class="pl-tr-r">${esc(nomeP(a))} → <b>${esc(nomeP(b))}</b></p>
+    <div class="pl-tr-a">${a.localId&&a.localId===baseTra()?"":`<a class="btn sm" href="${esc(wazeUrl(endLocal(a.localId,a.detalhe),LL.o))}" target="_blank" rel="noopener">${ic("pin","ic sm")}Waze: buscar</a>`}<a class="btn sm" href="${esc(wazeUrl(endLocal(b.localId,b.detalhe),LL.d))}" target="_blank" rel="noopener">${ic("pin","ic sm")}Waze: levar</a></div>
+    ${conf?`<div class="pl-conf"><b>Entregou ${esc(cliDe(o))}?</b><span>O horário de agora (${esc(fHora(nowISO()))}) fica como o fim deste traslado.</span><div><button class="ms-cta" type="button" data-trasim="${esc(o.id)}">${ic("ok","ic lg")}Sim, entreguei</button><button class="btn ghost" type="button" data-tranao="1">Ainda não</button></div></div>`
+      :`<button class="ms-cta" type="button" data-traok="${esc(o.id)}">${ic("ok","ic lg")}Entreguei o cliente</button>`}</div>`}
+const baseTra=()=>{const e=byId(S.equipe,meuEquipeId())||{};return e.baseLocalId||((ativos(S.locais).find(l=>/monte\s*carlo/i.test(l.nome))||ativos(S.locais)[0]||{}).id)||""};
+function plantaoHTML(){const r=minhaRota();
+  if(!r)return `<a class="pl-ini" href="#rota/nova">${ic("van","ic xl")}<span><b>Começar o plantão</b><small>Escolha o veículo, faça o checklist e anote o km do painel. O km é contado do começo ao fim do plantão.</small></span><i>›</i></a>
+    <div class="ms-menu"><a class="ms-mbtn ab" href="#abastecer">${ic("fuel","ic lg")}<span><b>Abasteci</b><small>Valor, litros, km do painel e foto do cupom</small></span></a></div>`;
+  const A=traAbertas(r);
+  return `<section class="pl-card"><div class="pl-h"><span class="pl-tag">${ic("van","ic sm")}Plantão</span><b>${esc(nomeVeic(r.veiculoId))}</b><small>desde ${esc(fHora(r.saidaEm))}${r.kmSaida!=null?" · km "+esc(fNum(r.kmSaida)):""}</small></div>
+    <a class="ms-cta pl-novo" href="#tra-novo">${ic("plus","ic lg")}Novo cliente</a>
+    ${A.length?`<h2 class="ms-sec">Em andamento · ${A.length}</h2>${A.map(traCardHTML).join("")}`:`<p class="ms-sub" style="margin:10px 0 0">Nenhum cliente em andamento. Toque em <b>Novo cliente</b> quando pegar o próximo.</p>`}
+    <div class="pl-a"><a class="btn" href="#abastecer">${ic("fuel","ic sm")}Abasteci</a><a class="btn" href="#rota/${esc(r.id)}">${ic("van","ic sm")}Encerrar o plantão</a></div></section>`}
+function bindPlantao(){
+  $$("[data-traok]").forEach(b=>b.onclick=()=>{S.traConf=b.dataset.traok;renderMissoes()});
+  $$("[data-tranao]").forEach(b=>b.onclick=()=>{S.traConf=null;renderMissoes()});
+  $$("[data-trasim]").forEach(b=>b.onclick=async()=>{const o=(S.osAll||[]).find(x=>x.id===b.dataset.trasim);if(!o)return;b.disabled=true;b.textContent="Salvando…";
+    try{await traConcluir(o);S.traConf=null;toast("Traslado de "+cliDe(o)+" concluído.");renderMissoes()}
+    catch(e){b.disabled=false;b.innerHTML=ic("ok","ic lg")+"Sim, entreguei";toast(/Failed to fetch|network/i.test((e&&e.message)||"")?"Sem internet. Toque de novo quando o sinal voltar.":(e&&e.message)||"Não foi possível salvar.")}})}
+async function traConcluir(o){const now=nowISO();const ps=JSON.parse(JSON.stringify(paradasDe(o)));const li=ps.length-1;const mesmo=Array.isArray(o.paradas)&&o.paradas.length===ps.length;
+  ps.forEach((p,i)=>{if(p.status!=="feita"||i===li)Object.assign(p,{status:"feita",feitoEm:i===li?now:(p.feitoEm||now)})});
+  const ini=o.iniciadoEm?Math.round((Date.now()-T(o.iniciadoEm))/60000):null;
+  await saveOS(o.id,Object.assign({status:"concluida",concluidoEm:now,conclusao:{fotos:[],assinatura:null,recebidoPor:null,obs:"",pessoas:paxDe(o)||1},atualizadoEm:now,
+    historico:hist(o,"concluida","Cliente entregue · plantão do traslado"+(ini!=null?" · "+ini+" min":"")+" (app de campo)")},mesmo?{paradas:ps}:{},temVolta()?{entregueEm:now}:{}))}
+// busca de endereço (OpenStreetMap/Photon): sugere enquanto digita; a escolha guarda o ponto para o Waze
+function bindEndereco(inp,lst,pick){if(!inp||!lst)return;let t=null,seq=0;
+  inp.addEventListener("input",()=>{clearTimeout(t);pick(null);const q=inp.value.trim();if(q.length<4){lst.innerHTML="";return}
+    t=setTimeout(async()=>{const my=++seq;try{const r=await fetch("https://photon.komoot.io/api/?limit=5&lat=-23.60&lon=-46.68&q="+encodeURIComponent(q));const j=await r.json();if(my!==seq)return;
+      const it=(j.features||[]).filter(f=>!f.properties||!f.properties.countrycode||f.properties.countrycode==="BR").map(f=>{const p=f.properties||{};const rua=[p.street,p.housenumber].filter(Boolean).join(", ");
+        const l=[p.name&&p.name!==p.street?p.name:"",rua,p.district||p.locality,p.city].filter(Boolean);return {t:[...new Set(l)].join(" · "),ll:[f.geometry.coordinates[1],f.geometry.coordinates[0]]}}).filter(x=>x.t);
+      lst.innerHTML=it.map((x,i)=>`<li><button type="button" data-aci="${i}">${ic("pin","ic sm")}<span>${esc(x.t)}</span></button></li>`).join("");
+      lst.querySelectorAll("[data-aci]").forEach(b=>b.onclick=()=>{const x=it[+b.dataset.aci];inp.value=x.t;lst.innerHTML="";pick(x.ll)})}catch(e){lst.innerHTML=""}},400)})}
+function renderTraNovo(){
+  const bar=`<div class="ms-bar"><a class="ms-back" href="#missoes">${ic("back","ic")}Plantão</a><span class="ms-cod">Novo cliente</span></div>`;
+  const r=minhaRota();
+  if(!r){app.innerHTML=`<div class="fr-cf">${bar}<div class="ms-empty">${ic("van","ic xl")}<h2>Comece o plantão primeiro</h2><p>Escolha o veículo, faça o checklist e anote o km. Depois é só abrir cada cliente aqui.</p><a class="ms-cta" href="#rota/nova">Começar o plantão</a></div></div>`;return}
+  if(!S.tn)S.tn={cli:"",tel:"",o:baseTra(),oe:"",oLL:null,d:"__end",de:"",dLL:null,obs:""};const A=S.tn;
+  if(A.fim){const F=A.fim;
+    app.innerHTML=`<div class="fr-cf">${bar}<div class="ms-fim">${ic("ok","ic xl")}<h1>Traslado começou às ${esc(fHora(F.em))}</h1><p>${esc(F.cli)} · ${esc(F.cod)}</p></div>
+      ${F.buscar?`<a class="ms-cta" href="${esc(F.buscar)}" target="_blank" rel="noopener">${ic("pin","ic lg")}Waze: ir buscar o cliente</a>`:""}
+      <a class="ms-cta${F.buscar?" sec":""}" href="${esc(F.levar)}" target="_blank" rel="noopener">${ic("pin","ic lg")}Waze: levar o cliente</a>
+      <p class="ms-sub">Quando deixar o cliente, volte ao plantão e toque em <b>Entreguei o cliente</b>.</p>
+      <a class="btn ghost" href="#missoes" style="width:100%;justify-content:center;margin-top:8px">Voltar ao plantão</a></div>`;return}
+  const locs=ativos(S.locais).slice().sort((x,y)=>(x.id===baseTra()?-1:y.id===baseTra()?1:0)||((x.tipo==="Fornecedor")-(y.tipo==="Fornecedor"))||sortNome(x,y));
+  const sel=(id,v)=>`<select class="ms-in" id="${id}"><option value="__end"${v==="__end"?" selected":""}>Digitar o endereço</option>${locs.map(l=>`<option value="${esc(l.id)}"${v===l.id?" selected":""}>${esc(l.nome)}</option>`).join("")}</select>`;
+  const end=(k,ph)=>`<div class="ac"><input class="ms-in" id="tn${k}" type="text" autocomplete="off" value="${esc(A[k==="Oe"?"oe":"de"])}" placeholder="${esc(ph)}"><ul class="ac-l" id="tn${k}L"></ul></div>${A[k==="Oe"?"oLL":"dLL"]?`<small class="ac-ok">${ic("ok","ic sm")}Endereço encontrado</small>`:`<small class="ac-h">Digite rua e número e escolha na lista.</small>`}`;
+  app.innerHTML=`<div class="fr-cf">${bar}<h1 class="ms-h">Novo cliente</h1><p class="ms-sub">Plantão com ${esc(nomeVeic(r.veiculoId))}. O horário de início é agora, pelo relógio do celular.</p>
+    <div class="ms-box"><label class="ms-lbl" for="tnCli">Nome do cliente</label><div class="ms-mic"><input class="ms-in" id="tnCli" type="text" maxlength="80" value="${esc(A.cli)}" placeholder="Ex.: Sr. Marcos Vidal">${micBtn("tnCli")}</div></div>
+    <div class="ms-box"><label class="ms-lbl" for="tnO">Buscar o cliente em</label>${sel("tnO",A.o)}${A.o==="__end"?end("Oe","Endereço de onde buscar"):""}</div>
+    <div class="ms-box"><label class="ms-lbl" for="tnD">Levar para</label>${sel("tnD",A.d)}${A.d==="__end"?end("De","Endereço para onde levar"):""}</div>
+    <details class="ms-more"${A.tel||A.obs?" open":""}><summary>Telefone e observação (opcional)</summary><input class="ms-in" id="tnTel" type="tel" inputmode="tel" value="${esc(A.tel)}" placeholder="Telefone do cliente" style="margin-bottom:8px"><textarea class="ms-in" id="tnObs" rows="2" placeholder="Ex.: 2 malas, cadeira de rodas">${esc(A.obs)}</textarea></details>
+    <p class="err" id="tnErr" role="alert"></p><button class="ms-cta" id="tnOk" type="button"${A.busy?" disabled":""}>${ic("van","ic lg")}${A.busy?"Começando…":"Começar o traslado"}</button></div>`;
+  const guarda=()=>{[["cli","tnCli"],["tel","tnTel"],["obs","tnObs"],["oe","tnOe"],["de","tnDe"]].forEach(([k,id])=>{const e=$("#"+id);if(e)A[k]=e.value})};
+  ["tnO","tnD"].forEach(id=>{const s=$("#"+id);s.onchange=()=>{guarda();if(id==="tnO"){A.o=s.value;A.oLL=null}else{A.d=s.value;A.dLL=null}renderTraNovo();const e=$(id==="tnO"?"#tnOe":"#tnDe");if(e)e.focus()}});
+  bindEndereco($("#tnOe"),$("#tnOeL"),ll=>{A.oLL=ll;if(ll){guarda();renderTraNovo()}});
+  bindEndereco($("#tnDe"),$("#tnDeL"),ll=>{A.dLL=ll;if(ll){guarda();renderTraNovo()}});
+  $$("[data-mic]").forEach(b=>b.onclick=()=>iniciarMic(b));
+  $("#tnOk").onclick=async()=>{pararMic();guarda();const er=$("#tnErr");er.textContent="";
+    const oe=A.o==="__end"?A.oe.trim():"",de=A.d==="__end"?A.de.trim():"";
+    const falta=A.cli.trim().length<2?"Escreva o nome do cliente.":A.o==="__end"&&oe.length<5?"Escreva o endereço de onde buscar.":A.d==="__end"&&de.length<5?"Escreva o endereço para onde levar.":A.o===A.d&&A.o!=="__end"?"Buscar e levar estão no mesmo lugar.":"";
+    if(falta){er.textContent=falta;return}
+    const rr=minhaRota();if(!rr){er.textContent="O plantão foi encerrado. Comece um novo plantão.";return}
+    A.busy=true;const b=$("#tnOk");b.disabled=true;b.textContent="Começando…";
+    const p={cliente:A.cli.trim(),origem_id:A.o!=="__end"?A.o:null,origem_endereco:oe||null,destino_id:A.d!=="__end"?A.d:null,destino_endereco:de||null,o_que:"",carga:"leve",
+      pedido_por:A.cli.trim(),telefone:A.tel.trim()||null,obs:A.obs.trim()||null,rota_id:rr.id,ja_comecar:true};
+    if(temAreaOS())p.area="traslado";
+    try{const x=await criarOSCampo(p);
+      if(x.status!=="em_rota")throw new Error("O plantão não está em andamento. Confira em Encerrar o plantão.");
+      S._traLL=S._traLL||{};S._traLL[x.id]={o:A.oLL,d:A.dLL};
+      const buscar=A.o==="__end"||A.o!==baseTra()?wazeUrl(endLocal(p.origem_id,oe),A.oLL):"";
+      S.tn={fim:{id:x.id,cod:"OS-"+String(x.numero).padStart(4,"0"),cli:p.cliente,em:nowISO(),buscar,levar:wazeUrl(endLocal(p.destino_id,de),A.dLL)}};renderTraNovo();window.scrollTo(0,0)}
+    catch(e){console.error(e);A.busy=false;b.disabled=false;b.innerHTML=ic("van","ic lg")+"Começar o traslado";const m=(e&&e.message)||"";
+      er.textContent=/criar_os_campo|schema cache|Could not find/i.test(m)?"Falta rodar o script 36 no Supabase.":/Failed to fetch|NetworkError|network/i.test(m)?"Sem internet. Seus dados continuam aqui: toque de novo quando o sinal voltar.":m||"Não foi possível começar."}};
+}
 
 /* ---------- coordenação: rotas do dia ---------- */
 

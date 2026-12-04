@@ -898,3 +898,12 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 ## Atualização 111 · Custo total só no início do relatório
 - O relatório em PDF abre com o quadro **Custo total do período**: custo das ordens e gastos da frota lado a lado (não são somados, porque o custo das ordens já inclui o uso do veículo).
 - As seções não repetem mais o total: "Resumo de custos" ficou com custo médio e composição; "Gastos da frota" perdeu o card de total, o total no centro da rosca e a linha Total da tabela (o total de cada veículo continua).
+
+## Atualização 112 · Plantão do motorista de traslado
+- **Cadastro**: em Cadastros › Usuários, acesso "Equipe de campo" ganhou o campo **Trabalha em** › "Só traslado (motorista do traslado)". Em Cadastros › Equipe, basta marcar só a área Traslado.
+- **No celular do motorista do traslado** (só área Traslado): a tela inicial vira o **Plantão**.
+  - **Começar o plantão**: veículo, checklist e km do painel (é a retirada do veículo).
+  - **Novo cliente**: nome, onde buscar (local da lista ou endereço) e para onde levar. O endereço é procurado enquanto ele digita (OpenStreetMap) e abre no **Waze** já com o ponto certo.
+  - O traslado começa no toque em "Começar o traslado" e termina no toque em **Entreguei o cliente**, com o horário do celular. Não pede km por cliente.
+  - **Encerrar o plantão**: km do painel e "Como o veículo está voltando?". O km do plantão é a diferença entre o começo e o fim.
+- Os traslados marcados pela coordenação continuam aparecendo na lista, como antes.
