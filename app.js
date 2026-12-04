@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=115;console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=116;console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -6268,6 +6268,8 @@ function prazoFalta(m){const p=prazoM(m);if(!isFinite(p))return {txt:"sem prazo"
   if(dif<0)return {txt:"Atrasada há "+dur,late:true};
   const pd=new Date(p),hoje=dayKey(new Date());return {txt:(dif<3600000*6?"Faltam "+dur:dayKey(pd)===hoje?"Até hoje "+fHora(pd.toISOString()):"Até "+pd.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit"})+" "+fHora(pd.toISOString())),late:false,perto:dif<3600000}}
 const tituloCurto=m=>tituloM(m)||m.descricao||"Manutenção";
+// título inteiro: quando o título é o começo da descrição (cortado), mostra a frase completa; o cartão limita a 3 linhas com "…"
+const tituloInteiro=m=>{const t=tituloCurto(m),d=String(m.descricao||"").split("\n")[0].trim();return d&&d.length>t.length&&d.startsWith(t.replace(/…$/,"").trim())?d:t};
 const desde=iso=>{const ms=Date.now()-T(iso);if(!isFinite(ms))return "";if(ms>=86400000){const d=Math.floor(ms/86400000);return d+" dia"+(d>1?"s":"")}return ms<3600000?Math.max(1,Math.round(ms/60000))+" min":Math.floor(ms/3600000)+"h"+String(Math.round(ms%3600000/60000)).padStart(2,"0")};
 
 /* ---------- TV ---------- */
@@ -6383,7 +6385,7 @@ function tvPaginar(anim){
 function filaCard(m){const pz=prazoFalta(m);const pr=m.prioridade||"normal";const ex=["em_execucao","aguardando"].includes(m.status);const late=m.status!=="concluida"&&pz.late;
   return `<button class="ms-card fl p-${pr}${late?" atr":""}${m.status==="aguardando"?" hold":ex?" run":""}" type="button" data-fl="${esc(m.id)}">
     <span class="ms-top"><span class="tv-p p-${pr}">${PRIO_COR[pr]}</span><span class="ms-when${late?" late":""}">${ic("clock","ic sm")}${m.status==="concluida"?"Finalizada "+esc(fHora(m.concluidoEm)):esc(pz.txt)}</span></span>
-    ${m.emergencial?`<span class="ms-emg">Emergência</span>`:""}<span class="ms-t">${esc(tituloCurto(m))}</span><span class="ms-s">${esc(ondeM(m))}</span>
+    ${m.emergencial?`<span class="ms-emg">Emergência</span>`:""}<span class="ms-t">${esc(tituloInteiro(m))}</span><span class="ms-s">${esc(ondeM(m))}</span>
     <span class="ms-foot"><span class="ms-st">${ex?(m.status==="aguardando"?"Pausada · ":"Fazendo · ")+esc(nomeEquipe(m.equipeIds)):m.status==="concluida"?esc(nomeEquipe(m.equipeIds)):m.executor==="terceiro"?"Prestador":"Esperando"}</span><span class="ms-go">${m.status==="concluida"?"Ver":ex?"Abrir":"Iniciar"} ›</span></span></button>`}
 function renderMFila(){
   if(!podeDesenhar())return;S.ox=null;
@@ -6422,7 +6424,7 @@ function renderMExec(){
   if(!S.ox||S.ox.id!==m.id)S.ox={id:m.id,sel:(m.equipeIds||[]).slice(),modo:null,txt:"",fotos:[]};const X=S.ox;
   const pz=prazoFalta(m),pr=m.prioridade||"normal";const ex=["em_execucao","aguardando"].includes(m.status);
   let h=bar+`<p class="ms-sub"><span class="tv-p p-${pr}">${PRIO_COR[pr]}</span> ${m.categoria?esc(m.categoria)+" · ":""}${m.tipo==="preventiva"?"Preventiva":"Corretiva"}</p>
-    <h1 class="ms-h">${esc(tituloCurto(m))}</h1>
+    <h1 class="ms-h">${esc(tituloInteiro(m))}</h1>
     <div class="ms-box${pz.late&&m.status!=="concluida"?" warn":""}">${ic("clock","ic sm")} <b>${m.status==="concluida"?"Finalizada "+esc(fDH(m.concluidoEm)):esc(pz.txt)}</b>${m.status!=="concluida"?` <span style="color:var(--mute)">· prazo ${esc(fDH(new Date(prazoM(m)).toISOString()))}</span>`:""}</div>
     <div class="ms-box"><span class="ms-lbl">Onde</span><b>${esc(ondeM(m)||"Local não informado")}</b>${m.solicitante?`<p style="margin:6px 0 0">Pedido por ${esc(m.solicitante)}${m.solicitanteTelefone?` · <a href="tel:${esc(String(m.solicitanteTelefone).replace(/\D/g,""))}">${esc(fFone(m.solicitanteTelefone))}</a>`:""}</p>`:""}</div>
     ${m.descricao&&m.descricao!==tituloCurto(m)?`<div class="ms-box"><span class="ms-lbl">O problema</span><p style="margin:0;white-space:pre-line">${esc(m.descricao)}</p></div>`:""}

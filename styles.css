@@ -1649,3 +1649,20 @@ body.tvmode{overflow:hidden}
 /* v115 · manutenção abre OS no celular */
 .ma-abrir{flex-direction:column;gap:2px;margin:0 0 12px}.ma-abrir small{font-size:12px;font-weight:500;opacity:.85}
 :root{--versao-css:"115"}
+/* v116 · celular: textos se ajustam à largura da tela e não saem do cartão */
+.ms-card,.ms-box,.ms-cta,.fl-tabs button{box-sizing:border-box;min-width:0;max-width:100%}
+.ms-card{overflow:hidden}
+.ms-t{font-size:clamp(16px,4.6vw,19px);overflow-wrap:anywhere;hyphens:auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.ms-s,.ms-st,.ms-sub,.ms-h,.ms-box{overflow-wrap:anywhere}
+.ms-h{font-size:clamp(20px,6vw,26px)}
+.ms-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
+.ms-when{font-size:clamp(12px,3.5vw,14px)}
+.ms-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
+.ma-abrir{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;padding:12px 16px;line-height:1.2;font-size:clamp(17px,4.8vw,19px)}
+.ma-abrir .ic{margin:0}
+.ma-abrir small{display:block;width:100%;font-size:clamp(11.5px,3.3vw,13px);font-weight:500;opacity:.88;line-height:1.3}
+.fl-tabs{gap:clamp(4px,1.6vw,8px)}
+.fl-tabs button{justify-content:space-between;padding:clamp(8px,2.4vw,12px) 4px;font-size:clamp(12px,3.4vw,14px);line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.fl-tabs button .num{font-size:clamp(18px,5.2vw,22px);margin-top:auto}
+@media (max-width:360px){.ms-card{padding:10px 10px 9px}.ms-head h1{font-size:22px}}
+:root{--versao-css:"116"}

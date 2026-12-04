@@ -923,3 +923,8 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 - **Abrir OS agora** (celular da manutenção): para algo urgente sem gestor. O que está sendo feito, onde, quem pediu, tipo de serviço, urgência, foto e quem está fazendo. A OS já começa no horário do celular e termina quando a equipe finaliza (com o que foi feito e foto).
 - **Quem pediu cancela o próprio chamado** enquanto não começou (aberto ou agendado), sempre escrevendo por que o serviço não vai ser feito.
 - Banco: rode `supabase/46_manutencao_campo_os.sql`.
+
+## Atualização 116 · Celular da manutenção: layout que se ajusta à tela
+- Textos dos cartões se ajustam à largura do aparelho (fonte proporcional à tela) e nunca saem do cartão. O título aparece inteiro até 3 linhas e termina com "…" (antes era cortado no meio da palavra). Na tela da OS o título aparece completo.
+- Botão "Abrir OS agora" centralizado, com a explicação dentro do botão. Abas "A fazer / Em execução / Finalizadas" com os números alinhados.
+- Conferido em telas de 320, 360 e 412 px de largura.
