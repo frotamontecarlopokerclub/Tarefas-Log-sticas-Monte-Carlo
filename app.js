@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=109;console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=110;console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -2118,19 +2118,20 @@ const RP_SEC=[
   ["custoKpi","Custos e eficiência","Resumo de custos",1],["custoArea","Custos e eficiência","Custo por área",1],["custoComp","Custos e eficiência","Onde está o custo (composição)",1],
   ["custoMes","Custos e eficiência","Custo nos últimos 6 meses",1],["custoUnid","Custos e eficiência","Custo por unidade",1],["custoOS","Custos e eficiência","Ordens mais caras",1],
   ["prod","Equipe","Ordens por funcionário"],["horas","Equipe","Horas trabalhadas por funcionário"],["maoObra","Equipe","Custo de mão de obra por funcionário",1],
-  ["kmVeic","Veículos","Km rodados por veículo"],["usoVeic","Veículos","Uso de cada veículo"],["comb","Veículos","Combustível por veículo"],["kmFora","Veículos","Km fora das OS (não justificado)"],
+  ["kmVeic","Veículos","Km rodados por veículo"],["usoVeic","Veículos","Uso de cada veículo"],["gastoFrota","Veículos","Gastos da frota (combustível, manutenção, serviços)",1],["comb","Veículos","Combustível por veículo"],["kmFora","Veículos","Km fora das OS (não justificado)"],
   ["lista","Ordens","Lista das ordens (no fim do relatório)"],
 ];
 const RP_GRUPOS=["Ordens","Prazos e tempos","Custos e eficiência","Equipe","Veículos"];
 const RP_MODELOS={completo:["Relatório completo",null],ordens:["Só ordens",["resumo","quadro","porArea","evolucao","status","tipos","setores","unidades"]],
-  custos:["Custos e eficiência",["custoKpi","custoArea","custoComp","custoMes","custoUnid","custoOS","maoObra"]],equipe:["Equipe",["prod","horas","maoObra"]],
-  veic:["Veículos e frota",["kmVeic","usoVeic","comb","kmFora"]],gerencia:["Resumo para a gerência",["resumo","quadro","porArea","evolucao","pontual","custoKpi","custoArea","custoComp"]]};
+  custos:["Custos e eficiência",["custoKpi","custoArea","custoComp","custoMes","custoUnid","custoOS","maoObra","gastoFrota"]],equipe:["Equipe",["prod","horas","maoObra"]],
+  veic:["Veículos e frota",["gastoFrota","kmVeic","usoVeic","comb","kmFora"]],gerencia:["Resumo para a gerência",["resumo","quadro","porArea","evolucao","pontual","custoKpi","custoArea","custoComp","gastoFrota"]]};
 const rpAreasOk=()=>{let L=areasPermitidas();if(!L.length)L=["log","tra","man","frota"];return L.filter(a=>RP_AREAS[a]&&(a!=="seg"||isAdmin()))};
 const rpSecOk=()=>RP_SEC.filter(s=>!s[3]||isAdmin());
 function rpCfg(){if(!S.rp){let sv=null;try{sv=JSON.parse(localStorage.getItem("mc-rp")||"null")}catch(e){}
   S.rp=Object.assign({per:"mesant",de:"",ate:"",areas:null,secs:null,tit:"",obs:""},sv||{})}
   const ok=rpAreasOk();if(!Array.isArray(S.rp.areas)||!S.rp.areas.length)S.rp.areas=ok.filter(a=>a!=="seg");S.rp.areas=S.rp.areas.filter(a=>ok.includes(a));if(!S.rp.areas.length)S.rp.areas=ok.slice(0,1);
-  const sk=rpSecOk().map(s=>s[0]);if(!Array.isArray(S.rp.secs))S.rp.secs=RP_MODELOS.gerencia[1].slice();S.rp.secs=S.rp.secs.filter(k=>sk.includes(k));return S.rp}
+  const sk=rpSecOk().map(s=>s[0]);if(!Array.isArray(S.rp.secs))S.rp.secs=RP_MODELOS.gerencia[1].slice();
+  if(!S.rp.v110){S.rp.v110=true;if(["comb","kmVeic","usoVeic","custoKpi","custoArea"].some(k=>S.rp.secs.includes(k))&&!S.rp.secs.includes("gastoFrota"))S.rp.secs.push("gastoFrota")}S.rp.secs=S.rp.secs.filter(k=>sk.includes(k));return S.rp}
 function rpGuardar(){try{const c=Object.assign({},S.rp);localStorage.setItem("mc-rp",JSON.stringify(c))}catch(e){}}
 function rpPeriodo(c){const n=new Date(),d0=(y,m,d)=>new Date(y,m,d).getTime();let a,b;
   if(c.per==="mes"){a=d0(n.getFullYear(),n.getMonth(),1);b=d0(n.getFullYear(),n.getMonth()+1,1)}
@@ -2256,6 +2257,30 @@ function rpBlocos(c,P){const ars=c.areas,A=ars.map(k=>Object.assign({id:k},RP_AR
     return rpCard("Combustível por veículo",`Fechamento de ${ms.map(mesNome).join(", ")}: total lançado ÷ km rodados no mês`,
       rpKpis([["Gasto com combustível",fBRL(T2.valor),""],["Km rodados",fNum(T2.km),"pelo painel ou odômetro"],["Combustível por km",T2.km?fBRL(T2.valor/T2.km):"—","média da frota"],["Fora das OS",T2.km?fBRL(Math.max(0,T2.valor-T2.kmOS*T2.valor/T2.km)):"—",fNum(Math.max(0,T2.km-T2.kmOS))+" km sem OS"]])+
       rpTab(["Veículo","Valor","Litros","Km rodados","Km/l","R$ por km","Situação"],L2.map(x=>[rpE(nomeVeic(x.vid)),fBRL(x.valor),fNum(x.litros,1),x.km?fNum(x.km):"—",x.km&&x.litros?fNum(x.km/x.litros,1):"—",x.km?`<b>${fBRL(x.valor/x.km)}</b>`:"—",rpE(x.sit.length?x.sit.join("; "):"Mês fechado")]),[1,2,3,4,5]),true)};
+  // v110 · tudo o que a frota gastou no período, por veículo: combustível, óleo, revisão, outros serviços, lavagens e manutenção (OS da frota)
+  B.gastoFrota=()=>{const dtS=x=>T(String(x.feitoEm||x.criadoEm||"").slice(0,10)+"T12:00:00");
+    const ms=[];for(let t=P.a;t<P.b;){const k=mesDe(new Date(t).toISOString());if(!ms.includes(k))ms.push(k);t=mesFim(k)}
+    const mesInteiro=ms.length&&P.a===mesIni(ms[0])&&P.b===mesFim(ms[ms.length-1]);
+    const efv=mesInteiro?null:efVeiculos(P.a,P.b);
+    const L=veicAtivos().concat((S.veiculos||[]).filter(v=>v.ativo===false)).map(v=>{
+      let comb=0,km=0;
+      if(mesInteiro)ms.forEach(k=>{const F=fechMes(v.id,k);comb+=F.valor||0;if(F.km&&!F.susp)km+=F.km});
+      else{const e=efv.find(x=>x.v.id===v.id);if(e){comb=e.valor;km=e.km}}
+      if(!km){const kc=(S.veiculo_km_externo||[]).filter(x=>x.veiculoId===v.id&&x.fonte==="cobli_dia"&&T(x.lidoEm)>=P.a&&T(x.lidoEm)<P.b).reduce((s2,x)=>s2+(Number(x.km)||0),0);km=kc}
+      const sv=servsDe(v.id).filter(x=>nOuNull(x.custo)!=null&&dtS(x)>=P.a&&dtS(x)<P.b);
+      const soma=f=>sv.filter(f).reduce((s2,x)=>s2+Number(x.custo),0);
+      const oleo=soma(x=>x.tipo==="oleo"),rev=soma(x=>x.tipo==="revisao"),lav=soma(x=>x.tipo==="lavagem"),outros=soma(x=>!["oleo","revisao","lavagem"].includes(x.tipo));
+      const osM=osFrota().filter(m=>m.veiculoId===v.id&&m.status==="concluida"&&T(m.concluidoEm)>=P.a&&T(m.concluidoEm)<P.b);
+      const manut=osM.reduce((s2,m)=>s2+(custoManDet(m).total||0),0);
+      const total=comb+oleo+rev+lav+outros+manut;
+      return {v,comb,oleo,rev,lav,outros,manut,nOS:osM.length,total,km}}).filter(x=>x.total>0).sort((p,q)=>q.total-p.total);
+    if(!L.length)return rpCard("Gastos da frota","Combustível, manutenção e serviços por veículo",`<p class="vz">Nenhum gasto da frota lançado no período.</p>`,true);
+    const T2=L.reduce((s2,x)=>{["comb","oleo","rev","lav","outros","manut","total","km"].forEach(k=>s2[k]+=x[k]);return s2},{comb:0,oleo:0,rev:0,lav:0,outros:0,manut:0,total:0,km:0});
+    const CMP=[["comb","Combustível","#0090A8"],["manut","Manutenção (OS da frota)","#A8322A"],["rev","Revisões","#6A5BC8"],["oleo","Troca de óleo","#B8801A"],["outros","Outros serviços","#7A6F6B"],["lav","Lavagens","#2E7D4F"]];
+    return rpCard("Gastos da frota","Tudo o que foi gasto com cada veículo no período: combustível, manutenção, revisões, óleo, serviços e lavagens",
+      rpKpis([["Gasto total da frota",fBRL(T2.total),plural(L.length,"veículo")],["Combustível",fBRL(T2.comb),T2.total?Math.round(T2.comb/T2.total*100)+"% do total":""],["Manutenção e serviços",fBRL(T2.total-T2.comb),T2.total?Math.round((T2.total-T2.comb)/T2.total*100)+"% do total":""],["Custo por km",T2.km?fBRL(T2.total/T2.km):"—",T2.km?fNum(T2.km)+" km rodados":"sem km no período"]])+
+      `<div class="g2">${rpDonut(CMP.map(([k,n,c])=>({n,v:T2[k],c})),{centro:rpMil(T2.total),sub:"total",fmt:fBRL,t:"Composição do gasto da frota"})}${rpHBar(L.map(x=>({n:x.v.nome||nomeVeic(x.v.id),v:x.total,lab:fBRL(x.total)})),{max:12,vw:110,c:"#7A1E1A",t:"Gasto por veículo",W:420,lw:120})}</div>`+
+      rpTab(["Veículo","Combustível","Manutenção","Revisão","Óleo","Outros","Lavagem","Total","Km","R$ por km"],L.map(x=>[rpE(nomeVeic(x.v.id)),x.comb?fBRL(x.comb):"—",x.manut?fBRL(x.manut)+(x.nOS>1?` <small>(${x.nOS} OS)</small>`:""):"—",x.rev?fBRL(x.rev):"—",x.oleo?fBRL(x.oleo):"—",x.outros?fBRL(x.outros):"—",x.lav?fBRL(x.lav):"—",`<b>${fBRL(x.total)}</b>`,x.km?fNum(x.km):"—",x.km?fBRL(x.total/x.km):"—"]).concat([["<b>Total</b>",fBRL(T2.comb),fBRL(T2.manut),fBRL(T2.rev),fBRL(T2.oleo),fBRL(T2.outros),fBRL(T2.lav),`<b>${fBRL(T2.total)}</b>`,T2.km?fNum(T2.km):"—",T2.km?fBRL(T2.total/T2.km):"—"]]),[1,2,3,4,5,6,7,8,9]),true)};
   B.combAntigo=()=>{const L=efVeiculos(P.a,P.b).filter(x=>x.n);return rpCard("Combustível por veículo","Abastecimentos lançados no período",L.length?rpHBar(L.map(x=>({n:x.v.nome||nomeVeic(x.v.id),v:x.valor,lab:fBRL(x.valor)})).sort((p,q)=>q.v-p.v),{max:12,vw:120,c:"#0090A8",t:"Combustível"})+rpTab(["Veículo","Abastecimentos","Litros","Valor","Km/L"],L.map(x=>[rpE(x.v.nome||nomeVeic(x.v.id)),fNum(x.n),fNum(x.litros,1),fBRL(x.valor),x.kmL?fNum(x.kmL,1):"—"]),[1,2,3,4]):`<p class="vz">Nenhum abastecimento lançado no período.</p>`,true)};
   B.kmFora=()=>{const U=(S.rotas||[]).filter(r=>r.status==="devolvida"&&areaRota(r)!=="seguranca"&&T(r.saidaEm)>=P.a&&T(r.saidaEm)<P.b).map(r=>({r,u:usoKm(r)})).filter(x=>x.u);
     const tot=U.reduce((s,x)=>s+x.u.total,0),fo=U.reduce((s,x)=>s+x.u.fora,0),sj=U.filter(x=>x.u.fora>=KM_FORA_MIN&&!x.u.just);
@@ -2295,7 +2320,8 @@ table{width:100%;border-collapse:collapse;font-size:7.6pt;margin-top:2px}th{text
 .r{text-align:right;font-variant-numeric:tabular-nums}tr{break-inside:avoid}.sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:0}
 svg text{font-family:Montserrat,Arial,sans-serif}.tl{font-size:11px;fill:#3A3230;font-weight:500}.tv{font-size:11px;fill:#140C0B;font-weight:700}.ta{font-size:10px;fill:#6B6360}
 .dv{font-size:19px;font-weight:800;fill:#140C0B}.dl{font-size:10px;fill:#6B6360}
-.dn{display:flex;align-items:center;gap:10px}.dn svg{flex:none}.lg{list-style:none;margin:0;padding:0;flex:1;min-width:0}.lg li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid #F1ECE7;font-size:7.8pt}
+.dn{display:flex;align-items:center;gap:10px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:center;margin:4px 0 8px}.dn svg{flex:none}.lg{list-style:none;margin:0;padding:0;flex:1;min-width:0}.lg li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid #F1ECE7;font-size:7.8pt}
 .lg i{width:10px;height:10px;border-radius:3px;flex:none}.lg span{flex:1}.lg small{color:#6B6360;width:28px;text-align:right}.lg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg.in{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:6px}.lg.in li{border:0;padding:0;flex:none}
 .vz{color:#6B6360;margin:6px 0}.ob p{margin:0 0 6px;line-height:1.5}
 @media print{body{background:#fff}.pg{padding:0;max-width:none}.cd{border-color:#E3DCD5}

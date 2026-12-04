@@ -890,3 +890,7 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 
 ## Atualização 109 · Período da Segurança
 - Página Segurança: o período ganhou **Este mês**, **Mês anterior** e **Escolher as datas** (De / Até). Os cards, a tabela e o CSV seguem o período escolhido.
+
+## Atualização 110 · Relatório em PDF: gastos da frota
+- Nova seção **Gastos da frota** (grupo Veículos): por veículo, combustível, manutenção (OS da frota concluídas), revisões, troca de óleo, outros serviços e lavagens, com total, km e custo por km; rosca da composição e barras por veículo.
+- Entra nos modelos "Veículos e frota", "Custos e eficiência" e "Resumo para a gerência", e é marcada sozinha para quem já usava as seções de veículos ou de custos. Só a administração vê (como as outras seções de custo).
