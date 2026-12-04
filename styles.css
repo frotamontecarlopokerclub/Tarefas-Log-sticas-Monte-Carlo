@@ -1603,3 +1603,4 @@ body.tvmode{overflow:hidden}
 .tvt-in{animation:none;transform:translateX(var(--tkw,100vw))}
 @keyframes tvTk{from{transform:translateX(var(--tkw,100vw))}to{transform:translateX(-100%)}}
 :root{--versao-css:"107"}
+:root{--versao-css:"108"}

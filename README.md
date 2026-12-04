@@ -883,3 +883,7 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 
 ## Atualização 107 · Letreiro da TV
 - O letreiro "Agora" entra pela direita, atravessa a faixa, some à esquerda e volta a entrar pela direita (antes começava no meio e repetia o texto duas vezes).
+
+## Atualização 108 · Tipos de saída da segurança
+- Novos tipos: **Demandas Escritório** e **Rondas**.
+- "Segurança" passa a se chamar **Segurança / acompanhamento da diretoria ou família**. As saídas antigas registradas como "Segurança" aparecem com o nome novo (nada é alterado no banco).
