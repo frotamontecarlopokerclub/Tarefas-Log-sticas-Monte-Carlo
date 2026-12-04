@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=114;console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=115;console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -588,7 +588,7 @@ function route(){
   let bloq=false;{const ap=areasPermitidas();if(novaArea&&ap.length&&!ap.includes(novaArea)){novaArea=null;h="";bloq=true}}
   if(novaArea&&novaArea!==S.area){S.area=novaArea;try{localStorage.setItem("mc-area",S.area)}catch(e){}buildNav()}
   if(h==="m-chamado"&&isMan())h="m-nova";
-  const c=navCfg();const ok=c.top.concat(c.more,c.mob,c.cta?[c.cta]:[],S.role==="campo"?["missao","conferir","lavar","veiculos","emergencia","rota","campo-os","seg","abastecer","tra-novo"]:S.role==="oficina"?["m-exec"]:S.role==="tv"?[]:["m-eq"].concat(S.role==="log"||S.role==="ver"?["veiculo"]:[],S.role==="log"?["veiculo-editar","conferir","lavar","emergencia"]:[]));
+  const c=navCfg();const ok=c.top.concat(c.more,c.mob,c.cta?[c.cta]:[],S.role==="campo"?["missao","conferir","lavar","veiculos","emergencia","rota","campo-os","seg","abastecer","tra-novo"]:S.role==="oficina"?["m-exec","m-abrir"]:S.role==="tv"?[]:["m-eq"].concat(S.role==="log"||S.role==="ver"?["veiculo"]:[],S.role==="log"?["veiculo-editar","conferir","lavar","emergencia"]:[]));
   S.route=ok.includes(h)?h:c.home; S.routeArg=ok.includes(h)?(arg||null):null;
   if(bloq){try{history.replaceState(null,"","#"+S.route)}catch(e){}}
   $("#sheetL").innerHTML="";
@@ -613,7 +613,7 @@ function render(force){
   else if(S.route==="conferir"||S.route==="veiculo-editar"||S.route==="lavar"||S.route==="emergencia"||S.route==="abastecer"){ if(force||!formMounted){ ({conferir:renderConferir,lavar:renderLavar,emergencia:renderEmergencia,abastecer:renderAbastecer}[S.route]||renderVeiculoEditar)(); formMounted=true; } }
   else { formMounted=false;
     const fn={painel:renderPainel,ordens:renderOrdens,agenda:renderAgenda,cadastros:renderCadastros,pedidos:renderPedidos,meus:renderMeus,relatorio:renderRelatorio,"rel-pdf":renderRelPdf,
-      gestao:renderGestao,missoes:renderMissoes,"tra-novo":renderTraNovo,veiculos:renderVeicCampo,seg:renderSeg,"seg-usos":renderSegUsos,"m-painel":renderMPainel,"m-ordens":renderMOrdens,"m-prev":renderMPrev,"m-equip":renderMEquip,"m-eq":renderMEq,"m-meus":renderMMeus,frota:renderFrota,veiculo:renderVeiculo,"f-painel":renderFPainel,"f-os":renderFOs,rota:renderRota,"campo-os":renderNovaCampo,"rotas-dia":renderRotasDia,"m-tv":renderMTv,"m-fila":renderMFila,"m-exec":renderMExec,"f-comb":renderFComb,"f-mon":renderFMon,eficiencia:renderEficiencia,funcionario:renderFuncionario,"f-conf":renderFConf,"f-lav":renderFLav,"f-serv":renderFServ}[S.route]||renderPainel;
+      gestao:renderGestao,missoes:renderMissoes,"tra-novo":renderTraNovo,"m-abrir":renderMAbrir,veiculos:renderVeicCampo,seg:renderSeg,"seg-usos":renderSegUsos,"m-painel":renderMPainel,"m-ordens":renderMOrdens,"m-prev":renderMPrev,"m-equip":renderMEquip,"m-eq":renderMEq,"m-meus":renderMMeus,frota:renderFrota,veiculo:renderVeiculo,"f-painel":renderFPainel,"f-os":renderFOs,rota:renderRota,"campo-os":renderNovaCampo,"rotas-dia":renderRotasDia,"m-tv":renderMTv,"m-fila":renderMFila,"m-exec":renderMExec,"f-comb":renderFComb,"f-mon":renderFMon,eficiencia:renderEficiencia,funcionario:renderFuncionario,"f-conf":renderFConf,"f-lav":renderFLav,"f-serv":renderFServ}[S.route]||renderPainel;
     // preserva foco em campos de busca
     const ae=document.activeElement, aid=ae&&ae.id, pos=ae&&ae.selectionStart;
     if(!force&&((S.route==="cadastros"&&S.cadEdit)||(S.route==="pedidos"&&S.recusando)||(S.route==="m-equip"&&S.eqEdit)||(S.route==="m-prev"&&S.planEdit)||(S.route==="m-eq"&&S.editEq)||(S.route==="veiculo"&&S.vServ)||(S.route==="f-comb"&&S.ab)||(S.route==="f-mon"&&S._mapa)||(S.route==="tra-novo"&&S.tn&&!S.tn.fim)||(S.route==="m-exec"&&S.ox&&(S.ox.modo||S.ox.sel.length))||(S.route==="rota"&&S.rt&&(S.rt.k==="nova"||S.rt.km||S.rt.busy))||(S.route==="eficiencia"&&S.efTab==="salarios")||(S.route==="campo-os"&&S.nc&&!S.nc.fim))) { /* não redesenha durante edição */ }
@@ -2474,7 +2474,12 @@ const tituloM=m=>m.titulo||String(m.descricao||"").split("\n")[0].slice(0,90)||(
 const ondeM=m=>[nomeLocal(m.localId)!=="—"?nomeLocal(m.localId):"",m.localDetalhe,m.setorId?nomeSetor(m.setorId).split(" · ")[0]:"",m.equipamentoId?nomeEquip(m.equipamentoId):""].filter(Boolean).join(" · ")||"Local não informado";
 const areaDe=p=>areasDe(p)[0];const naFrota=p=>areasDe(p).includes("frota");
 // técnicos da manutenção (nas OS de veículo entra também quem é da frota)
-const equipeMan=(incl,frota)=>S.equipe.filter(p=>(p.ativo!==false&&(naMan(p)||(frota&&naFrota(p))))||(incl||[]).includes(p.id)).sort(sortNome);
+// v115 · todos os funcionários da manutenção, de qualquer especialidade (área Manutenção, especialidade marcada ou função de manutenção);
+// cadastros que são nome de equipe ("Manutenção geral", "Equipe elétrica") ficam de fora
+const FUNC_MAN=["Eletricista","Encanador","Técnico de refrigeração","Técnico de ar-condicionado","Pedreiro","Pintor","Marceneiro","Serralheiro","Manutenção geral","Supervisor de manutenção"];
+const ehGrupoEq=p=>{const n=String(p&&p.nome||"").trim().toLowerCase();return /^equipe\b/.test(n)||ESPECIALIDADES.concat(MCATS,["manutenção","manutencao"]).some(c=>String(c).toLowerCase()===n)};
+const daMan=p=>!ehGrupoEq(p)&&(naMan(p)||(p.especialidades||[]).length>0||FUNC_MAN.includes(p.funcao));
+const equipeMan=(incl,frota)=>S.equipe.filter(p=>(p.ativo!==false&&(daMan(p)||(frota&&naFrota(p))))||(incl||[]).includes(p.id)).sort(sortNome);
 const freqInfo=k=>(FREQS.find(f=>f[0]===k)||FREQS[2]);
 function mhist(m,s,nota){return (m.historico||[]).concat([{s,em:nowISO(),por:S.uid||null,nota:nota||""}])}
 const faltaMan=()=>!S.demo&&S.missing&&S.missing.manutencoes;
@@ -2515,7 +2520,7 @@ function optsEquip(localId,sel){
 const optsPrest=(sel,ar)=>`<option value="">Escolha o prestador…</option>`+S.prestadores.filter(p=>(p.ativo!==false&&(!ar||areasPrest(p).includes(ar)))||p.id===sel).sort(sortNome).map(p=>`<option value="${esc(p.id)}"${p.id===sel?" selected":""}>${esc(p.nome)}${p.especialidade?" · "+esc(p.especialidade):""}</option>`).join("");
 // v58: escolher técnicos em caixa suspensa (a 1ª pessoa é quem faz; dá para juntar mais gente)
 function rotTec(X,t){const cat=X&&X.categoria;const fn=cat?(p=>(p.especialidades||[]).includes(cat)):(p=>false);
-  return {mot:{t:t||"Quem vai fazer",vazio:"A equipe escolhe no celular",g:cat?"Especialistas em "+cat:"Manutenção",fn},aj:{t:"Mais alguém",add:"Adicionar outra pessoa…",g:cat?"Especialistas em "+cat:"Manutenção",fn}}}
+  return {mot:{t:t||"Quem vai fazer",vazio:"A equipe escolhe no celular",g:cat?"Especialistas em "+cat:"Manutenção",fn},aj:{t:"Mais alguém (marque quantos forem)",add:"Adicionar outra pessoa…",g:cat?"Especialistas em "+cat:"Manutenção",fn}}}
 function tecEscHTML(k,X,cls){X.equipeIds=X.equipeIds||[];const L=equipeMan(X.equipeIds,!!X.veiculoId);const R=rotTec(X);
   if(!L.length)return `<p class="hint" style="margin:0">Nenhuma pessoa da manutenção cadastrada. Em Cadastros › Equipe, escolha o setor <b>Manutenção</b> para cada técnico.</p>`;
   return motHTML(k,X.equipeIds,L,cls,R.mot)+ajHTML(k,X.equipeIds,L,cls,R.aj)}
@@ -2759,7 +2764,7 @@ function renderMDrawer(){
     if(m.status==="concluida") acts=`${m.solicitanteTelefone?`<button class="btn wa" data-mact="avisar">${m.avisadoEm?"Avisar de novo no WhatsApp":"Avisar no WhatsApp"}</button>`:""}<button class="btn" data-mact="custos">Lançar custos</button>`;
     if(m.status==="cancelada") acts=`<button class="btn" data-mact="reabrir">Reabrir</button>`;
     acts+=`<button class="btn" data-mact="editar"${m.status==="aberto"?" hidden":""}>Editar</button><button class="btn ghost danger" data-mact="excluir">Excluir</button>`;
-  } else if(meu&&m.status==="aberto") acts=`<button class="btn danger" data-mact="cancelar">Cancelar chamado</button>`;
+  } else if(meu&&["aberto","agendada"].includes(m.status)) acts=`<button class="btn danger" data-mact="cancelar">Cancelar chamado</button>`;
   let panel="";
   if(A&&A.t==="triagem") panel=`<div class="panel" id="pan"><h3>${m.status==="aberto"?"Triagem do chamado":"Reprogramar"}</h3><div class="fg">
       <div class="field"><label for="tCat">Categoria</label><select id="tCat" data-a="categoria"><option value="">Selecione…</option>${optsS(ehFrotaM(m)?["Veículos"]:MCATS,A.categoria||"")}</select></div>
@@ -2799,7 +2804,7 @@ function renderMDrawer(){
       <div class="fg"><div class="field"><label class="req" for="waTel">WhatsApp${m.solicitante?" de "+esc(m.solicitante):""}</label><input type="tel" id="waTel" data-a="fone" inputmode="tel" value="${esc(A.fone||"")}"></div></div>
       <div class="field"><label for="waMsg">Mensagem</label><textarea id="waMsg" data-a="msg" rows="7">${esc(A.msg||"")}</textarea></div>
       <span class="err" id="pErr" role="alert"></span><div class="actions"><button class="btn wa" id="pOk" type="button">Abrir conversa no WhatsApp</button><button class="btn ghost" id="pNo" type="button">Agora não</button></div></div>`;
-  if(A&&A.t==="cancelar") panel=`<div class="panel" id="pan"><h3>Cancelar ${codM(m)}</h3><div class="field"><label class="req" for="mot">Motivo</label><textarea id="mot" data-a="mot" placeholder="Ex.: resolvido pelo próprio setor; chamado duplicado">${esc(A.mot||"")}</textarea></div>
+  if(A&&A.t==="cancelar") panel=`<div class="panel" id="pan"><h3>Cancelar ${codM(m)}</h3>${S.role!=="log"?`<p class="hint" style="margin:0 0 8px">Só cancele se o serviço não precisa mais ser feito. A manutenção vê a sua justificativa.</p>`:""}<div class="field"><label class="req" for="mot">${S.role==="log"?"Motivo":"Por que o serviço não vai ser feito?"}</label><textarea id="mot" data-a="mot" placeholder="${S.role==="log"?"Ex.: resolvido pelo próprio setor; chamado duplicado":"Ex.: pedi por engano; o problema já foi resolvido"}">${esc(A.mot||"")}</textarea></div>
       <span class="err" id="pErr" role="alert"></span><div class="actions"><button class="btn danger" id="pOk">Confirmar cancelamento</button><button class="btn ghost" id="pNo">Voltar</button></div></div>`;
   if(A&&A.t==="excluir") panel=`<div class="panel" id="pan"><h3>Excluir ${codM(m)}?</h3><p style="margin:0;color:var(--mute)">Some do sistema, com histórico, custos e indicadores. Para manter o registro, prefira Cancelar.</p>
       <span class="err" id="pErr" role="alert"></span><div class="actions"><button class="btn danger" id="pOk">Excluir definitivamente</button><button class="btn ghost" id="pNo">Voltar</button></div></div>`;
@@ -2928,7 +2933,7 @@ function bindMPanel(m){
       if(A.t==="avisar"){const tel=(A.fone||"").trim();if(!foneValido(tel)){err.textContent="Informe o WhatsApp com DDD.";return}
         const url="https://wa.me/"+foneWa(tel)+"?text="+encodeURIComponent(A.msg||msgM(m));const w=window.open(url,"_blank","noopener");if(!w)location.href=url;
         try{await saveM(m.id,{solicitanteTelefone:tel,avisadoEm:now,historico:mhist(m,m.status,"Aviso aberto no WhatsApp para "+fFone(tel))})}catch(e){console.warn(e)}S.mAct=null;}
-      if(A.t==="cancelar"){if(!(A.mot||"").trim()){err.textContent="Informe o motivo.";return}btn.disabled=true;
+      if(A.t==="cancelar"){if(!(A.mot||"").trim()){err.textContent="Informe o motivo.";return}if(S.role!=="log"&&(A.mot||"").trim().length<10){err.textContent="Explique em poucas palavras por que o serviço não vai ser feito (ex.: pedi por engano).";return}btn.disabled=true;
         await saveM(m.id,{status:"cancelada",canceladoEm:now,motivoCancelamento:A.mot.trim(),historico:mhist(m,"cancelada",A.mot.trim())});S.mAct=null;toast(codM(m)+" cancelada");transporteFrota(byId(S.manutencoes,m.id));}
       if(A.t==="excluir"){btn.disabled=true;if(m.planoId&&m.dataPlano){const p=byId(S.planos,m.planoId);if(p){try{await saveCadM("planos",p.id,{pulos:(p.pulos||[]).concat([String(m.dataPlano).slice(0,10)])})}catch(e){console.warn(e)}}}
         if(!S.demo){const {error}=await sb.from("manutencoes").delete().eq("id",m.id);if(error)throw error}S.manutencoes=S.manutencoes.filter(x=>x.id!==m.id);toast(codM(m)+" excluída");closeOS();render();return;}
@@ -6390,11 +6395,11 @@ function renderMFila(){
   if(!L.length)h+=`<div class="ms-empty">${ic("ok","ic xl")}<h2>${tab==="fazer"?"Nenhuma OS esperando":tab==="exec"?"Ninguém em serviço agora":"Nada finalizado nas últimas 24 horas"}</h2></div>`;
   else if(tab==="fazer")["urgente","alta","normal","baixa"].forEach(k=>{const l=L.filter(m=>(m.prioridade||"normal")===k);if(l.length)h+=`<h2 class="ms-sec">${PRIO_COR[k]} · ${esc(MPRAZO_TXT[k])}</h2>${l.map(filaCard).join("")}`});
   else h+=L.map(filaCard).join("");
-  app.innerHTML=h+sairHTML();
+  app.innerHTML=h.replace('<div class="fl-tabs"',`<a class="ms-cta ma-abrir" href="#m-abrir">${ic("plus","ic lg")}Abrir OS agora<small>serviço urgente sem gestor: já começa no horário de agora</small></a><div class="fl-tabs"`)+sairHTML();
   $$("[data-flt]").forEach(b=>b.onclick=()=>{S.flTab=b.dataset.flt;renderMFila()});
   $$("[data-fl]").forEach(b=>b.onclick=()=>{location.hash="#m-exec/"+b.dataset.fl});bindSairMs();
 }
-function pessoasMan(m){const cat=m.categoria||"";const eq=S.equipe.filter(p=>p.ativo!==false&&(naMan(p)||(m.veiculoId&&naFrota(p)))).sort(sortNome);
+function pessoasMan(m){const cat=m.categoria||"";const eq=S.equipe.filter(p=>p.ativo!==false&&(daMan(p)||(m.veiculoId&&naFrota(p)))||(m.equipeIds||[]).includes(p.id)).sort(sortNome);
   const ind=cat?eq.filter(p=>(p.especialidades||[]).includes(cat)):[];return {ind,outros:eq.filter(p=>!ind.includes(p))}}
 function chipPessoa(p,sel){return `<button type="button" class="chip big" data-px="${esc(p.id)}" aria-pressed="${sel.includes(p.id)}"><b>${esc(p.nome)}</b>${(p.especialidades||[]).length?`<small>${esc(p.especialidades.join(", "))}</small>`:p.funcao?`<small>${esc(p.funcao)}</small>`:""}</button>`}
 async function oficinaAcao(m,acao,pessoas,texto,fotos,quando){
@@ -6451,6 +6456,44 @@ function renderMExec(){
   $$("[data-msrm]").forEach(b=>b.onclick=()=>{X.fotos.splice(+b.dataset.msrm,1);renderMExec()});
   $$("[data-msup]").forEach(up=>up.onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;up.parentElement.querySelector("span").textContent="Enviando…";$$("[data-msup]").forEach(z=>z.disabled=true);
     const r=await uploadFiles(fs,err);X.fotos=X.fotos.concat(r);renderMExec()});
+}
+// v115 · manutenção abre a OS no celular (algo urgente e sem gestor): já começa agora; o fim é quando finaliza
+function renderMAbrir(){
+  const bar=`<div class="ms-bar"><a class="ms-back" href="#m-fila">${ic("back","ic")}Ordens</a><span class="ms-cod">Abrir OS</span></div>`;
+  if(!S.ma){const eu=meuEquipeId();S.ma={tit:"",desc:"",cat:"",loc:(typeof baseTra==="function"?"":""),det:"",ped:"",tel:"",prio:"alta",fotos:[],sel:eu&&daMan(byId(S.equipe,eu)||{})?[eu]:[]}}const A=S.ma;
+  const locs=ativos(S.locais).filter(l=>l.tipo!=="Fornecedor").sort(sortNome);
+  const P=pessoasMan({categoria:A.cat,equipeIds:A.sel});const L=P.ind.concat(P.outros);const R=rotTec({categoria:A.cat},"Quem está fazendo");R.mot.vazio="Escolha o seu nome…";
+  app.innerHTML=`<div class="fr-cf">${bar}<h1 class="ms-h">Abrir OS agora</h1><p class="ms-sub">Para um serviço urgente sem gestor por perto. A OS já começa às ${esc(fHora(nowISO()))} (horário do celular) e termina quando você finalizar.</p>
+    <div class="ms-box"><label class="ms-lbl" for="maTit">O que está sendo feito</label><textarea class="ms-in" id="maTit" rows="2" maxlength="300" placeholder="Ex.: vazamento no banheiro feminino do 2º andar">${esc(A.tit)}</textarea></div>
+    <div class="ms-box"><label class="ms-lbl" for="maLoc">Onde</label><select class="ms-in" id="maLoc"><option value="">Escolha a unidade…</option>${locs.map(l=>`<option value="${esc(l.id)}"${A.loc===l.id?" selected":""}>${esc(l.nome)}</option>`).join("")}</select>
+      <input class="ms-in" id="maDet" type="text" maxlength="160" value="${esc(A.det)}" placeholder="Onde exatamente (setor, sala, andar)" style="margin-top:8px"></div>
+    <div class="ms-box"><label class="ms-lbl" for="maPed">Quem pediu</label><input class="ms-in" id="maPed" type="text" maxlength="120" value="${esc(A.ped)}" placeholder="Nome de quem pediu" list="maPedL"><datalist id="maPedL">${[...new Set((S.manutencoes||[]).map(m=>m.solicitante).filter(Boolean))].slice(0,80).map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+      <input class="ms-in" id="maTel" type="tel" inputmode="tel" value="${esc(A.tel)}" placeholder="Telefone (opcional)" style="margin-top:8px"></div>
+    <div class="ms-box"><label class="ms-lbl" for="maCat">Tipo de serviço</label><select class="ms-in" id="maCat"><option value="">Escolha…</option>${ESPECIALIDADES.map(c=>`<option${A.cat===c?" selected":""}>${esc(c)}</option>`).join("")}</select>
+      <label class="ms-lbl" for="maPri" style="margin-top:10px">Urgência</label><select class="ms-in" id="maPri">${[["urgente","Urgente"],["alta","Alta"],["normal","Normal"]].map(([k,l])=>`<option value="${k}"${A.prio===k?" selected":""}>${l}</option>`).join("")}</select></div>
+    ${fotoCtl("ma",A.fotos,false,"Foto do problema")}
+    <div class="ms-box"><div class="esc-g ms-esc" id="maEsc">${L.length?motHTML("ma",A.sel,L,"ms-in",R.mot)+ajHTML("ma",A.sel,L,"ms-in",R.aj):`<span class="hint">Nenhuma pessoa da manutenção cadastrada.</span>`}</div></div>
+    <p class="err" id="maErr" role="alert"></p><button class="ms-cta" type="button" id="maOk"${A.busy?" disabled":""}>${ic("play","ic lg")}${A.busy?"Abrindo…":"Abrir e começar agora"}</button></div>`;
+  const g=()=>{[["tit","maTit"],["loc","maLoc"],["det","maDet"],["ped","maPed"],["tel","maTel"],["cat","maCat"],["prio","maPri"]].forEach(([k,id])=>{const e=$("#"+id);if(e)A[k]=e.value})};
+  const re=()=>{g();const y=window.scrollY;renderMAbrir();window.scrollTo(0,y)};
+  if($("#maEsc"))bindEscala("ma",A.sel,re);
+  $("#maCat").onchange=re;
+  $$("[data-mic]").forEach(b=>b.onclick=()=>iniciarMic(b));
+  $$("[data-msrm]").forEach(b=>b.onclick=()=>{g();A.fotos.splice(+b.dataset.msrm,1);renderMAbrir()});
+  $$("[data-msup]").forEach(up=>up.onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;g();up.parentElement.querySelector("span").textContent="Enviando…";$$("[data-msup]").forEach(z=>z.disabled=true);
+    A.up=true;const r=await uploadFiles(fs.slice(0,3),$("#maErr"));A.up=false;A.fotos=A.fotos.concat(r);renderMAbrir()});
+  $("#maOk").onclick=async()=>{pararMic&&pararMic();g();const er=$("#maErr");er.textContent="";
+    const falta=A.tit.trim().length<4?"Diga o que está sendo feito.":!A.loc&&A.det.trim().length<3?"Diga onde é o serviço.":!A.ped.trim()?"Diga quem pediu.":!A.sel.length?"Escolha quem está fazendo.":A.up?"Espere a foto terminar de enviar.":"";
+    if(falta){er.textContent=falta;return}
+    const linhas=A.tit.trim().split("\n");const tit=linhas[0].slice(0,200);
+    const p={titulo:tit,descricao:A.tit.trim()!==tit?A.tit.trim():null,categoria:A.cat||null,prioridade:A.prio,local_id:A.loc||null,local_detalhe:A.det.trim()||null,solicitante:A.ped.trim(),telefone:A.tel.trim()||null,fotos:A.fotos,pessoas:A.sel};
+    A.busy=true;const b=$("#maOk");b.disabled=true;b.textContent="Abrindo…";
+    try{let m;
+      if(S.demo){const now=nowISO();const n=(S.manutencoes||[]).reduce((x,y)=>Math.max(x,y.numero||0),0)+1;m={id:novoId(),numero:n,status:"em_execucao",tipo:"corretiva",categoria:p.categoria,prioridade:p.prioridade,titulo:p.titulo,descricao:p.descricao,localId:p.local_id,localDetalhe:p.local_detalhe,solicitante:p.solicitante,solicitanteTelefone:p.telefone,fotosAbertura:p.fotos,executor:"interno",equipeIds:p.pessoas.slice(),triadoEm:now,iniciadoEm:now,criadoEm:now,atualizadoEm:now,custos:[],historico:[{s:"aberto",em:now,nota:"Aberta no celular da manutenção"},{s:"em_execucao",em:now,nota:"Iniciada por "+nomeEquipe(p.pessoas)}]};S.manutencoes.unshift(m)}
+      else{const {data,error}=await sb.rpc("oficina_criar_os",{p});if(error)throw error;m=fromDb(data);localUpsertM(m.id,m);m=byId(S.manutencoes,m.id)}
+      S.ma=null;toast(codM(m)+" aberta e começada às "+fHora(m.iniciadoEm));location.hash="#m-exec/"+m.id}
+    catch(e){console.error(e);A.busy=false;b.disabled=false;b.innerHTML=ic("play","ic lg")+"Abrir e começar agora";const msg=(e&&e.message)||"";
+      er.textContent=/oficina_criar_os|schema cache|Could not find/i.test(msg)?"Falta rodar o script 46 no Supabase.":/Failed to fetch|network/i.test(msg)?"Sem internet. Seus dados continuam aqui: toque de novo quando o sinal voltar.":msg||"Não foi possível abrir a OS."}};
 }
 function loadDemoPainel(){
   const esp=[["Elétrica","Gerador / energia"],["Hidráulica","Civil / alvenaria"],["Ar-condicionado","Refrigeração"],["Pintura","Marcenaria"],["Manutenção geral"]];let i=0;

@@ -917,3 +917,9 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 ## Atualização 114 · Equipe de campo da manutenção
 - Quem tem acesso "Equipe de campo" e trabalha **só na manutenção** (Cadastros › Equipe com a área Manutenção, ou Usuários › Trabalha em: Manutenção) agora abre o app direto em **Ordens da manutenção**: todas as OS abertas da manutenção, com iniciar, pausar e finalizar, igual ao "Celular da manutenção". Antes caía na tela da logística.
 - Banco: rode `supabase/45_campo_manutencao.sql` (libera a leitura das OS da manutenção e as ações para essa equipe).
+
+## Atualização 115 · Manutenção: quem faz, abrir OS no celular e cancelamento pelo solicitante
+- **Quem está fazendo**: a lista mostra todos os funcionários da manutenção, de qualquer especialidade (área Manutenção, especialidade marcada ou função de manutenção: eletricista, encanador, pintor…). Cadastros que são nome de equipe ("Manutenção geral", "Equipe …") não aparecem. Em "Mais alguém" dá para marcar quantas pessoas forem.
+- **Abrir OS agora** (celular da manutenção): para algo urgente sem gestor. O que está sendo feito, onde, quem pediu, tipo de serviço, urgência, foto e quem está fazendo. A OS já começa no horário do celular e termina quando a equipe finaliza (com o que foi feito e foto).
+- **Quem pediu cancela o próprio chamado** enquanto não começou (aberto ou agendado), sempre escrevendo por que o serviço não vai ser feito.
+- Banco: rode `supabase/46_manutencao_campo_os.sql`.

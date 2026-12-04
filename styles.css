@@ -1646,3 +1646,6 @@ body.tvmode{overflow:hidden}
 :root{--versao-css:"113"}
 .ps-cl{flex-wrap:wrap}.ps-cl .ms-in{flex:1 1 calc(100% - 46px);min-width:0}.ps-cl .mic{order:3;flex:1 1 100%;margin:0}
 :root{--versao-css:"114"}
+/* v115 · manutenção abre OS no celular */
+.ma-abrir{flex-direction:column;gap:2px;margin:0 0 12px}.ma-abrir small{font-size:12px;font-weight:500;opacity:.85}
+:root{--versao-css:"115"}
