@@ -887,3 +887,6 @@ Não precisa rodar nada novo no Supabase (o script 36 precisa estar rodado).
 ## Atualização 108 · Tipos de saída da segurança
 - Novos tipos: **Demandas Escritório** e **Rondas**.
 - "Segurança" passa a se chamar **Segurança / acompanhamento da diretoria ou família**. As saídas antigas registradas como "Segurança" aparecem com o nome novo (nada é alterado no banco).
+
+## Atualização 109 · Período da Segurança
+- Página Segurança: o período ganhou **Este mês**, **Mês anterior** e **Escolher as datas** (De / Até). Os cards, a tabela e o CSV seguem o período escolhido.

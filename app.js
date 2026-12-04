@@ -119,7 +119,7 @@ function fromDb(r){const o={};for(const k in r)o[camel(k)]=r[k];return o}
 function toDb(o){const r={};for(const k in o){let v=o[k];if(v===undefined)continue;if(/Id$/.test(k)&&v==="")v=null;r[snake(k)]=v}return r}
 const novoId=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const PAPEL_ROLE={logistica:"log",setor:"sol",leitura:"ver",campo:"campo",tv:"tv",oficina:"oficina"};
-const VERSAO=108;console.info("Facilities MC · versão "+VERSAO);
+const VERSAO=109;console.info("Facilities MC · versão "+VERSAO);
 const DOMINIO_USUARIOS=(CFG.dominioUsuarios||"campo.facilities-mc.com").toLowerCase();
 const paraEmail=v=>{v=String(v||"").trim().toLowerCase();return v.includes("@")?v:v+"@"+DOMINIO_USUARIOS};
 const usuarioDe=em=>{em=String(em||"");return em.toLowerCase().endsWith("@"+DOMINIO_USUARIOS)?em.split("@")[0]:""};
@@ -6596,15 +6596,18 @@ function bindSegForm(){const F=S.segF;if(!F)return;const re=()=>{const y=window.
       S.segF=null;toast(F.volta?"Saída e retorno registrados.":"Saída registrada. Registre o retorno quando voltar.");re()}
     catch(e){b.disabled=false;er.textContent=falta37(e)||(e&&/rotas_veiculo_aberta|outra rota/i.test(e.message||"")?"Este veículo já está em uso. Escolha outro ou registre o retorno do uso aberto.":(e.message&&!/[a-z]_[a-z]/.test(e.message)?e.message:erroRota(e)))}}}
 function renderSegUsos(){
-  const per=S.segPer||"30",dias=Number(per),ini=Date.now()-dias*DIA_MS;
-  const L=(S.rotas||[]).filter(r=>areaRota(r)==="seguranca"&&r.status!=="cancelada"&&(rotaAberta(r)||T(r.saidaEm)>=ini)).sort((a,b)=>T(b.saidaEm)-T(a.saidaEm));
+  const per=S.segPer||"30";
+  const [pa,pb]=per==="datas"?(()=>{const a=S.segDe?new Date(S.segDe+"T00:00:00"):new Date(Date.now()-29*DIA_MS);const b=S.segAte?new Date(S.segAte+"T00:00:00"):new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return [a,new Date(b.getTime()+DIA_MS)]})():periodRange(per);
+  const ini=pa.getTime(),fim=pb.getTime(),agoraNo=fim>Date.now();
+  const L=(S.rotas||[]).filter(r=>areaRota(r)==="seguranca"&&r.status!=="cancelada"&&((T(r.saidaEm)>=ini&&T(r.saidaEm)<fim)||(rotaAberta(r)&&agoraNo))).sort((a,b)=>T(b.saidaEm)-T(a.saidaEm));
   const fe=L.filter(r=>!rotaAberta(r)),km=fe.reduce((s2,r)=>s2+(rotaKm(r)||0),0),hs=fe.reduce((s2,r)=>s2+(rotaHoras(r)||0),0),ab=L.filter(rotaAberta);
   const adm=isAdmin(),CR={};if(adm)fe.forEach(r=>{CR[r.id]=custoRota(r)});const cS=f=>fe.reduce((s2,r)=>s2+((CR[r.id]||{})[f]||0),0);
   const pessoas={};fe.forEach(r=>(r.equipeIds||[]).forEach(id=>{const p=pessoas[id]||(pessoas[id]={id,n:0,h:0,km:0,eq:0});p.n++;p.h+=rotaHoras(r)||0;p.km+=rotaKm(r)||0;p.eq+=(rotaHoras(r)||0)*(adm?custoHoraPessoa(id):0)}));
   let h=`<div class="head"><div><h1>Segurança</h1><p>Saídas e retornos dos veículos da segurança: equipe, hora e km. Nenhum local é registrado. Só a coordenação geral e a própria segurança veem esta página.</p></div>
     <div class="act"><button class="btn" type="button" id="sgCsv">Exportar CSV</button><button class="btn pri" type="button" id="sgNova">Registrar saída</button></div></div>${banner()}${segFormHTML()}
     ${!temAreaOS()?`<div class="banner warn"><b>Falta rodar o script 36 no Supabase.</b> Sem ele os registros da segurança não ficam protegidos e o celular não deixa registrar.</div>`:""}
-    <div class="filters"><div class="field"><label for="sgPer">Período</label><select id="sgPer">${[["7","Últimos 7 dias"],["30","Últimos 30 dias"],["90","Últimos 90 dias"],["365","Último ano"]].map(([k,l])=>`<option value="${k}"${per===k?" selected":""}>${l}</option>`).join("")}</select></div></div>
+    <div class="filters"><div class="field"><label for="sgPer">Período</label><select id="sgPer">${[["7","Últimos 7 dias"],["30","Últimos 30 dias"],["mes","Este mês"],["mesant","Mês anterior"],["90","Últimos 90 dias"],["365","Último ano"],["datas","Escolher as datas"]].map(([k,l])=>`<option value="${k}"${per===k?" selected":""}>${l}</option>`).join("")}</select></div>
+      ${per==="datas"?`<div class="field"><label for="sgDe">De</label><input type="date" id="sgDe" value="${esc(S.segDe||dayKey(new Date(Date.now()-29*DIA_MS)))}" max="${esc(dayKey(new Date()))}"></div><div class="field"><label for="sgAte">Até</label><input type="date" id="sgAte" value="${esc(S.segAte||dayKey(new Date()))}" max="${esc(dayKey(new Date()))}"></div>`:""}</div>
     <div class="kpis">${kpi("Saídas",fe.length,"",ab.length?plural(ab.length,"em serviço agora","em serviço agora"):"ninguém em serviço agora",ab.length?"":"")}${kpi("Km rodados",fNum(km),"km",fe.length?fNum(km/fe.length,1)+" km por saída":"")}${kpi("Horas em serviço",fNum(hs,1),"h",fe.length?fHrs(hs/fe.length)+" por saída":"")}${kpi("Pessoas",Object.keys(pessoas).length,"","na segurança no período")}</div>
     ${adm?`<div class="kpis">${kpi("Custo no período",fBRL(cS("total")),"",fe.length?fBRL(cS("total")/fe.length)+" por saída":"","money-k")}${kpi("Mão de obra",fBRL(cS("eq")),"","horas × custo por hora de cada pessoa","money-k")}${kpi("Uso do veículo",fBRL(cS("veic")),"",km?fBRL(cS("veic")/km)+" por km · combustível, óleo e pneus":"combustível, óleo e pneus","money-k")}</div>`:""}
     <section class="card"><div class="card-h"><h2>Saídas</h2><span class="sub">${plural(L.length,"registro")}</span></div><div class="card-b tbl-wrap">${L.length?`<table class="t"><thead><tr><th>Saída</th><th>Retorno</th><th class="r">Tempo</th><th>Veículo</th><th>Equipe</th><th>Tipo</th><th class="r">Km saída</th><th class="r">Km retorno</th><th class="r">Km</th>${adm?`<th class="r">Mão de obra</th><th class="r">Veículo</th><th class="r">Custo</th>`:""}</tr></thead><tbody>
@@ -6612,6 +6615,9 @@ function renderSegUsos(){
     ${Object.keys(pessoas).length?`<section class="card"><div class="card-h"><h2>Por pessoa</h2></div><div class="card-b tbl-wrap"><table class="t"><thead><tr><th>Pessoa</th><th class="r">Saídas</th><th class="r">Horas</th><th class="r">Km</th>${adm?`<th class="r">Custo por hora</th><th class="r">Mão de obra</th>`:""}</tr></thead><tbody>${Object.values(pessoas).sort((a,b)=>b.h-a.h).map(p=>`<tr><td>${esc((byId(S.equipe,p.id)||{}).nome||"—")}</td><td class="r num">${p.n}</td><td class="r num">${fNum(p.h,1)}</td><td class="r num">${fNum(p.km)}</td>${adm?`<td class="r money">${fBRL(custoHoraPessoa(p.id))}${salarioDe(p.id)?"":` <small title="Sem salário cadastrado: usa o padrão">padrão</small>`}</td><td class="r money"><b>${fBRL(p.eq)}</b></td>`:""}</tr>`).join("")}</tbody></table></div></section>`:""}`;
   app.innerHTML=h;
   $("#sgPer").onchange=e=>{S.segPer=e.target.value;renderSegUsos()};
+  const sde=$("#sgDe"),sat=$("#sgAte");
+  if(sde)sde.onchange=()=>{if(!sde.value)return;S.segDe=sde.value;if(S.segAte&&S.segAte<S.segDe)S.segAte=S.segDe;renderSegUsos()};
+  if(sat)sat.onchange=()=>{if(!sat.value)return;S.segAte=sat.value;if(S.segDe&&S.segDe>S.segAte)S.segDe=S.segAte;renderSegUsos()};
   $("#sgNova").onclick=()=>{S.segF={k:"nova",vid:"",eq:[],tipo:TIPO_SEG_PADRAO,hS:toInput(nowISO()),kmS:"",volta:false,hR:"",kmR:""};renderSegUsos();setTimeout(()=>{const f=$("#sgForm");if(f)f.scrollIntoView({block:"start"})},30)};
   $$("[data-sgret]").forEach(b=>b.onclick=()=>{S.segF={k:"ret",rid:b.dataset.sgret,hR:toInput(nowISO()),kmR:""};renderSegUsos();setTimeout(()=>{const f=$("#sgForm");if(f)f.scrollIntoView({block:"start"})},30)});
   bindSegForm();
